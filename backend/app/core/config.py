@@ -104,6 +104,10 @@ class Settings(BaseSettings):
     S3_SECRET_KEY: str = ""
     S3_PUBLIC_BASE_URL: str = ""  # e.g. https://pub-<id>.r2.dev or your CDN; empty = auto AWS URL
 
+    # WhatsApp bot: shared secret (32+ chars) that signs the bot's requests to
+    # /api/v1/whatsapp. Leave empty to turn those endpoints off.
+    WHATSAPP_BOT_SECRET: str = ""
+
     @property
     def ai_enabled(self) -> bool:
         return bool(self.CLOUDFLARE_ACCOUNT_ID and self.CLOUDFLARE_AI_API_KEY)
