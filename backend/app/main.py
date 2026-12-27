@@ -15,6 +15,9 @@ from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.database import ensure_pgvector
 
+# At import, not in the lifespan: serverless hosts may never run the lifespan.
+settings.require_safe_for_production()
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup: enable pgvector if available

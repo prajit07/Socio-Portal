@@ -161,5 +161,13 @@ class Settings(BaseSettings):
         """True only when DEV_BYPASS_AUTH is on outside production."""
         return bool(self.DEV_BYPASS_AUTH) and not self.is_production
 
+    def require_safe_for_production(self) -> None:
+        """Stop the app from starting if the login bypass was left on in production."""
+        if self.is_production and self.DEV_BYPASS_AUTH:
+            raise RuntimeError(
+                "DEV_BYPASS_AUTH must be false in production. "
+                "Remove it from the environment or set it to false, then start the app again."
+            )
+
 
 settings = Settings()
