@@ -11,7 +11,7 @@ from app.core.config import settings
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.enums import RoleEnum
 from app.models.user import User
-from app.models.org import University, UniversityMember
+from app.models.org import Industry, University, UniversityMember
 from app.models.problem import Problem, Solution
 from app.models.team import Team, TeamMember
 from app.models.org import UniversityMember
@@ -285,6 +285,7 @@ def delete_my_account(
     # Orphan owned content (keep the data, drop the link to this user).
     db.query(Problem).filter(Problem.submitter_id == uid).update({Problem.submitter_id: None})
     db.query(Solution).filter(Solution.author_id == uid).update({Solution.author_id: None})
+    db.query(Industry).filter(Industry.created_by == uid).update({Industry.created_by: None})
     db.query(Team).filter(Team.created_by == uid).update({Team.created_by: None})
 
     db.delete(current_user)

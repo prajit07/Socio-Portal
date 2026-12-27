@@ -2,6 +2,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -10,7 +11,14 @@ from app.models.user import User
 from app.models.problem import Problem
 from app.models.routing import Notification
 from app.models.engagement import AuditLog
-from app.models.enums import RoleEnum, ProblemStatusEnum, NotificationTypeEnum
+from app.models.enums import (
+    NotificationTypeEnum,
+    ProblemRouteEnum,
+    ProblemSourceEnum,
+    ProblemStatusEnum,
+    RoleEnum,
+)
+from app.models.org import Industry
 from app.schemas.auth import UserOut
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -80,6 +88,84 @@ def moderation_queue(db: Session = Depends(get_db), current_user: User = Depends
         {"id": p.id, "title": p.title, "status": p.status.value, "ai_category": p.ai_category, "ai_duplicate_of": p.ai_duplicate_of}
         for p in rows
     ]
+
+
+@router.get("/route-review", response_model=list[dict])
+def route_review_queue(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Citizen problems waiting for an admin to choose a route."""
+    _admin_only(current_user)
+    rows = (
+        db.query(Problem)
+        .filter(
+            Problem.deleted_at.is_(None),
+            Problem.source == ProblemSourceEnum.CITIZEN.value,
+            Problem.status != ProblemStatusEnum.PENDING_VALIDATION,
+            or_(Problem.route.is_(None), Problem.route == ProblemRouteEnum.NEEDS_REVIEW.value),
+        )
+        .order_by(Problem.created_at.desc())
+        .limit(500)
+        .all()
+    )
+    return [
+        {
+            "id": p.id,
+            "title": p.title,
+            "description": p.description,
+            "status": p.status.value,
+            "ai_category": p.ai_category,
+            "route": p.route,
+            "route_confidence": p.route_confidence,
+        }
+        for p in rows
+    ]
+
+
+class IndustryOwnerIn(BaseModel):
+    user_id: Optional[str] = None  # null removes the owner
+
+
+@router.get("/industries", response_model=list[dict])
+def list_industry_owners(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    _admin_only(current_user)
+    rows = (
+        db.query(Industry, User.name, User.email)
+        .outerjoin(User, User.id == Industry.created_by)
+        .order_by(Industry.name)
+        .all()
+    )
+    return [
+        {
+            "id": industry.id,
+            "name": industry.name,
+            "verified": industry.verified,
+            "owner_id": industry.created_by,
+            "owner_name": owner_name,
+            "owner_email": owner_email,
+        }
+        for industry, owner_name, owner_email in rows
+    ]
+
+
+@router.put("/industries/{industry_id}/owner", response_model=dict)
+def set_industry_owner(
+    industry_id: str,
+    payload: IndustryOwnerIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Assign a company profile to an industry account. The owner controls its collaborations."""
+    _admin_only(current_user)
+    industry = db.get(Industry, industry_id)
+    if not industry:
+        raise HTTPException(status_code=404, detail="Industry not found")
+    if payload.user_id is not None:
+        owner = db.get(User, payload.user_id)
+        if not owner or owner.role != RoleEnum.INDUSTRY:
+            raise HTTPException(status_code=422, detail="The owner must be an industry account")
+    industry.created_by = payload.user_id
+    db.add(AuditLog(user_id=current_user.id, action="set_industry_owner", entity_type="industry", entity_id=industry_id))
+    db.commit()
+    return {"id": industry.id, "owner_id": industry.created_by}
 
 
 @router.post("/problems/{problem_id}/status", response_model=dict)

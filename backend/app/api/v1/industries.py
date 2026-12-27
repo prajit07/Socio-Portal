@@ -12,6 +12,8 @@ from app.models.problem import Solution
 from app.schemas.org import IndustryCreate, IndustryOut
 from app.models.enums import SolutionStatusEnum
 
+from app.services.visibility import owns_industry
+
 router = APIRouter(prefix="/industries", tags=["industries"])
 
 
@@ -35,7 +37,9 @@ def create_industry(
 ):
     if current_user.role.value not in ("admin", "industry"):
         raise HTTPException(status_code=403, detail="Only admin or industry can create industry profiles")
-    ind = Industry(**payload.model_dump())
+    # An industry account owns the profile it creates. Admins assign owners.
+    owner_id = current_user.id if current_user.role.value == "industry" else None
+    ind = Industry(**payload.model_dump(), created_by=owner_id)
     db.add(ind)
     db.commit()
     db.refresh(ind)
@@ -45,6 +49,12 @@ def create_industry(
 @router.get("", response_model=list[IndustryOut])
 def list_industries(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     return db.query(Industry).order_by(Industry.name).all()
+
+
+@router.get("/mine", response_model=list[IndustryOut])
+def my_industries(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Profiles owned by the current user."""
+    return db.query(Industry).filter(Industry.created_by == current_user.id).order_by(Industry.name).all()
 
 
 @router.get("/{industry_id}", response_model=IndustryOut)
@@ -65,8 +75,10 @@ def update_industry(
     ind = db.get(Industry, industry_id)
     if not ind:
         raise HTTPException(status_code=404, detail="Industry not found")
-    if current_user.role.value not in ("admin", "industry"):
-        raise HTTPException(status_code=403, detail="Not permitted")
+    if not owns_industry(db, current_user, industry_id):
+        raise HTTPException(status_code=403, detail="You can only edit your own company profile")
+    if payload.verified is not None and current_user.role.value != "admin":
+        raise HTTPException(status_code=403, detail="Only admins can verify a company")
     for k, v in payload.model_dump(exclude_unset=True).items():
         setattr(ind, k, v)
     db.commit()
@@ -84,6 +96,8 @@ def industry_proposals(industry_id: str, db: Session = Depends(get_db), current_
     ind = db.get(Industry, industry_id)
     if not ind:
         raise HTTPException(status_code=404, detail="Industry not found")
+    if not owns_industry(db, current_user, industry_id):
+        raise HTTPException(status_code=403, detail="You can only see proposals for your own company")
     from sqlalchemy import or_
     proposals = (
         db.query(Solution)

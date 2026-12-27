@@ -12,6 +12,13 @@ from app.models.org import Industry
 from app.models.enums import ProblemStatusEnum, NotificationTypeEnum
 from app.services.notification_service import create_notification
 from app.services.storage_service import save_file
+from app.services.visibility import (
+    can_edit_solution,
+    collaboration_filter,
+    get_visible_collaboration,
+    get_visible_solution,
+    owns_industry,
+)
 from app.schemas.collaboration import (
     CollaborationCreate,
     CollaborationUpdate,
@@ -39,6 +46,24 @@ STAGE_TO_STATUS = {
 }
 
 
+def _managed_collaboration(db: Session, user: User, collaboration_id: str) -> Collaboration:
+    """The company that owns the collaboration, or an admin."""
+    c = get_visible_collaboration(db, user, collaboration_id)
+    if not owns_industry(db, user, c.industry_id):
+        raise HTTPException(status_code=403, detail="Only the partner company can do this")
+    return c
+
+
+def _working_collaboration(db: Session, user: User, collaboration_id: str) -> Collaboration:
+    """The partner company, the proposal's team, or an admin."""
+    c = get_visible_collaboration(db, user, collaboration_id)
+    if not owns_industry(db, user, c.industry_id):
+        proposal = db.get(Solution, c.proposal_id)
+        if not can_edit_solution(db, user, proposal):
+            raise HTTPException(status_code=403, detail="Only the partner company and the team can do this")
+    return c
+
+
 def _notify(db, user_id, message, ref=None):
     create_notification(db, user_id=user_id, message=message, reference_id=ref)
 
@@ -51,12 +76,12 @@ def express_interest(
 ):
     if current_user.role.value not in ("industry", "admin"):
         raise HTTPException(status_code=403, detail="Only industry partners can start collaborations")
-    proposal = db.get(Solution, payload.proposal_id)
-    if not proposal:
-        raise HTTPException(status_code=404, detail="Proposal not found")
+    proposal = get_visible_solution(db, current_user, payload.proposal_id)
     ind = db.get(Industry, payload.industry_id)
     if not ind:
         raise HTTPException(status_code=404, detail="Industry not found")
+    if not owns_industry(db, current_user, ind.id):
+        raise HTTPException(status_code=403, detail="You can only collaborate as your own company")
     collab = Collaboration(
         proposal_id=payload.proposal_id,
         industry_id=payload.industry_id,
@@ -83,25 +108,18 @@ def express_interest(
 
 @router.get("", response_model=list[CollaborationOut])
 def list_collaborations(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    """Industry partners see their collaborations; admins/gov see all; citizens see
-    collaborations on problems they submitted."""
-    if current_user.role.value == "citizen":
-        problem_ids = db.query(Problem.id).filter(Problem.submitter_id == current_user.id)
-        proposal_ids = db.query(Solution.id).filter(Solution.problem_id.in_(problem_ids))
-        return (
-            db.query(Collaboration)
-            .filter(Collaboration.proposal_id.in_(proposal_ids))
-            .order_by(Collaboration.started_at.desc())
-            .all()
-        )
-    return db.query(Collaboration).order_by(Collaboration.started_at.desc()).all()
+    """The collaborations this user may see (rules: services/visibility.py)."""
+    return (
+        db.query(Collaboration)
+        .filter(collaboration_filter(current_user))
+        .order_by(Collaboration.started_at.desc())
+        .all()
+    )
 
 
 @router.get("/{collaboration_id}", response_model=dict)
 def get_collaboration(collaboration_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    c = db.get(Collaboration, collaboration_id)
-    if not c:
-        raise HTTPException(status_code=404, detail="Collaboration not found")
+    c = get_visible_collaboration(db, current_user, collaboration_id)
     return {
         "id": c.id,
         "proposal_id": c.proposal_id,
@@ -133,11 +151,7 @@ def update_collaboration(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    c = db.get(Collaboration, collaboration_id)
-    if not c:
-        raise HTTPException(status_code=404, detail="Collaboration not found")
-    if current_user.role.value not in ("industry", "admin"):
-        raise HTTPException(status_code=403, detail="Not permitted")
+    c = _managed_collaboration(db, current_user, collaboration_id)
     data = payload.model_dump(exclude_unset=True)
     if data.get("stage"):
         c.stage = data["stage"]
@@ -162,9 +176,7 @@ def update_collaboration(
 
 @router.post("/{collaboration_id}/milestones", response_model=MilestoneOut, status_code=status.HTTP_201_CREATED)
 def add_milestone(collaboration_id: str, payload: MilestoneCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    c = db.get(Collaboration, collaboration_id)
-    if not c:
-        raise HTTPException(status_code=404, detail="Collaboration not found")
+    _working_collaboration(db, current_user, collaboration_id)
     m = Milestone(collaboration_id=collaboration_id, **payload.model_dump())
     db.add(m)
     db.commit()
@@ -174,6 +186,7 @@ def add_milestone(collaboration_id: str, payload: MilestoneCreate, db: Session =
 
 @router.patch("/{collaboration_id}/milestones/{milestone_id}", response_model=MilestoneOut)
 def update_milestone(collaboration_id: str, milestone_id: str, payload: MilestoneUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    _working_collaboration(db, current_user, collaboration_id)
     m = db.get(Milestone, milestone_id)
     if not m or m.collaboration_id != collaboration_id:
         raise HTTPException(status_code=404, detail="Milestone not found")
@@ -186,6 +199,7 @@ def update_milestone(collaboration_id: str, milestone_id: str, payload: Mileston
 
 @router.post("/{collaboration_id}/deliverables", response_model=DeliverableOut, status_code=status.HTTP_201_CREATED)
 def add_deliverable(collaboration_id: str, milestone_id: str, payload: DeliverableIn, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    _working_collaboration(db, current_user, collaboration_id)
     m = db.get(Milestone, milestone_id)
     if not m or m.collaboration_id != collaboration_id:
         raise HTTPException(status_code=404, detail="Milestone not found")
@@ -198,9 +212,7 @@ def add_deliverable(collaboration_id: str, milestone_id: str, payload: Deliverab
 
 @router.post("/{collaboration_id}/ip", response_model=IPRecordOut, status_code=status.HTTP_201_CREATED)
 def add_ip(collaboration_id: str, payload: IPRecordIn, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    c = db.get(Collaboration, collaboration_id)
-    if not c:
-        raise HTTPException(status_code=404, detail="Collaboration not found")
+    _working_collaboration(db, current_user, collaboration_id)
     ip = IPRecord(collaboration_id=collaboration_id, **payload.model_dump())
     db.add(ip)
     db.commit()
@@ -219,9 +231,7 @@ def upload_ip_document(
     current_user: User = Depends(get_current_user),
 ):
     """Attach an actual IP document (patent/copyright application) to the record."""
-    c = db.get(Collaboration, collaboration_id)
-    if not c:
-        raise HTTPException(status_code=404, detail="Collaboration not found")
+    _working_collaboration(db, current_user, collaboration_id)
     content = file.file.read()
     file_url = save_file(content, file.filename or "ip-document.pdf")
     ip = IPRecord(
@@ -239,9 +249,7 @@ def upload_ip_document(
 
 @router.post("/{collaboration_id}/impact", response_model=ImpactReportOut, status_code=status.HTTP_201_CREATED)
 def add_impact(collaboration_id: str, payload: ImpactReportIn, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    c = db.get(Collaboration, collaboration_id)
-    if not c:
-        raise HTTPException(status_code=404, detail="Collaboration not found")
+    _managed_collaboration(db, current_user, collaboration_id)
     r = SocialImpactReport(collaboration_id=collaboration_id, **payload.model_dump())
     db.add(r)
     db.commit()

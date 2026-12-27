@@ -34,6 +34,13 @@ class Settings(BaseSettings):
     CLOUDFLARE_AI_MODEL: str = "@cf/meta/llama-3.1-8b-instruct"
     DUPLICATE_THRESHOLD: float = 0.6
 
+    # Audience routing of citizen problems (OpenRouter Decisions API). Without a
+    # key, or below the minimum confidence, an admin chooses the route.
+    OPENROUTER_API_KEY: str = ""
+    ROUTE_MODEL: str = "perplexity/pplx-decider-v1.3:free"
+    ROUTE_MIN_CONFIDENCE: float = 0.70
+    ROUTE_TIMEOUT: float = 10.0  # seconds
+
     # Phase 2: LoRA fine-tune inference (Cloudflare BYO LoRA or Modal fallback).
     # Disabled unless fully set. Shadow mode runs LoRA alongside the baseline and
     # logs disagreements without changing user-visible results.

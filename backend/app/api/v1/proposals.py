@@ -16,10 +16,17 @@ from app.models.enums import (
 )
 from app.models.problem import Problem, Solution
 from app.models.user import User
-from app.models.team import Team, TeamMember
-from app.models.org import Industry, UniversityMember
+from app.models.org import Industry
 from app.schemas.problem import SolutionOut, SolutionListOut
 from app.services.notification_service import create_notification
+from app.services.visibility import (
+    can_edit_solution,
+    can_review_solution,
+    get_visible_problem,
+    get_visible_solution,
+    get_visible_team,
+    solution_filter,
+)
 
 router = APIRouter(prefix="/proposals", tags=["proposals"])
 
@@ -62,15 +69,13 @@ def create_proposal(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    solver_roles = ("student", "faculty", "university_admin", "industry", "admin")
+    solver_roles = ("student", "faculty", "university_admin", "admin")
     if current_user.role.value not in solver_roles:
         raise HTTPException(status_code=403, detail="Only solvers can submit proposals")
-    problem = db.get(Problem, payload.problem_id)
-    if not problem:
-        raise HTTPException(status_code=404, detail="Problem not found")
-    team = db.get(Team, payload.team_id)
-    if not team:
-        raise HTTPException(status_code=404, detail="Team not found")
+    get_visible_problem(db, current_user, payload.problem_id)
+    team = get_visible_team(db, current_user, payload.team_id)
+    if team.problem_id != payload.problem_id:
+        raise HTTPException(status_code=422, detail="This team works on a different problem")
     proposal = Solution(
         team_id=payload.team_id,
         problem_id=payload.problem_id,
@@ -95,40 +100,17 @@ def list_proposals(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    q = db.query(Solution)
+    q = db.query(Solution).filter(solution_filter(current_user))
     if problem_id:
         q = q.filter(Solution.problem_id == problem_id)
     if status:
         q = q.filter(Solution.status == status)
-    if current_user.role.value in ("student", "faculty"):
-        team_ids = db.query(Team.id).filter(
-            (Team.created_by == current_user.id)
-            | (Team.id.in_(db.query(TeamMember.team_id).filter(TeamMember.user_id == current_user.id)))
-        ).all()
-        team_ids = [t[0] for t in team_ids]
-        q = q.filter(Solution.team_id.in_(team_ids)) if team_ids else q.filter(False)
-    elif current_user.role.value == "university_admin":
-        # University admin scopes to proposals from teams of their own institutes.
-        owned_unis = db.query(UniversityMember.university_id).filter(
-            UniversityMember.user_id == current_user.id,
-            UniversityMember.member_role == "admin",
-        ).all()
-        owned = {u[0] for u in owned_unis}
-        team_ids = (
-            db.query(Team.id).filter(Team.university_id.in_(owned)).all()
-            if owned
-            else db.query(Team.id).filter(False).all()
-        )
-        team_ids = [t[0] for t in team_ids]
-        q = q.filter(Solution.team_id.in_(team_ids)) if team_ids else q.filter(False)
     return q.order_by(Solution.created_at.desc()).all()
 
 
 @router.get("/{proposal_id}", response_model=SolutionOut)
 def get_proposal(proposal_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    proposal = db.get(Solution, proposal_id)
-    if not proposal:
-        raise HTTPException(status_code=404, detail="Proposal not found")
+    proposal = get_visible_solution(db, current_user, proposal_id)
     return proposal
 
 
@@ -139,10 +121,8 @@ def update_proposal(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    proposal = db.get(Solution, proposal_id)
-    if not proposal:
-        raise HTTPException(status_code=404, detail="Proposal not found")
-    if proposal.author_id != current_user.id and current_user.role.value not in ("faculty", "admin", "university_admin"):
+    proposal = get_visible_solution(db, current_user, proposal_id)
+    if not can_edit_solution(db, current_user, proposal):
         raise HTTPException(status_code=403, detail="Not authorized")
     for k, v in payload.model_dump(exclude_unset=True).items():
         setattr(proposal, k, v)
@@ -153,10 +133,8 @@ def update_proposal(
 
 @router.post("/{proposal_id}/submit", response_model=SolutionOut)
 def submit_proposal(proposal_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    proposal = db.get(Solution, proposal_id)
-    if not proposal:
-        raise HTTPException(status_code=404, detail="Proposal not found")
-    if proposal.author_id != current_user.id and current_user.role.value not in ("faculty", "admin", "university_admin"):
+    proposal = get_visible_solution(db, current_user, proposal_id)
+    if not can_edit_solution(db, current_user, proposal):
         raise HTTPException(status_code=403, detail="Not authorized")
     proposal.status = SolutionStatusEnum.SUBMITTED
     problem = db.get(Problem, proposal.problem_id)
@@ -171,9 +149,7 @@ def submit_proposal(proposal_id: str, db: Session = Depends(get_db), current_use
 def approve_proposal(proposal_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     if current_user.role.value not in ("faculty", "admin", "university_admin"):
         raise HTTPException(status_code=403, detail="Only faculty/mentors can approve proposals")
-    proposal = db.get(Solution, proposal_id)
-    if not proposal:
-        raise HTTPException(status_code=404, detail="Proposal not found")
+    proposal = get_visible_solution(db, current_user, proposal_id)
     proposal.status = SolutionStatusEnum.ACCEPTED
     proposal.approved_by = current_user.id
     proposal.approved_at = datetime.now(timezone.utc)
@@ -205,9 +181,7 @@ def forward_proposal(
 ):
     if current_user.role.value not in ("faculty", "admin", "university_admin"):
         raise HTTPException(status_code=403, detail="Only university admins, faculty or admins can forward proposals")
-    proposal = db.get(Solution, proposal_id)
-    if not proposal:
-        raise HTTPException(status_code=404, detail="Proposal not found")
+    proposal = get_visible_solution(db, current_user, proposal_id)
     if proposal.status not in (SolutionStatusEnum.SUBMITTED, SolutionStatusEnum.ACCEPTED):
         raise HTTPException(status_code=400, detail="Only submitted or approved proposals can be forwarded to industries")
     if payload.industry_id:

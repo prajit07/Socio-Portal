@@ -14,6 +14,7 @@ from app.models.org import University, Industry, UniversityMember
 from app.models.collaboration import Collaboration, SocialImpactReport, IPRecord
 from app.models.evidence import Evidence
 from app.models.routing import RoutingLog
+from app.services.visibility import government_problems
 
 router = APIRouter(prefix="/government", tags=["government"])
 
@@ -64,21 +65,23 @@ def _month_range(now: datetime, months_back: int):
 
 
 def _compute_analytics(db: Session) -> dict:
-    total = db.query(func.count(Problem.id)).scalar() or 0
+    visible = government_problems()  # leaves out deleted, unrouted and needs-review problems
+    total = db.query(func.count(Problem.id)).filter(visible).scalar() or 0
     by_status = (
         db.query(Problem.status, func.count(Problem.id))
+        .filter(visible)
         .group_by(Problem.status)
         .all()
     )
     by_category = (
         db.query(Problem.ai_category, func.count(Problem.id))
-        .filter(Problem.ai_category.isnot(None))
+        .filter(visible, Problem.ai_category.isnot(None))
         .group_by(Problem.ai_category)
         .all()
     )
     by_priority = (
         db.query(Problem.ai_priority, func.count(Problem.id))
-        .filter(Problem.ai_priority.isnot(None))
+        .filter(visible, Problem.ai_priority.isnot(None))
         .group_by(Problem.ai_priority)
         .all()
     )
@@ -100,7 +103,7 @@ def _compute_analytics(db: Session) -> dict:
     # ---- District-wise breakdown ----
     district_rows = (
         db.query(Problem.address, func.count(Problem.id))
-        .filter(Problem.address.isnot(None), Problem.address != "")
+        .filter(visible, Problem.address.isnot(None), Problem.address != "")
         .group_by(Problem.address)
         .order_by(func.count(Problem.id).desc())
         .limit(20)
@@ -125,7 +128,7 @@ def _compute_analytics(db: Session) -> dict:
             extract("month", Problem.created_at).label("mo"),
             func.count(Problem.id),
         )
-        .filter(Problem.created_at >= month_start_12, Problem.created_at < now)
+        .filter(visible, Problem.created_at >= month_start_12, Problem.created_at < now)
         .group_by(extract("year", Problem.created_at), extract("month", Problem.created_at))
         .all()
     )
@@ -153,6 +156,7 @@ def _compute_analytics(db: Session) -> dict:
                 func.count(Problem.id),
             )
             .filter(
+                visible,
                 Problem.ai_category.in_(top_cats),
                 Problem.created_at >= cat_start,
             )

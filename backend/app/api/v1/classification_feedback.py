@@ -17,6 +17,7 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.models.user import User
 from app.models.problem import Problem
+from app.services.visibility import get_visible_problem
 from app.models.classification_feedback import ClassificationFeedback, ClassificationMetrics
 from app.schemas.problem import ProblemOut
 
@@ -72,9 +73,7 @@ def submit_feedback(
     If the AI prediction matches user's correction, is_correction=False.
     This tracks accuracy automatically.
     """
-    problem = db.query(Problem).filter(Problem.id == feedback.problem_id).first()
-    if not problem:
-        raise HTTPException(status_code=404, detail="Problem not found")
+    problem = get_visible_problem(db, current_user, feedback.problem_id)
 
     # Determine if this is a correction (user disagreed with AI)
     ai_category = problem.ai_category
@@ -120,6 +119,7 @@ def get_feedback(
     current_user: User = Depends(get_current_user),
 ):
     """Get all feedback for a problem."""
+    get_visible_problem(db, current_user, problem_id)
     return db.query(ClassificationFeedback).filter(
         ClassificationFeedback.problem_id == problem_id
     ).order_by(ClassificationFeedback.created_at.desc()).all()

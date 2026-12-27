@@ -6,10 +6,16 @@ from app.core.dependencies import get_current_user
 from app.models.user import User
 from app.models.team import Team, TeamMember
 from app.models.org import UniversityMember
-from app.models.problem import Problem
 from app.models.enums import NotificationTypeEnum
 from app.schemas.team import TeamCreate, TeamOut, AddMemberIn, TeamMemberOut
 from app.services.notification_service import create_notification
+from app.services.visibility import (
+    UNIVERSITY_ROLES,
+    get_visible_problem,
+    get_visible_team,
+    is_team_insider,
+    team_filter,
+)
 
 router = APIRouter(prefix="/teams", tags=["teams"])
 
@@ -23,9 +29,7 @@ def create_team(
     solver_roles = ("student", "faculty", "university_admin", "admin")
     if current_user.role.value not in solver_roles:
         raise HTTPException(status_code=403, detail="Only university members can form teams")
-    problem = db.get(Problem, payload.problem_id)
-    if not problem:
-        raise HTTPException(status_code=404, detail="Problem not found")
+    get_visible_problem(db, current_user, payload.problem_id)
     # A team belongs to the creator's own institute. Students/faculty must be
     # linked to an institute to form a team; admins may attach any institute.
     if current_user.role.value == "admin":
@@ -61,6 +65,13 @@ def create_team(
         if payload.university_id and payload.university_id not in membership:
             raise HTTPException(status_code=403, detail="You can only form teams for an institute you belong to")
         university_id = payload.university_id or next(iter(membership))
+    # Team membership gives access to the team's work, so check who is added.
+    member_ids = set(payload.member_ids or []) - {current_user.id}
+    allowed = {
+        uid for (uid,) in db.query(User.id).filter(User.id.in_(member_ids), User.role.in_(UNIVERSITY_ROLES))
+    }
+    if member_ids - allowed:
+        raise HTTPException(status_code=422, detail="Team members must be students or faculty")
     team = Team(
         problem_id=payload.problem_id,
         name=payload.name,
@@ -71,7 +82,7 @@ def create_team(
     db.flush()
     # creator is a member
     db.add(TeamMember(team_id=team.id, user_id=current_user.id, role="lead"))
-    for uid in payload.member_ids or []:
+    for uid in sorted(member_ids):
         db.add(TeamMember(team_id=team.id, user_id=uid))
     db.commit()
     db.refresh(team)
@@ -80,20 +91,14 @@ def create_team(
 
 @router.get("", response_model=list[TeamOut])
 def list_teams(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    q = db.query(Team)
-    if current_user.role.value in ("student", "faculty"):
-        q = q.filter(
-            (Team.created_by == current_user.id)
-            | (Team.id.in_(db.query(TeamMember.team_id).filter(TeamMember.user_id == current_user.id)))
-        )
-    return q.order_by(Team.created_at.desc()).all()
+    return db.query(Team).filter(team_filter(current_user)).order_by(Team.created_at.desc()).all()
 
 
 @router.get("/{team_id}", response_model=dict)
 def get_team(team_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    team = db.get(Team, team_id)
-    if not team:
-        raise HTTPException(status_code=404, detail="Team not found")
+    team = get_visible_team(db, current_user, team_id)
+    # Government and industry can see who is on the team, but not their emails.
+    insider = is_team_insider(db, current_user, team_id)
     members = (
         db.query(TeamMember, User)
         .join(User, User.id == TeamMember.user_id)
@@ -107,7 +112,7 @@ def get_team(team_id: str, db: Session = Depends(get_db), current_user: User = D
         "name": team.name,
         "created_by": team.created_by,
         "created_at": team.created_at,
-        "members": [{"id": m.id, "user_id": u.id, "name": u.name, "email": u.email, "role": m.role} for m, u in members],
+        "members": [{"id": m.id, "user_id": u.id, "name": u.name, "email": u.email if insider else None, "role": m.role} for m, u in members],
     }
 
 
@@ -118,9 +123,7 @@ def add_member(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    team = db.get(Team, team_id)
-    if not team:
-        raise HTTPException(status_code=404, detail="Team not found")
+    team = get_visible_team(db, current_user, team_id)
     if current_user.role.value == "admin":
         pass
     elif team.created_by == current_user.id:
@@ -147,6 +150,8 @@ def add_member(
             raise HTTPException(status_code=404, detail="No registered user with that email")
     else:
         raise HTTPException(status_code=422, detail="Provide user_id or email")
+    if target.role not in UNIVERSITY_ROLES:
+        raise HTTPException(status_code=422, detail="Team members must be students or faculty")
     existing = (
         db.query(TeamMember)
         .filter(TeamMember.team_id == team_id, TeamMember.user_id == target.id)

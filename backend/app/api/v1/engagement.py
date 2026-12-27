@@ -9,8 +9,26 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.models.user import User
 from app.models.engagement import Comment, Upvote
+from app.services.visibility import (
+    get_visible_collaboration,
+    get_visible_problem,
+    get_visible_solution,
+)
 
 router = APIRouter(prefix="/engagement", tags=["engagement"])
+
+_VISIBLE_ENTITY = {
+    "problem": get_visible_problem,
+    "solution": get_visible_solution,
+    "collaboration": get_visible_collaboration,
+}
+
+
+def _require_visible(db: Session, user: User, entity_type: str, entity_id: str):
+    lookup = _VISIBLE_ENTITY.get(entity_type)
+    if lookup is None:
+        raise HTTPException(status_code=422, detail="Unknown entity type")
+    lookup(db, user, entity_id)
 
 
 class CommentIn(BaseModel):
@@ -21,6 +39,7 @@ class CommentIn(BaseModel):
 
 @router.post("/comments", response_model=dict, status_code=status.HTTP_201_CREATED)
 def create_comment(payload: CommentIn, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    _require_visible(db, current_user, payload.entity_type, payload.entity_id)
     c = Comment(
         entity_type=payload.entity_type,
         entity_id=payload.entity_id,
@@ -34,6 +53,7 @@ def create_comment(payload: CommentIn, db: Session = Depends(get_db), current_us
 
 @router.get("/comments", response_model=list[dict])
 def list_comments(entity_type: str, entity_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    _require_visible(db, current_user, entity_type, entity_id)
     rows = (
         db.query(Comment, User.name)
         .join(User, User.id == Comment.user_id)
@@ -53,6 +73,7 @@ class UpvoteIn(BaseModel):
 
 @router.post("/upvotes", response_model=dict)
 def toggle_upvote(payload: UpvoteIn, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    get_visible_problem(db, current_user, payload.problem_id)
     existing = (
         db.query(Upvote)
         .filter(Upvote.problem_id == payload.problem_id, Upvote.user_id == current_user.id)
@@ -72,6 +93,7 @@ def toggle_upvote(payload: UpvoteIn, db: Session = Depends(get_db), current_user
 
 @router.get("/upvotes", response_model=dict)
 def upvote_count(problem_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    get_visible_problem(db, current_user, problem_id)
     count = db.query(func.count(Upvote.id)).filter(Upvote.problem_id == problem_id).scalar() or 0
     mine = (
         db.query(Upvote)

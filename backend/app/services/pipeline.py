@@ -3,20 +3,106 @@
 Submitted problem
   -> AI validation / categorization + priority (ai_categorization)
   -> duplicate detection (duplicate_detection)
+  -> audience route, citizen problems only (route_classifier)
   -> routing engine (routing_engine)
-Mutates the problem status and persists tags, routing logs and notifications.
+
+The first run opens the problem, sets its route and notifies people. Later runs
+(a new voice note, "Re-run AI") refresh the category, tags and priority only:
+they never change the status, and never a route that has been decided.
 """
+import logging
+from datetime import datetime, timezone
+
 from sqlalchemy.orm import Session
 
 from app.models.problem import Problem
 from app.models.tag import Tag, ProblemTag
-from app.models.routing import RoutingLog
-from app.models.enums import ProblemStatusEnum, NotificationTypeEnum
+from app.models.enums import (
+    NotificationTypeEnum,
+    ProblemRouteEnum,
+    ProblemSourceEnum,
+    ProblemStatusEnum,
+)
 from app.models.routing import Notification
 from app.models.classification_feedback import ClassificationFeedback
 from app.core.config import settings
-from app.services import ai_categorization, duplicate_detection, routing_engine
+from app.services import ai_categorization, duplicate_detection, route_classifier, routing_engine
 from app.services.duplicate_detection import generate_embedding, _PGVECTOR_AVAILABLE
+
+logger = logging.getLogger("pipeline")
+
+
+def _apply_ai_route(db: Session, problem: Problem) -> bool:
+    """Ask the AI for a route and save it. Returns True if the route changed."""
+    decision = route_classifier.classify_route(problem.title, problem.description, problem.ai_category)
+    if problem.route and not decision.answered:
+        return False
+    # The conditional update means a person who chose a route while the AI was
+    # thinking always wins.
+    changed = (
+        db.query(Problem)
+        .filter(Problem.id == problem.id, Problem.route_set_by.is_distinct_from("manual"))
+        .update(
+            {
+                Problem.route: decision.route.value,
+                Problem.route_confidence: decision.confidence,
+                Problem.route_set_by: "ai",
+                Problem.route_updated_at: datetime.now(timezone.utc),
+            },
+            synchronize_session=False,
+        )
+    )
+    db.refresh(problem, ["route", "route_confidence", "route_set_by", "route_updated_at"])
+    return bool(changed)
+
+
+def _open_problem(db: Session, problem: Problem, status: ProblemStatusEnum) -> bool:
+    """Leave pending_validation exactly once, even if two runs overlap."""
+    opened = (
+        db.query(Problem)
+        .filter(Problem.id == problem.id, Problem.status == ProblemStatusEnum.PENDING_VALIDATION)
+        .update({Problem.status: status}, synchronize_session=False)
+    )
+    db.refresh(problem, ["status"])
+    return bool(opened)
+
+
+def open_after_failure(db: Session, problem: Problem) -> None:
+    """The analysis crashed: still open the problem, and let an admin route it."""
+    if problem.source == ProblemSourceEnum.CITIZEN.value and problem.route is None:
+        problem.route = ProblemRouteEnum.NEEDS_REVIEW.value
+        problem.route_set_by = "ai"
+        problem.route_updated_at = datetime.now(timezone.utc)
+        db.flush()
+    if _open_problem(db, problem, ProblemStatusEnum.OPEN):
+        routing_engine.route_problem(db, problem)
+    db.commit()
+
+
+def analyze_new_problem(problem_id: str) -> None:
+    """Background task for a new problem. Uses its own session and never raises."""
+    from app.core.database import SessionLocal
+
+    db = SessionLocal()
+    try:
+        problem = db.get(Problem, problem_id)
+        if problem is None:
+            return
+        try:
+            analyzed_text = problem.evidence_text
+            run_analysis(db, problem)
+            if problem.evidence_text != analyzed_text:
+                # A voice note arrived meanwhile; the upload left it to us.
+                run_analysis(db, problem)
+        except Exception:
+            logger.exception("analysis failed for %s", problem_id)
+            db.rollback()
+            open_after_failure(db, db.get(Problem, problem_id))
+    except Exception:
+        logger.exception("could not open %s after a failed analysis", problem_id)
+        db.rollback()
+    finally:
+        db.close()
 
 
 def _log_lora_shadow(db: Session, problem: Problem, result: dict):
@@ -53,9 +139,10 @@ def _log_lora_shadow(db: Session, problem: Problem, result: dict):
 
 
 def run_analysis(db: Session, problem: Problem) -> dict:
+    first_run = problem.status == ProblemStatusEnum.PENDING_VALIDATION
+
     # Idempotent: clear prior AI-derived rows for this problem
     db.query(ProblemTag).filter(ProblemTag.problem_id == problem.id).delete()
-    db.query(RoutingLog).filter(RoutingLog.problem_id == problem.id).delete()
     db.flush()
 
     result = ai_categorization.categorize(
@@ -106,29 +193,39 @@ def run_analysis(db: Session, problem: Problem) -> dict:
 
     # Duplicate detection
     dups = duplicate_detection.find_duplicates(db, problem)
-    if dups:
-        best = dups[0]
-        problem.ai_duplicate_check = True
-        problem.ai_duplicate_of = best["problem_id"]
-        problem.status = ProblemStatusEnum.DUPLICATE
-        # Submitter exists (authenticated) — no extra SELECT needed.
-        # Previous code queried Problem by submitter_id (always None + wrong table).
+    problem.ai_duplicate_check = bool(dups)
+    problem.ai_duplicate_of = dups[0]["problem_id"] if dups else None
+    # Commit so no row lock is held during the network call below.
+    db.commit()
+
+    # Audience route: citizen problems only. Government chose its own audience.
+    route_changed = False
+    if problem.source == ProblemSourceEnum.CITIZEN.value:
+        waiting_for_review = (
+            problem.route == ProblemRouteEnum.NEEDS_REVIEW.value and problem.route_set_by == "ai"
+        )
+        if (first_run and problem.route is None) or waiting_for_review:
+            route_changed = _apply_ai_route(db, problem)
+
+    # A government post is deliberate, so it is flagged but never hidden.
+    is_duplicate = bool(dups) and problem.source == ProblemSourceEnum.CITIZEN.value
+    opened = _open_problem(
+        db, problem, ProblemStatusEnum.DUPLICATE if is_duplicate else ProblemStatusEnum.OPEN
+    )
+    if opened and is_duplicate:
+        # No title: the reporter may not be allowed to see the other problem.
         db.add(
             Notification(
                 user_id=problem.submitter_id,
                 type=NotificationTypeEnum.DUPLICATE_FLAGGED,
-                message=f"Your problem may be a duplicate of '{best['title']}'.",
+                message=f"Your problem '{problem.title}' may be a duplicate of one already reported.",
                 reference_id=problem.id,
             )
         )
-    else:
-        problem.ai_duplicate_check = False
-        problem.status = ProblemStatusEnum.OPEN  # validated + opened
 
-    db.flush()
-
-    # Routing engine
-    routed = routing_engine.route_problem(db, problem, [t["id"] for t in result["tags"]])
+    routed = 0
+    if opened or (route_changed and problem.route != ProblemRouteEnum.NEEDS_REVIEW.value):
+        routed = routing_engine.route_problem(db, problem)
     db.commit()
     db.refresh(problem)
 

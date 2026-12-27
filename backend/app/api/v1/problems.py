@@ -1,12 +1,25 @@
+from datetime import datetime, timezone
 from typing import Optional, List
 
 from fastapi import APIRouter, Depends, HTTPException, status, Query, BackgroundTasks
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.dependencies import get_current_user, get_optional_user, require_role
-from app.models.enums import RoleEnum, ProblemStatusEnum, ProblemPriorityEnum, SolutionStatusEnum
+from app.core.dependencies import get_current_user
+from app.models.engagement import AuditLog
+from app.models.enums import (
+    ProblemAudienceEnum,
+    ProblemPriorityEnum,
+    ProblemRouteEnum,
+    ProblemSourceEnum,
+    ProblemStatusEnum,
+    RoleEnum,
+    SolutionStatusEnum,
+)
+from app.models.org import Industry, University
 from app.models.problem import Problem, Solution
+from app.models.team import Team
 from app.models.user import User
 from app.schemas.problem import (
     ProblemCreate,
@@ -14,13 +27,44 @@ from app.schemas.problem import (
     ProblemOut,
     ProblemListOut,
     ProblemDelete,
+    ProblemRouteUpdate,
+    ProblemStatsOut,
     SolutionCreate,
     SolutionUpdate,
     SolutionOut,
     SolutionListOut,
+    SubmitterOut,
+)
+from app.services import routing_engine
+from app.services.pipeline import analyze_new_problem
+from app.services.visibility import (
+    get_visible_problem,
+    get_visible_solution,
+    problem_filter,
+    solution_filter,
 )
 
 router = APIRouter(prefix="/problems", tags=["problems"])
+
+OVERSIGHT_ROLES = (RoleEnum.GOVERNMENT, RoleEnum.ADMIN)
+
+
+def _problem_out(db: Session, problem: Problem, user: User) -> ProblemOut:
+    """Serialize a problem, hiding what this viewer may not know."""
+    out = ProblemOut.model_validate(problem)
+    out.submitter = None
+    if user.role in OVERSIGHT_ROLES:
+        submitter = db.get(User, problem.submitter_id) if problem.submitter_id else None
+        if submitter is not None:
+            out.submitter = SubmitterOut.model_validate(submitter)
+    else:
+        out.route_confidence = None
+        out.route_set_by = None
+    if out.ai_duplicate_of and not (
+        db.query(Problem.id).filter(Problem.id == out.ai_duplicate_of, problem_filter(user)).first()
+    ):
+        out.ai_duplicate_of = None
+    return out
 
 
 # ==================== Problem Endpoints ====================
@@ -32,42 +76,37 @@ def create_problem(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Submit a new societal problem. Only citizens can submit problems."""
-    if current_user.role != RoleEnum.CITIZEN:
+    """Submit a problem. The AI routes citizen problems; government picks an audience."""
+    if current_user.role not in (RoleEnum.CITIZEN, RoleEnum.GOVERNMENT):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only citizens can submit problems"
+            detail="Only citizens and government can submit problems"
         )
+    by_government = current_user.role == RoleEnum.GOVERNMENT
+    if problem_in.audience is not None and not by_government:
+        raise HTTPException(status_code=422, detail="Only government can choose an audience")
+
+    data = problem_in.model_dump(exclude={"audience"})
+    if by_government:
+        data["source"] = ProblemSourceEnum.GOVERNMENT.value
+        data["audience"] = (problem_in.audience or ProblemAudienceEnum.BOTH).value
+        data["route_set_by"] = "manual"
+        data["route_updated_at"] = datetime.now(timezone.utc)
+    else:
+        data["source"] = ProblemSourceEnum.CITIZEN.value
 
     problem = Problem(
-        **problem_in.model_dump(),
+        **data,
         submitter_id=current_user.id,
         status=ProblemStatusEnum.PENDING_VALIDATION,
     )
     db.add(problem)
     db.commit()
     db.refresh(problem)
-    problem_id = problem.id
 
-    def _run_in_background(pid: str):
-        # Fresh session: request-scoped db is closed by the time this runs.
-        from app.core.database import SessionLocal
-        from app.models.problem import Problem as ProblemModel
-        bg = SessionLocal()
-        try:
-            obj = bg.query(ProblemModel).filter(ProblemModel.id == pid).first()
-            if obj is None:
-                return
-            from app.services.pipeline import run_analysis
-            run_analysis(bg, obj)
-        except Exception:
-            bg.rollback()
-        finally:
-            bg.close()
-
-    # AI pipeline (LLM + embedding + routing) takes seconds — don't block POST.
-    background_tasks.add_task(_run_in_background, problem_id)
-    return problem
+    # The AI pipeline takes seconds, so it must not block the POST.
+    background_tasks.add_task(analyze_new_problem, problem.id)
+    return _problem_out(db, problem, current_user)
 
 
 @router.get("", response_model=List[ProblemListOut])
@@ -75,25 +114,20 @@ def list_problems(
     status: Optional[ProblemStatusEnum] = None,
     ai_category: Optional[str] = None,
     ai_priority: Optional[ProblemPriorityEnum] = None,
+    source: Optional[ProblemSourceEnum] = None,
+    route: Optional[ProblemRouteEnum] = None,
     submitter_id: Optional[str] = None,
     assigned_to_id: Optional[str] = None,
-    mine_only: bool = Query(False, description="Citizens: only return my own reports"),
+    mine_only: bool = Query(False, description="Only return problems I posted"),
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=500),
     db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(get_optional_user),
+    current_user: User = Depends(get_current_user),
 ):
-    """List problems with filters. Public — guests see all public problems.
-
-    - Guests (no token): all non-deleted problems (for public map / homepage).
-    - Citizens: all non-deleted by default; pass mine_only=true (or
-      submitter_id=<own id>) to scope to just their own reports.
-    - Industry: tag-matched subset (existing behaviour).
-    - HEI / Gov / Admin: all.
-    """
+    """List the problems this user may see (rules: services/visibility.py)."""
     from sqlalchemy.orm import defer
 
-    query = db.query(Problem).filter(Problem.deleted_at.is_(None))
+    query = db.query(Problem).filter(problem_filter(current_user))
     # Don't pull the 384-dim pgvector per row for list views.
     if hasattr(Problem, "embedding") and Problem.embedding is not None:
         try:
@@ -101,87 +135,51 @@ def list_problems(
         except Exception:
             pass
 
-    if current_user is None:
-        # Public / guest access — no role filtering, just the explicit filters.
-        pass
-    elif current_user.role == RoleEnum.CITIZEN:
-        # Citizens see the public feed by default (map / explorer).
-        # Dashboard passes mine_only=true to keep the "My Problems" view.
-        if mine_only:
-            query = query.filter(Problem.submitter_id == current_user.id)
-        elif submitter_id and submitter_id == current_user.id:
-            query = query.filter(Problem.submitter_id == current_user.id)
-    elif current_user.role in [RoleEnum.STUDENT, RoleEnum.FACULTY, RoleEnum.UNIVERSITY_ADMIN, RoleEnum.GOVERNMENT, RoleEnum.ADMIN]:
-        # HEI / Gov / Admin see all problems (for browsing / oversight)
-        pass
-    elif current_user.role == RoleEnum.INDUSTRY:
-        # Industry sees everything; UI can further filter by domain-tag match
-        pass
-    # Admin sees all
-    
-    # Apply filters
+    if mine_only:
+        query = query.filter(Problem.submitter_id == current_user.id)
     if status:
         query = query.filter(Problem.status == status)
     if ai_category:
         query = query.filter(Problem.ai_category == ai_category)
     if ai_priority:
         query = query.filter(Problem.ai_priority == ai_priority)
+    if source:
+        query = query.filter(Problem.source == source.value)
+    if route:
+        query = query.filter(Problem.route == route.value)
     if submitter_id:
         query = query.filter(Problem.submitter_id == submitter_id)
     if assigned_to_id:
         query = query.filter(Problem.assigned_to_id == assigned_to_id)
-    
-    is_industry_filtered = (
-        current_user is not None
-        and current_user.role == RoleEnum.INDUSTRY
-        and bool(set(current_user.domain_tags or []))
+
+    return query.order_by(Problem.created_at.desc()).offset(skip).limit(limit).all()
+
+
+@router.get("/stats", response_model=ProblemStatsOut)
+def problem_stats(db: Session = Depends(get_db)):
+    """Public totals for the landing page. Counts only, no problem details."""
+    def count(column, *conditions):
+        return db.query(func.count(column)).filter(*conditions).scalar() or 0
+
+    visible = Problem.deleted_at.is_(None)
+    resolved = Problem.status.in_([ProblemStatusEnum.IMPLEMENTED, ProblemStatusEnum.CLOSED])
+    return ProblemStatsOut(
+        total_problems=count(Problem.id, visible),
+        resolved_problems=count(Problem.id, visible, resolved),
+        teams=count(Team.id),
+        universities=count(University.id),
+        industries=count(Industry.id),
     )
-    if is_industry_filtered and skip == 0:
-        # Over-fetch a bounded pool, filter in Python (ai_tags is JSON),
-        # then slice to the requested page size.
-        pool = query.order_by(Problem.created_at.desc()).offset(0).limit(min(limit * 5, 500)).all()
-        user_tags = set(current_user.domain_tags or [])
-        return [p for p in pool if set(p.ai_tags or []) & user_tags][:limit]
-
-    problems = query.order_by(Problem.created_at.desc()).offset(skip).limit(limit).all()
-
-    # Industry with offset: filter the fetched page (best-effort).
-    if is_industry_filtered:
-        user_tags = set(current_user.domain_tags or [])
-        problems = [p for p in problems if set(p.ai_tags or []) & user_tags]
-    return problems
 
 
 @router.get("/{problem_id}", response_model=ProblemOut)
 def get_problem(
     problem_id: str,
     db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(get_optional_user),
+    current_user: User = Depends(get_current_user),
 ):
-    """Get a specific problem by ID. Public so guests can open map pins."""
-    problem = db.query(Problem).filter(Problem.id == problem_id).first()
-    if not problem:
-        raise HTTPException(status_code=404, detail="Problem not found")
-
-    if problem.deleted_at is not None:
-        raise HTTPException(status_code=404, detail="Problem not found")
-
-    from app.schemas.problem import SubmitterOut
-
-    # Build the response explicitly so the lazy-loaded submitter relationship
-    # is only serialized for GOVERNMENT/ADMIN viewers; everyone else gets null,
-    # keeping reporters anonymous to the general public.
-    out = ProblemOut.model_validate(problem)
-    out.submitter = None
-    if current_user is not None and current_user.role in [
-        RoleEnum.GOVERNMENT,
-        RoleEnum.ADMIN,
-    ]:
-        sub = db.query(User).filter(User.id == problem.submitter_id).first()
-        if sub is not None:
-            out.submitter = SubmitterOut.model_validate(sub)
-
-    return out
+    """Get a problem this user may see."""
+    return _problem_out(db, get_visible_problem(db, current_user, problem_id), current_user)
 
 
 @router.patch("/{problem_id}", response_model=ProblemOut)
@@ -192,10 +190,8 @@ def update_problem(
     current_user: User = Depends(get_current_user),
 ):
     """Update a problem. Only submitter or admins/HEI can update."""
-    problem = db.query(Problem).filter(Problem.id == problem_id).first()
-    if not problem:
-        raise HTTPException(status_code=404, detail="Problem not found")
-    
+    problem = get_visible_problem(db, current_user, problem_id)
+
     # Check permissions
     can_update = (
         problem.submitter_id == current_user.id or
@@ -203,14 +199,48 @@ def update_problem(
     )
     if not can_update:
         raise HTTPException(status_code=403, detail="Not authorized to update this problem")
-    
+
     update_data = problem_in.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(problem, field, value)
-    
+
     db.commit()
     db.refresh(problem)
-    return problem
+    return _problem_out(db, problem, current_user)
+
+
+@router.patch("/{problem_id}/route", response_model=ProblemOut)
+def update_route(
+    problem_id: str,
+    payload: ProblemRouteUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Government and admins choose or correct who a problem goes to."""
+    if current_user.role not in OVERSIGHT_ROLES:
+        raise HTTPException(status_code=403, detail="Only government and admins can change the route")
+    problem = get_visible_problem(db, current_user, problem_id)
+
+    if problem.source == ProblemSourceEnum.GOVERNMENT.value:
+        if payload.audience is None or payload.route is not None:
+            raise HTTPException(status_code=422, detail="Government posts have an audience, not a route")
+        changed = problem.audience != payload.audience.value
+        problem.audience = payload.audience.value
+    else:
+        if payload.route is None or payload.audience is not None:
+            raise HTTPException(status_code=422, detail="Citizen problems have a route, not an audience")
+        changed = problem.route != payload.route.value
+        problem.route = payload.route.value
+    problem.route_set_by = "manual"
+    problem.route_updated_at = datetime.now(timezone.utc)
+    db.add(AuditLog(user_id=current_user.id, action="set_route", entity_type="problem", entity_id=problem.id))
+    db.flush()
+    # A problem still being analysed notifies people when it opens.
+    if changed and problem.status != ProblemStatusEnum.PENDING_VALIDATION:
+        routing_engine.route_problem(db, problem)
+    db.commit()
+    db.refresh(problem)
+    return _problem_out(db, problem, current_user)
 
 
 @router.delete("/{problem_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -225,12 +255,7 @@ def delete_problem(
     We soft-delete (record deleted_at + reason) rather than hard-deleting so that
     linked solutions / teams / comments are preserved and the removal is auditable.
     """
-    from datetime import datetime, timezone
-
-    problem = db.query(Problem).filter(Problem.id == problem_id).first()
-    if not problem or problem.deleted_at is not None:
-        raise HTTPException(status_code=404, detail="Problem not found")
-
+    problem = get_visible_problem(db, current_user, problem_id)
     if problem.submitter_id != current_user.id and current_user.role != RoleEnum.ADMIN:
         raise HTTPException(status_code=403, detail="Not authorized to delete this problem")
 
@@ -249,17 +274,15 @@ def create_solution(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Submit a solution to a problem. Solvers (students, faculty, industry) can submit."""
-    problem = db.query(Problem).filter(Problem.id == problem_id).first()
-    if not problem:
-        raise HTTPException(status_code=404, detail="Problem not found")
-    
+    """Submit a solution to a problem. Students and faculty can submit; companies cannot yet."""
+    get_visible_problem(db, current_user, problem_id)
+
     # Check if user can submit solution
-    solver_roles = [RoleEnum.STUDENT, RoleEnum.FACULTY, RoleEnum.INDUSTRY, RoleEnum.UNIVERSITY_ADMIN]
+    solver_roles = [RoleEnum.STUDENT, RoleEnum.FACULTY, RoleEnum.UNIVERSITY_ADMIN]
     if current_user.role not in solver_roles and current_user.role != RoleEnum.ADMIN:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only solvers (students, faculty, industry) can submit solutions"
+            detail="Only students and faculty can submit solutions"
         )
     
     solution = Solution(
@@ -283,12 +306,10 @@ def list_solutions(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """List solutions for a problem."""
-    problem = db.query(Problem).filter(Problem.id == problem_id).first()
-    if not problem:
-        raise HTTPException(status_code=404, detail="Problem not found")
-    
-    query = db.query(Solution).filter(Solution.problem_id == problem_id)
+    """List the solutions to a problem that this user may see."""
+    get_visible_problem(db, current_user, problem_id)
+
+    query = db.query(Solution).filter(Solution.problem_id == problem_id, solution_filter(current_user))
     
     if status:
         query = query.filter(Solution.status == status)
@@ -305,12 +326,9 @@ def get_solution(
     current_user: User = Depends(get_current_user),
 ):
     """Get a specific solution."""
-    solution = db.query(Solution).filter(
-        Solution.id == solution_id,
-        Solution.problem_id == problem_id
-    ).first()
-    if not solution:
-        raise HTTPException(status_code=404, detail="Solution not found")
+    solution = get_visible_solution(db, current_user, solution_id)
+    if solution.problem_id != problem_id:
+        raise HTTPException(status_code=404, detail="Proposal not found")
     
     return solution
 
@@ -324,12 +342,9 @@ def update_solution(
     current_user: User = Depends(get_current_user),
 ):
     """Update a solution. Only author or admins/HEI."""
-    solution = db.query(Solution).filter(
-        Solution.id == solution_id,
-        Solution.problem_id == problem_id
-    ).first()
-    if not solution:
-        raise HTTPException(status_code=404, detail="Solution not found")
+    solution = get_visible_solution(db, current_user, solution_id)
+    if solution.problem_id != problem_id:
+        raise HTTPException(status_code=404, detail="Proposal not found")
     
     can_update = (
         solution.author_id == current_user.id or

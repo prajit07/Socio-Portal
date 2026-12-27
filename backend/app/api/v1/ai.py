@@ -10,6 +10,7 @@ from app.models.user import User
 from app.schemas.extra import AnalysisOut
 from app.services.pipeline import run_analysis
 from app.services import ai_categorization
+from app.services.visibility import get_visible_problem, problem_filter
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 
@@ -78,11 +79,16 @@ def analyze(
     current_user: User = Depends(get_current_user),
 ):
     """Run the full AI pipeline (categorize + prioritize + dedupe + route) on a problem."""
-    problem = db.query(Problem).filter(Problem.id == problem_id).first()
-    if not problem:
-        raise HTTPException(status_code=404, detail="Problem not found")
+    problem = get_visible_problem(db, current_user, problem_id)
     if problem.submitter_id != current_user.id and current_user.role not in [
         RoleEnum.ADMIN, RoleEnum.GOVERNMENT, RoleEnum.UNIVERSITY_ADMIN, RoleEnum.FACULTY
     ]:
         raise HTTPException(status_code=403, detail="Not authorized to analyze this problem")
-    return run_analysis(db, problem)
+    result = run_analysis(db, problem)
+    # Only name duplicates that this user is allowed to open.
+    found = [d["problem_id"] for d in result["duplicates"]]
+    visible = {
+        pid for (pid,) in db.query(Problem.id).filter(Problem.id.in_(found), problem_filter(current_user))
+    }
+    result["duplicates"] = [d for d in result["duplicates"] if d["problem_id"] in visible]
+    return result

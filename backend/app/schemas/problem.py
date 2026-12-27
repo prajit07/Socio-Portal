@@ -4,6 +4,9 @@ from typing import Optional, List, Union
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.models.enums import (
+    ProblemAudienceEnum,
+    ProblemRouteEnum,
+    ProblemSourceEnum,
     RoleEnum,
     ProblemStatusEnum,
     ProblemPriorityEnum,
@@ -38,7 +41,23 @@ class ProblemBase(BaseModel):
 
 
 class ProblemCreate(ProblemBase):
-    pass
+    # Government posts only; "both" when left out.
+    audience: Optional[ProblemAudienceEnum] = None
+
+
+class ProblemRouteUpdate(BaseModel):
+    """`route` for a citizen problem, `audience` for a government post."""
+    route: Optional[ProblemRouteEnum] = None
+    audience: Optional[ProblemAudienceEnum] = None
+
+
+class ProblemStatsOut(BaseModel):
+    """Public totals. Must never contain anything about a single problem."""
+    total_problems: int
+    resolved_problems: int
+    teams: int
+    universities: int
+    industries: int
 
 
 class ProblemUpdate(BaseModel):
@@ -64,6 +83,12 @@ class ProblemOut(ProblemBase):
 
     id: str
     status: ProblemStatusEnum
+    source: ProblemSourceEnum
+    route: Optional[ProblemRouteEnum] = None
+    audience: Optional[ProblemAudienceEnum] = None
+    # Populated only for GOVERNMENT/ADMIN.
+    route_confidence: Optional[float] = None
+    route_set_by: Optional[str] = None
     ai_tags: Optional[List[str]] = None
     ai_category: Optional[str] = None
     ai_priority: Optional[ProblemPriorityEnum] = None
@@ -86,6 +111,9 @@ class ProblemListOut(BaseModel):
     title: str
     description: str
     status: ProblemStatusEnum
+    source: ProblemSourceEnum
+    route: Optional[ProblemRouteEnum] = None
+    audience: Optional[ProblemAudienceEnum] = None
     ai_category: Optional[str] = None
     ai_priority: Optional[ProblemPriorityEnum] = None
     ai_tags: Optional[List[str]] = None

@@ -6,14 +6,14 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
-from app.models.enums import RoleEnum, EvidenceTypeEnum
-from app.models.problem import Problem
+from app.models.enums import EvidenceTypeEnum, ProblemStatusEnum
 from app.models.evidence import Evidence
 from app.models.user import User
 from app.schemas.extra import EvidenceOut
 from app.services.voice_to_text import transcribe_audio
 from app.services.storage_service import save_file
 from app.services.pipeline import run_analysis
+from app.services.visibility import get_visible_problem
 
 router = APIRouter(prefix="/problems/{problem_id}/evidence", tags=["evidence"])
 
@@ -32,9 +32,7 @@ def upload_evidence(
     A client-supplied `transcript` (e.g. from Puter.js in the browser) is preferred;
     otherwise server-side STT (Cloudflare Whisper) is used as fallback.
     """
-    problem = db.query(Problem).filter(Problem.id == problem_id).first()
-    if not problem:
-        raise HTTPException(status_code=404, detail="Problem not found")
+    problem = get_visible_problem(db, current_user, problem_id)
 
     content = file.file.read()
     file_url = save_file(content, file.filename or "upload.bin")
@@ -64,7 +62,9 @@ def upload_evidence(
     db.refresh(evidence)
 
     # Re-run analysis so the new evidence improves categorization / priority.
-    if transcript_text:
+    # While the first analysis is still running, that run picks the text up.
+    db.refresh(problem)
+    if transcript_text and problem.status != ProblemStatusEnum.PENDING_VALIDATION:
         try:
             run_analysis(db, problem)
         except Exception:
@@ -79,7 +79,5 @@ def list_evidence(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    problem = db.query(Problem).filter(Problem.id == problem_id).first()
-    if not problem:
-        raise HTTPException(status_code=404, detail="Problem not found")
+    get_visible_problem(db, current_user, problem_id)
     return db.query(Evidence).filter(Evidence.problem_id == problem_id).order_by(Evidence.created_at.desc()).all()

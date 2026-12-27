@@ -28,6 +28,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.core.database import Base, get_db
 from app.main import app
+from app.models.problem import Problem
 from app.models.user import User
 
 TEST_DATABASE_URL = os.environ["DATABASE_URL"]
@@ -80,6 +81,14 @@ def _register(client, email, role="citizen"):
         db.commit()
         db.close()
     return r.json()
+
+
+def _route_to_innovation(problem_id):
+    """No AI key in tests, so problems wait for review. Route one directly."""
+    db = TestSessionLocal()
+    db.query(Problem).filter(Problem.id == problem_id).update({Problem.route: "innovation"})
+    db.commit()
+    db.close()
 
 
 def _login(client, email, password="TestPass123"):
@@ -166,10 +175,10 @@ class TestCitizenLifecycle:
         assert r.status_code == 200
         assert r.json().get("submitter") is None
 
-        # Anonymous guest: also null.
+        # Guests cannot open problems at all.
         r = client.get(f"/api/v1/problems/{problem['id']}")
-        assert r.status_code == 200
-        assert r.json().get("submitter") is None
+        assert r.status_code == 401
+        _route_to_innovation(problem["id"])
 
         # Government viewer: submitter identity surfaced.
         _register(client, "gov1@demo.com", role="government")
@@ -196,6 +205,7 @@ class TestIndustryLifecycle:
             json={"title": "Street Food Hygiene", "description": "Street vendors lack hygiene."},
             headers=_auth_header(ctoken),
         ).json()
+        _route_to_innovation(problem["id"])
 
         _register(client, "uni1@demo.com", role="university_admin")
         utoken = _login(client, "uni1@demo.com")
@@ -222,6 +232,8 @@ class TestIndustryLifecycle:
             headers=_auth_header(utoken),
         )
         assert proposal.status_code == 201, proposal.text
+        submitted = client.post(f"/api/v1/proposals/{proposal.json()['id']}/submit", headers=_auth_header(utoken))
+        assert submitted.status_code == 200, submitted.text
         return ctoken, problem, proposal.json()
 
     def test_industry_creates_funded_collaboration(self, client):
