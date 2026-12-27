@@ -12,6 +12,7 @@ Run from the backend folder:
   asking the AI, so nobody loses access to work in progress.
 - The rest are classified, and unsure answers go to `needs_review`. The dry run
   also asks the AI (title, description and category only) to show real results.
+- Waits and asks again when the AI is busy (429).
 - Stops after 3 failed AI calls in a row and leaves the rest without a route,
   so it can be run again later.
 - Sends no notifications.
@@ -64,6 +65,17 @@ def _save(db: Session, problem_id: str, route: str, confidence: float | None) ->
     db.commit()
 
 
+def _ask_ai(title: str, description: str, category: str | None) -> route_classifier.RouteDecision:
+    decision = route_classifier.classify_route(title, description, category)
+    for wait in route_classifier.RETRY_WAITS:
+        if not decision.rate_limited:
+            break
+        print(f"The AI is busy. Trying again in {wait} seconds.")
+        time.sleep(wait)
+        decision = route_classifier.classify_route(title, description, category)
+    return decision
+
+
 def route_existing(
     db: Session,
     apply: bool = False,
@@ -101,7 +113,7 @@ def route_existing(
             results["would ask the AI"] += 1
             continue
         else:
-            decision = route_classifier.classify_route(row.title, row.description, row.ai_category)
+            decision = _ask_ai(row.title, row.description, row.ai_category)
             if not decision.answered:
                 failures += 1
                 results["AI failed, left without a route"] += 1

@@ -59,7 +59,7 @@ def waiting(api):
 FAILURES = {
     "timeout": lambda d: d.fail(httpx.ReadTimeout("slow")),
     "offline": lambda d: d.fail(httpx.ConnectError("down")),
-    "rate limited": lambda d: d.respond(429, {"error": {"code": 429, "message": "slow down"}}),
+    "server error": lambda d: d.respond(500, {}),
     "refusal": lambda d: d.respond(200, {"answers": {"route": {"type": "refusal"}}}),
     "unknown option": lambda d: d.choose("someone_else", 0.99),
     "bad confidence": lambda d: d.choose("innovation", 7),
@@ -78,6 +78,72 @@ def test_ai_failure_sends_the_problem_to_review(world, decider, name):
     assert waiting(gov) == [pid]
     assert waiting(student) == []
     assert "Choose a route" in gov("GET", "/notifications", 200).json()[0]["message"]
+
+
+# --- The AI is busy (429): ask again in the background ------------------------
+
+def busy(decider):
+    decider.respond(429, {"error": {"code": 429, "message": "slow down"}})
+
+
+def messages(api):
+    return [n["message"] for n in api("GET", "/notifications", 200).json()]
+
+
+def test_busy_ai_is_asked_again_with_longer_waits(world, decider, later):
+    busy(decider)
+    gov, student = world.user("government"), world.user("student")
+    pid = world.post(world.user("citizen"))  # returns without waiting
+    assert (len(decider.requests), len(later)) == (1, 1)
+    assert waiting(gov) == [pid]  # safe in Route review if the server stops now
+    assert messages(gov) == []
+
+    waits = []
+    while later:
+        seconds, run = later.pop()
+        waits.append(seconds)
+        if len(waits) == 3:
+            decider.choose("innovation", 0.9)
+        run()
+    assert waits == sorted(set(waits)) and len(waits) == 3
+    assert len(decider.requests) == 4
+    assert (world.problem(pid).route, world.problem(pid).route_set_by) == ("innovation", "ai")
+    assert pid in student.problem_ids()
+    assert waiting(gov) == []
+    assert ["New problem routed" in m for m in messages(gov)] == [True]
+
+
+def test_ai_that_stays_busy_ends_in_route_review(world, decider, later):
+    busy(decider)
+    gov = world.user("government")
+    pid = world.post(world.user("citizen"))
+    while later:
+        later.pop()[1]()
+    assert len(decider.requests) == 4
+    assert waiting(gov) == [pid]
+    assert ["Choose a route" in m for m in messages(gov)] == [True]
+
+
+def test_retry_keeps_a_route_chosen_meanwhile(world, decider, later):
+    busy(decider)
+    gov = world.user("government")
+    pid = world.post(world.user("citizen"))
+    gov("PATCH", f"/problems/{pid}/route", 200, json={"route": "government_only"})
+    decider.choose("innovation", 0.99)
+    later.pop()[1]()
+    assert later == []
+    assert len(decider.requests) == 1
+    assert (world.problem(pid).route, world.problem(pid).route_set_by) == ("government_only", "manual")
+
+
+def test_running_the_ai_again_by_hand_does_not_wait(world, decider, later):
+    decider.fail(httpx.ReadTimeout("slow"))
+    citizen = world.user("citizen")
+    pid = world.post(citizen)
+    busy(decider)
+    citizen("POST", f"/ai/analyze/{pid}", 200)
+    assert later == []
+    assert world.problem(pid).route == "needs_review"
 
 
 def test_missing_key_means_review_and_no_request(world, decider, monkeypatch):
@@ -372,6 +438,21 @@ def test_existing_problems_script_can_include_unsure_and_unfinished(world, decid
     ]
     assert world.problem(stuck).status == ProblemStatusEnum.OPEN
     assert world.problem(running).status == ProblemStatusEnum.PENDING_VALIDATION
+
+
+def test_existing_problems_script_waits_when_the_ai_is_busy(world, decider, monkeypatch):
+    pid = world.post(world.user("citizen"))
+    world.set(pid, route=None, route_set_by=None)
+    slept = []
+
+    def sleep(seconds):
+        slept.append(seconds)
+        if len(slept) == 2:
+            decider.choose("government_only", 0.9)
+    monkeypatch.setattr("scripts.route_existing_problems.time.sleep", sleep)
+    busy(decider)
+    assert route_existing(world.db, apply=True) == {"government_only": 1}
+    assert slept[:2] == [5, 15]
 
 
 def test_existing_problems_script_stops_when_the_ai_is_down(world, decider):

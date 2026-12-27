@@ -45,9 +45,14 @@ class RouteDecision(NamedTuple):
     route: ProblemRouteEnum
     confidence: Optional[float]
     answered: bool  # False when the API gave no usable answer
+    rate_limited: bool = False  # refused with 429, so worth asking again later
 
 
 NO_ANSWER = RouteDecision(ProblemRouteEnum.NEEDS_REVIEW, None, False)
+
+# Seconds to wait before each new try after a 429. Callers do the waiting,
+# because a web request must not.
+RETRY_WAITS = (5, 15, 45)
 
 
 def remove_contact_details(text: str) -> str:
@@ -101,4 +106,4 @@ def classify_route(title: str, description: str, category: Optional[str]) -> Rou
         # The type only: messages could contain the report text or request data.
         status = getattr(getattr(exc, "response", None), "status_code", None)
         logger.warning("route classifier failed: %s status=%s", type(exc).__name__, status)
-        return NO_ANSWER
+        return NO_ANSWER._replace(rate_limited=status == 429)

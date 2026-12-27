@@ -57,6 +57,17 @@ def _temporary_uploads(tmp_path, monkeypatch):
     monkeypatch.setattr(storage_service, "UPLOAD_DIR", str(tmp_path))
 
 
+@pytest.fixture(autouse=True)
+def later(monkeypatch):
+    """Collects delayed calls as (seconds, run) instead of really waiting."""
+    from app.services import pipeline
+    calls = []
+    monkeypatch.setattr(
+        pipeline, "_call_later", lambda seconds, function, *args: calls.append((seconds, lambda: function(*args)))
+    )
+    return calls
+
+
 @pytest.fixture()
 def world():
     """A fresh database with an API client. See helpers.World."""

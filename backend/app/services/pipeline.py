@@ -9,8 +9,13 @@ Submitted problem
 The first run opens the problem, sets its route and notifies people. Later runs
 (a new voice note, "Re-run AI") refresh the category, tags and priority only:
 they never change the status, and never a route that has been decided.
+
+If the AI refuses a new problem with 429 (too many requests), the problem opens
+in Route review and the AI is asked again in the background, waiting longer each
+time. Government is only notified once there is an answer or no try is left.
 """
 import logging
+import threading
 from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
@@ -32,11 +37,11 @@ from app.services.duplicate_detection import generate_embedding, _PGVECTOR_AVAIL
 logger = logging.getLogger("pipeline")
 
 
-def _apply_ai_route(db: Session, problem: Problem) -> bool:
-    """Ask the AI for a route and save it. Returns True if the route changed."""
+def _apply_ai_route(db: Session, problem: Problem) -> tuple[bool, bool]:
+    """Ask the AI for a route and save it. Returns (route saved, AI was rate limited)."""
     decision = route_classifier.classify_route(problem.title, problem.description, problem.ai_category)
     if problem.route and not decision.answered:
-        return False
+        return False, decision.rate_limited
     # The conditional update means a person who chose a route while the AI was
     # thinking always wins.
     changed = (
@@ -53,7 +58,7 @@ def _apply_ai_route(db: Session, problem: Problem) -> bool:
         )
     )
     db.refresh(problem, ["route", "route_confidence", "route_set_by", "route_updated_at"])
-    return bool(changed)
+    return bool(changed), decision.rate_limited
 
 
 def _open_problem(db: Session, problem: Problem, status: ProblemStatusEnum) -> bool:
@@ -79,6 +84,46 @@ def open_after_failure(db: Session, problem: Problem) -> None:
     db.commit()
 
 
+def _call_later(seconds: float, function, *args) -> None:
+    """Run a function later without holding a server worker while waiting."""
+    timer = threading.Timer(seconds, function, args)
+    timer.daemon = True  # never delays a shutdown
+    timer.start()
+
+
+def _retry_route_later(problem_id: str, tries_done: int = 0) -> None:
+    _call_later(route_classifier.RETRY_WAITS[tries_done], _retry_route, problem_id, tries_done + 1)
+
+
+def _retry_route(problem_id: str, tries_done: int) -> None:
+    """Ask the AI again about a problem it was too busy for. Never raises."""
+    from app.core.database import SessionLocal
+
+    db = SessionLocal()
+    try:
+        problem = db.get(Problem, problem_id)
+        if (
+            problem is None
+            or problem.deleted_at is not None
+            or problem.route != ProblemRouteEnum.NEEDS_REVIEW.value
+            or problem.route_set_by != "ai"
+        ):
+            return  # deleted, or somebody already chose a route
+        saved, rate_limited = _apply_ai_route(db, problem)
+        if rate_limited and tries_done < len(route_classifier.RETRY_WAITS):
+            db.rollback()
+            _retry_route_later(problem_id, tries_done)
+            return
+        if saved or problem.route_set_by == "ai":
+            routing_engine.route_problem(db, problem)
+        db.commit()
+    except Exception:
+        logger.exception("could not retry the route of %s", problem_id)
+        db.rollback()
+    finally:
+        db.close()
+
+
 def analyze_new_problem(problem_id: str) -> None:
     """Background task for a new problem. Uses its own session and never raises."""
     from app.core.database import SessionLocal
@@ -90,10 +135,12 @@ def analyze_new_problem(problem_id: str) -> None:
             return
         try:
             analyzed_text = problem.evidence_text
-            run_analysis(db, problem)
+            retry = run_analysis(db, problem, retry_later=True)["route_retry"]
             if problem.evidence_text != analyzed_text:
                 # A voice note arrived meanwhile; the upload left it to us.
                 run_analysis(db, problem)
+            if retry:
+                _retry_route_later(problem_id)
         except Exception:
             logger.exception("analysis failed for %s", problem_id)
             db.rollback()
@@ -138,7 +185,9 @@ def _log_lora_shadow(db: Session, problem: Problem, result: dict):
         pass
 
 
-def run_analysis(db: Session, problem: Problem) -> dict:
+def run_analysis(db: Session, problem: Problem, retry_later: bool = False) -> dict:
+    """Analyse a problem. With retry_later, the caller retries a rate-limited route
+    when "route_retry" is true, and that retry notifies the audience."""
     first_run = problem.status == ProblemStatusEnum.PENDING_VALIDATION
 
     # Idempotent: clear prior AI-derived rows for this problem
@@ -199,13 +248,13 @@ def run_analysis(db: Session, problem: Problem) -> dict:
     db.commit()
 
     # Audience route: citizen problems only. Government chose its own audience.
-    route_changed = False
+    route_changed = rate_limited = False
     if problem.source == ProblemSourceEnum.CITIZEN.value:
         waiting_for_review = (
             problem.route == ProblemRouteEnum.NEEDS_REVIEW.value and problem.route_set_by == "ai"
         )
         if (first_run and problem.route is None) or waiting_for_review:
-            route_changed = _apply_ai_route(db, problem)
+            route_changed, rate_limited = _apply_ai_route(db, problem)
 
     # A government post is deliberate, so it is flagged but never hidden.
     is_duplicate = bool(dups) and problem.source == ProblemSourceEnum.CITIZEN.value
@@ -224,7 +273,8 @@ def run_analysis(db: Session, problem: Problem) -> dict:
         )
 
     routed = 0
-    if opened or (route_changed and problem.route != ProblemRouteEnum.NEEDS_REVIEW.value):
+    route_retry = retry_later and rate_limited and problem.route_set_by == "ai"
+    if (opened and not route_retry) or (route_changed and problem.route != ProblemRouteEnum.NEEDS_REVIEW.value):
         routed = routing_engine.route_problem(db, problem)
     db.commit()
     db.refresh(problem)
@@ -237,5 +287,6 @@ def run_analysis(db: Session, problem: Problem) -> dict:
         "priority": result["priority"].value,
         "duplicates": dups,
         "routed_count": routed,
+        "route_retry": route_retry,
         "status": problem.status.value,
     }
