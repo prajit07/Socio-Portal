@@ -160,3 +160,11 @@ def downgrade() -> None:
     op.drop_table('users')
     op.drop_table('tags')
     # ### end Alembic commands ###
+    # PostgreSQL keeps enum types after their tables are gone, which would make
+    # the next upgrade fail.
+    if op.get_bind().dialect.name == 'postgresql':
+        for name in (
+            'role_enum', 'notification_type_enum', 'priority_enum', 'problem_status_enum',
+            'evidence_type_enum', 'routing_type_enum', 'solution_status_enum',
+        ):
+            op.execute(f'DROP TYPE IF EXISTS {name}')
