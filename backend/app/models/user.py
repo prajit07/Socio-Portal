@@ -50,7 +50,7 @@ class User(Base):
     phone: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
     domain_tags: Mapped[Optional[List[str]]] = mapped_column(JSON, nullable=True)  # For solvers
     is_email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    # Government sign-ups stay False until an admin approves them.
+    # False until a person approves the account (roles: services/accounts.py).
     is_approved: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default=true(), nullable=False
     )

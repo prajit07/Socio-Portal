@@ -13,7 +13,6 @@ import sys
 
 import app.models  # noqa: F401  (register every model)
 from pydantic import EmailStr, TypeAdapter, ValidationError
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
@@ -21,13 +20,10 @@ from app.core.security import hash_password
 from app.models.engagement import AuditLog
 from app.models.enums import RoleEnum
 from app.models.user import User
+from app.services.accounts import find_user_by_email
 from scripts._common import confirm, describe_database
 
 MIN_PASSWORD_LENGTH = 12
-
-
-def find_user(db: Session, email: str) -> User | None:
-    return db.query(User).filter(func.lower(User.email) == email.strip().lower()).first()
 
 
 def create_admin(db: Session, email: str, name: str, password: str) -> User:
@@ -40,7 +36,7 @@ def create_admin(db: Session, email: str, name: str, password: str) -> User:
         raise ValueError("A name is required.")
     if len(password) < MIN_PASSWORD_LENGTH:
         raise ValueError(f"The password needs at least {MIN_PASSWORD_LENGTH} characters.")
-    if find_user(db, email):
+    if find_user_by_email(db, email):
         raise ValueError("An account with this email already exists. Use --promote to make it an admin.")
     user = User(
         name=name.strip(),
@@ -58,7 +54,7 @@ def create_admin(db: Session, email: str, name: str, password: str) -> User:
 
 
 def promote_admin(db: Session, email: str) -> User:
-    user = find_user(db, email)
+    user = find_user_by_email(db, email)
     if not user:
         raise ValueError("No account with this email.")
     user.role = RoleEnum.ADMIN
@@ -79,7 +75,7 @@ def main() -> int:
     db = SessionLocal()
     try:
         if args.promote:
-            user = find_user(db, args.email)
+            user = find_user_by_email(db, args.email)
             if not user:
                 raise ValueError("No account with this email.")
             if not confirm(f"Make {user.name} <{user.email}> (now {user.role.value}) an admin?"):

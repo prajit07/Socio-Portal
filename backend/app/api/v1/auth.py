@@ -20,6 +20,7 @@ from app.models.routing import RoutingLog, Notification
 from app.models.evidence import Evidence
 from app.schemas.auth import RegisterIn, TokenOut, UserOut, UserUpdate, PasswordReset
 from app.services import otp_service
+from app.services.accounts import NEEDS_APPROVAL, find_user_by_email
 
 logger = logging.getLogger("auth")
 
@@ -82,14 +83,18 @@ def register(payload: RegisterIn, db: Session = Depends(get_db)):
             status_code=status.HTTP_403_FORBIDDEN, detail="Admin accounts cannot be registered here"
         )
     email = payload.email.strip().lower()
+    if find_user_by_email(db, email):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
+    # Faculty are approved per institute, so they have to name one.
+    if payload.role == RoleEnum.FACULTY and not payload.university_id:
+        raise HTTPException(status_code=422, detail="Choose your institute")
     user = User(
         name=payload.name,
         email=email,
         password_hash=hash_password(payload.password),
         role=payload.role,
         phone=payload.phone,
-        # Government accounts wait for an admin before they can log in.
-        is_approved=payload.role != RoleEnum.GOVERNMENT,
+        is_approved=payload.role not in NEEDS_APPROVAL,
     )
     db.add(user)
     # Single flush (not commit) so user + member insert commit atomically.
@@ -101,9 +106,9 @@ def register(payload: RegisterIn, db: Session = Depends(get_db)):
             status_code=status.HTTP_409_CONFLICT, detail="Email already registered"
         )
 
-    # Students self-registering under an HEI get a verifiable member record
-    # (department + roll number) so the institute can identify them.
-    if payload.role == RoleEnum.STUDENT and payload.university_id:
+    # Students and faculty get a member record (department, and roll number for
+    # students) so the institute can identify them.
+    if payload.role in (RoleEnum.STUDENT, RoleEnum.FACULTY) and payload.university_id:
         uni = db.get(University, payload.university_id)
         if not uni:
             db.rollback()
@@ -112,9 +117,9 @@ def register(payload: RegisterIn, db: Session = Depends(get_db)):
             UniversityMember(
                 university_id=payload.university_id,
                 user_id=user.id,
-                member_role="student",
+                member_role="student" if payload.role == RoleEnum.STUDENT else "faculty_mentor",
                 department=payload.department,
-                roll_number=payload.roll_number,
+                roll_number=payload.roll_number if payload.role == RoleEnum.STUDENT else None,
             )
         )
     try:
@@ -135,7 +140,7 @@ def _require_approved(user: User):
 
 @router.post("/login", response_model=TokenOut)
 def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == form.username).first()
+    user = find_user_by_email(db, form.username)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -170,7 +175,7 @@ def verify_otp(payload: OtpVerify, db: Session = Depends(get_db)):
     if not ok:
         logger.warning("verify-otp FAILED email=%s purpose=%s", payload.email, payload.purpose)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired code")
-    user = db.query(User).filter(User.email == email).first()
+    user = find_user_by_email(db, payload.email)
     if user and payload.purpose in ("register", "verify"):
         user.is_email_verified = True
         db.commit()
@@ -182,7 +187,7 @@ def verify_otp(payload: OtpVerify, db: Session = Depends(get_db)):
 def login_request_code(payload: LoginCodeRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     """Step 1 of OTP-gated login: verify credentials, then email a login code."""
     email = payload.email.strip().lower()
-    user = db.query(User).filter(User.email == email).first()
+    user = find_user_by_email(db, payload.email)
     if not user:
         logger.warning("login/request-code FAILED (unknown email) email=%s", payload.email)
         raise HTTPException(
@@ -205,13 +210,15 @@ def login_verify(payload: LoginVerify, db: Session = Depends(get_db)):
     if not ok:
         logger.warning("login/verify FAILED email=%s", payload.email)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired code")
-    user = db.query(User).filter(User.email == email).first()
-    if user and not user.is_email_verified:
+    user = find_user_by_email(db, payload.email)
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    if not user.is_email_verified:
         user.is_email_verified = True
         db.commit()
     _require_approved(user)
     token = create_access_token(subject=str(user.id), role=user.role.value)
-    logger.info("login/verify OK email=%s role=%s", payload.email, user.role.value if user else "unknown")
+    logger.info("login/verify OK email=%s role=%s", payload.email, user.role.value)
     return TokenOut(access_token=token)
 
 
@@ -249,7 +256,7 @@ def reset_password(payload: PasswordReset, db: Session = Depends(get_db)):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired code"
         )
-    user = db.query(User).filter(User.email == payload.email.strip().lower()).first()
+    user = find_user_by_email(db, payload.email)
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     user.password_hash = hash_password(payload.new_password)

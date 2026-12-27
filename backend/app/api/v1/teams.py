@@ -8,6 +8,7 @@ from app.models.team import Team, TeamMember
 from app.models.org import UniversityMember
 from app.models.enums import NotificationTypeEnum
 from app.schemas.team import TeamCreate, TeamOut, AddMemberIn, TeamMemberOut
+from app.services.accounts import find_user_by_email
 from app.services.notification_service import create_notification
 from app.services.problem_status import require_accepting_teams
 from app.services.team_progress import team_stage
@@ -145,11 +146,7 @@ def add_member(
         if not target:
             raise HTTPException(status_code=404, detail="User not found")
     elif payload.email:
-        target = (
-            db.query(User)
-            .filter(User.email.ilike(payload.email.strip().lower()))
-            .first()
-        )
+        target = find_user_by_email(db, payload.email)
         if not target:
             raise HTTPException(status_code=404, detail="No registered user with that email")
     else:

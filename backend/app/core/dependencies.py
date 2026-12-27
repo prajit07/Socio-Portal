@@ -13,7 +13,7 @@ from app.models.user import User
 
 logger = logging.getLogger("auth")
 
-APPROVAL_PENDING_DETAIL = "Your account is waiting for admin approval."
+APPROVAL_PENDING_DETAIL = "Your account is waiting for approval."
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=False)
 
