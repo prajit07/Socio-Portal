@@ -5,6 +5,7 @@ defaulted, because the fixtures drop every table: a real URL left in the shell
 must never reach them. To test on Postgres, set TEST_DATABASE_URL to a local
 throwaway database, for example:
     postgresql+psycopg://postgres:test@127.0.0.1:55439/apptest?sslmode=disable
+That database needs the pgvector extension: CREATE EXTENSION vector;
 """
 import os
 import tempfile

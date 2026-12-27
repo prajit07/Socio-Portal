@@ -92,7 +92,7 @@ def analyze(
         pid for (pid,) in db.query(Problem.id).filter(Problem.id.in_(found), problem_filter(current_user))
     }
     result["duplicates"] = [
-        {**d, "title": text_for(current_user, d["title"])}
+        {**d, **{key: text_for(current_user, d[key]) for key in ("title", "address") if key in d}}
         for d in result["duplicates"] if d["problem_id"] in visible
     ]
     return result
