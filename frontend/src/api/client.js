@@ -57,9 +57,15 @@ export const authApi = {
   loginVerify: (email, code) => api.post('/auth/login/verify', { email, code }),
 };
 
+/** Pages loop over lists, so any other answer is a failed request, not a crash. */
+const requireList = (res) => {
+  if (!Array.isArray(res.data)) throw new Error('The server did not send a list');
+  return res;
+};
+
 // Problems
 export const problemsApi = {
-  list: (params = {}) => api.get('/problems', { params }),
+  list: (params = {}) => api.get('/problems', { params }).then(requireList),
   get: (id) => api.get(`/problems/${id}`),
   create: (data) => api.post('/problems', data),
   remove: (id, reason) => api.delete(`/problems/${id}`, { data: { reason } }),

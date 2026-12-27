@@ -1,42 +1,49 @@
-import { Suspense, lazy } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Suspense } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import ErrorBoundary from './components/ErrorBoundary';
 import { PageLoader } from './components/ui';
+import { lazyPage } from './lib/lazyPage';
 
 // Route-level code splitting: each page loads on demand instead of
 // bloating the initial bundle (see vite.config.js manualChunks).
-const Landing = lazy(() => import('./pages/Landing'));
-const Login = lazy(() => import('./pages/Login'));
-const Register = lazy(() => import('./pages/Register'));
-const CitizenDashboard = lazy(() => import('./pages/CitizenDashboard'));
-const SubmitProblem = lazy(() => import('./pages/SubmitProblem'));
-const ProblemTrack = lazy(() => import('./pages/ProblemTrack'));
-const ProblemsList = lazy(() => import('./pages/ProblemsList'));
-const Notifications = lazy(() => import('./pages/Notifications'));
-const MapView = lazy(() => import('./pages/MapView'));
-const GovernmentDashboard = lazy(() => import('./pages/GovernmentDashboard'));
-const GovAnalytics = lazy(() => import('./pages/GovAnalytics'));
-const ImpactReports = lazy(() => import('./pages/ImpactReports'));
-const PublicMap = lazy(() => import('./pages/PublicMap'));
-const UniversityDashboard = lazy(() => import('./pages/UniversityDashboard'));
-const TeamWorkspace = lazy(() => import('./pages/TeamWorkspace'));
-const TeamCreate = lazy(() => import('./pages/TeamCreate'));
-const ProposalEditor = lazy(() => import('./pages/ProposalEditor'));
-const IndustryDashboard = lazy(() => import('./pages/IndustryDashboard'));
-const CollaborationWorkspace = lazy(() => import('./pages/CollaborationWorkspace'));
-const Profile = lazy(() => import('./pages/Profile'));
-const ProfileSettings = lazy(() => import('./pages/ProfileSettings'));
-const SolutionDetail = lazy(() => import('./pages/SolutionDetail'));
-const NotFound = lazy(() => import('./pages/NotFound'));
+const Landing = lazyPage(() => import('./pages/Landing'));
+const Login = lazyPage(() => import('./pages/Login'));
+const Register = lazyPage(() => import('./pages/Register'));
+const CitizenDashboard = lazyPage(() => import('./pages/CitizenDashboard'));
+const SubmitProblem = lazyPage(() => import('./pages/SubmitProblem'));
+const ProblemTrack = lazyPage(() => import('./pages/ProblemTrack'));
+const ProblemsList = lazyPage(() => import('./pages/ProblemsList'));
+const Notifications = lazyPage(() => import('./pages/Notifications'));
+const MapView = lazyPage(() => import('./pages/MapView'));
+const GovernmentDashboard = lazyPage(() => import('./pages/GovernmentDashboard'));
+const GovAnalytics = lazyPage(() => import('./pages/GovAnalytics'));
+const ImpactReports = lazyPage(() => import('./pages/ImpactReports'));
+const PublicMap = lazyPage(() => import('./pages/PublicMap'));
+const UniversityDashboard = lazyPage(() => import('./pages/UniversityDashboard'));
+const TeamWorkspace = lazyPage(() => import('./pages/TeamWorkspace'));
+const TeamCreate = lazyPage(() => import('./pages/TeamCreate'));
+const ProposalEditor = lazyPage(() => import('./pages/ProposalEditor'));
+const IndustryDashboard = lazyPage(() => import('./pages/IndustryDashboard'));
+const CollaborationWorkspace = lazyPage(() => import('./pages/CollaborationWorkspace'));
+const Profile = lazyPage(() => import('./pages/Profile'));
+const ProfileSettings = lazyPage(() => import('./pages/ProfileSettings'));
+const SolutionDetail = lazyPage(() => import('./pages/SolutionDetail'));
+const NotFound = lazyPage(() => import('./pages/NotFound'));
+
+/** Shows page errors, and clears them when the user opens another page. */
+function PageErrors({ children }) {
+  const { pathname } = useLocation();
+  return <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>;
+}
 
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Suspense fallback={<PageLoader />}>
-        <ErrorBoundary>
+        <PageErrors>
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
@@ -219,7 +226,7 @@ function App() {
           <Route path="/404" element={<NotFound />} />
           <Route path="*" element={<Navigate to="/404" replace />} />
         </Routes>
-        </ErrorBoundary>
+        </PageErrors>
         </Suspense>
       </BrowserRouter>
     </AuthProvider>

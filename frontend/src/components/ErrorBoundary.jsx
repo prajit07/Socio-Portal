@@ -1,7 +1,11 @@
 import { Component } from 'react';
 import { useTranslation } from 'react-i18next';
 
-function ErrorFallback({ onRetry }) {
+// A page file that failed to download stays failed until the browser reloads,
+// so "Try Again" reloads instead of only drawing the same page again.
+const reload = () => window.location.reload();
+
+function ErrorFallback() {
   const { t } = useTranslation();
   return (
     <div className="min-h-screen flex items-center justify-center bg-bg-soft px-4">
@@ -12,7 +16,7 @@ function ErrorFallback({ onRetry }) {
           {t('An unexpected error occurred while loading this page.')}
         </p>
         <button
-          onClick={onRetry}
+          onClick={reload}
           className="rounded-btn bg-primary px-6 py-2.5 text-sm font-bold text-white hover:bg-primary-dark transition-colors"
         >
           {t('Try Again')}
@@ -25,20 +29,22 @@ function ErrorFallback({ onRetry }) {
 export default class ErrorBoundary extends Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, error: null };
+    this.state = { hasError: false };
   }
 
-  static getDerivedStateFromError(error) {
-    return { hasError: true, error };
+  static getDerivedStateFromError() {
+    return { hasError: true };
   }
 
-  handleRetry = () => {
-    this.setState({ hasError: false, error: null });
-  };
+  componentDidUpdate(previous) {
+    if (this.state.hasError && previous.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false });
+    }
+  }
 
   render() {
     if (this.state.hasError) {
-      return <ErrorFallback onRetry={this.handleRetry} />;
+      return <ErrorFallback />;
     }
     return this.props.children;
   }
