@@ -23,6 +23,7 @@ from app.services.visibility import (
     get_visible_problem,
     get_visible_solution,
     get_visible_team,
+    require_editable,
     solution_filter,
 )
 
@@ -122,6 +123,7 @@ def update_proposal(
     proposal = get_visible_solution(db, current_user, proposal_id)
     if not can_edit_solution(db, current_user, proposal):
         raise HTTPException(status_code=403, detail="Not authorized")
+    require_editable(proposal)
     for k, v in payload.model_dump(exclude_unset=True).items():
         setattr(proposal, k, v)
     db.commit()
@@ -192,6 +194,10 @@ def forward_proposal(
         if not industry:
             raise HTTPException(status_code=404, detail="Industry not found")
         proposal.forwarded_to_industry_id = industry.id
+    if proposal.status == SolutionStatusEnum.SUBMITTED:
+        # Forwarding straight away is also the approval, so record who gave it.
+        proposal.approved_by = current_user.id
+        proposal.approved_at = datetime.now(timezone.utc)
     proposal.forwarded_by = current_user.id
     proposal.forwarded_at = datetime.now(timezone.utc)
     proposal.status = SolutionStatusEnum.FORWARDED

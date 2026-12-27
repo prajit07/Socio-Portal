@@ -51,6 +51,7 @@ from app.services.visibility import (
     get_visible_problem,
     get_visible_solution,
     problem_filter,
+    require_editable,
     solution_filter,
 )
 
@@ -410,9 +411,13 @@ def update_solution(
 
     update_data = solution_in.model_dump(exclude_unset=True)
     new_status = update_data.pop("status", None)
+    # The form sends every field back, so only real changes count as an edit.
+    changes = {k: v for k, v in update_data.items() if v != getattr(solution, k)}
+    if changes:
+        require_editable(solution)
     if new_status is not None and new_status != solution.status:
         _change_solution_status(db, solution, new_status, current_user)
-    for field, value in update_data.items():
+    for field, value in changes.items():
         setattr(solution, field, value)
 
     db.commit()

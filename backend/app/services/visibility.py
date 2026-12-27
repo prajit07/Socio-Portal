@@ -37,8 +37,8 @@ HIDDEN_FROM_SOLVERS = (
     ProblemStatusEnum.DUPLICATE,
     ProblemStatusEnum.REJECTED,
 )
-INDUSTRY_PROPOSAL_STATUSES = (
-    SolutionStatusEnum.SUBMITTED,
+# Approved by the institute. Industry sees nothing earlier, and the text is final.
+APPROVED_PROPOSAL_STATUSES = (
     SolutionStatusEnum.ACCEPTED,
     SolutionStatusEnum.FORWARDED,
 )
@@ -168,7 +168,7 @@ def solution_filter(user: User):
         )
     if user.role == RoleEnum.INDUSTRY:
         return and_(
-            Solution.status.in_(INDUSTRY_PROPOSAL_STATUSES),
+            Solution.status.in_(APPROVED_PROPOSAL_STATUSES),
             or_(
                 Solution.forwarded_to_industry_id.is_(None),
                 Solution.forwarded_to_industry_id.in_(owned_industry_ids(user)),
@@ -197,6 +197,11 @@ def can_edit_solution(db: Session, user: User, solution: Solution) -> bool:
     if user.role not in UNIVERSITY_ROLES:
         return False
     return db.query(Solution.id).filter(Solution.id == solution.id, solution_filter(user)).first() is not None
+
+
+def require_editable(solution: Solution) -> None:
+    if solution.status in APPROVED_PROPOSAL_STATUSES:
+        raise HTTPException(status_code=409, detail="This proposal was accepted and can no longer be edited.")
 
 
 def can_review_solution(db: Session, user: User, solution: Solution) -> bool:

@@ -12,7 +12,7 @@ from app.models.problem import Solution
 from app.schemas.org import IndustryCreate, IndustryOut
 from app.models.enums import SolutionStatusEnum
 
-from app.services.visibility import owns_industry
+from app.services.visibility import APPROVED_PROPOSAL_STATUSES, owns_industry
 
 router = APIRouter(prefix="/industries", tags=["industries"])
 
@@ -90,7 +90,7 @@ def update_industry(
 def industry_proposals(industry_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Posted solution proposals for an industry to pick up.
 
-    Shows proposals forwarded to this industry, plus submitted/approved ones
+    Shows proposals forwarded to this industry, plus approved ones
     that are still open for any industry (no explicit recipient set).
     """
     ind = db.get(Industry, industry_id)
@@ -102,7 +102,7 @@ def industry_proposals(industry_id: str, db: Session = Depends(get_db), current_
     proposals = (
         db.query(Solution)
         .filter(
-            Solution.status.in_([SolutionStatusEnum.SUBMITTED, SolutionStatusEnum.ACCEPTED, SolutionStatusEnum.FORWARDED]),
+            Solution.status.in_(APPROVED_PROPOSAL_STATUSES),
             or_(
                 Solution.forwarded_to_industry_id.is_(None),
                 Solution.forwarded_to_industry_id == ind.id,
