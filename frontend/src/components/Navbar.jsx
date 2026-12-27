@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Globe, ChevronDown, Check } from 'lucide-react';
+import { Globe, ChevronDown, Check, User, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 
@@ -71,15 +71,21 @@ export default function Navbar() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const langRef = useRef(null);
+  const userMenuRef = useRef(null);
   const { t, i18n } = useTranslation();
 
   useEffect(() => {
     const onDocClick = (e) => {
       if (langRef.current && !langRef.current.contains(e.target)) setLangOpen(false);
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target)) setUserMenuOpen(false);
     };
     const onKey = (e) => {
-      if (e.key === 'Escape') setLangOpen(false);
+      if (e.key === 'Escape') {
+        setLangOpen(false);
+        setUserMenuOpen(false);
+      }
     };
     document.addEventListener('mousedown', onDocClick);
     document.addEventListener('keydown', onKey);
@@ -122,22 +128,26 @@ export default function Navbar() {
   return (
     <nav className="sticky top-0 z-50 h-[76px] bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-[0_1px_8px_rgba(15,23,42,0.03)]">
       <div className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-8">
           <Logo />
-          <div className="hidden md:flex items-center gap-1 rounded-full bg-slate-50/90 border border-slate-100 p-1">
-            {items.map((item) => (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                  isActive(item.path)
-                    ? 'bg-[#2B62F6] text-white shadow-[0_2px_8px_rgba(43,98,246,0.25)]'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
-                }`}
-              >
-                {t(item.label)}
-              </Link>
-            ))}
+          <div className="hidden md:flex items-center gap-6">
+            {items.map((item) => {
+              const active = isActive(item.path);
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  className={`relative py-2 text-sm font-semibold transition-colors ${
+                    active ? 'text-[#2B62F6]' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {t(item.label)}
+                  {active && (
+                    <span className="absolute inset-x-0 -bottom-[1px] h-[2px] rounded-full bg-[#2B62F6]" />
+                  )}
+                </Link>
+              );
+            })}
           </div>
         </div>
 
@@ -183,10 +193,10 @@ export default function Navbar() {
 
           <Link
             to="/problems/map"
-            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+            className={`relative py-2 text-sm font-semibold transition-colors ${
               isActive('/problems/map')
-                ? 'bg-blue-50 text-[#2B62F6]'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                ? 'text-[#2B62F6]'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             {t('Public Map')}
@@ -207,6 +217,62 @@ export default function Navbar() {
             </>
           ) : (
             <>
+              {devBypass && (
+                <span
+                  className="hidden lg:inline rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800"
+                  title="DEV_BYPASS_AUTH is on — login is skipped"
+                >
+                  Dev mode
+                </span>
+              )}
+
+              {/* User Pill Dropdown (Profile & Log out) */}
+              <div className="relative" ref={userMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => setUserMenuOpen((v) => !v)}
+                  aria-expanded={userMenuOpen}
+                  className="flex items-center gap-2 rounded-full border border-slate-200/90 bg-slate-50/70 pl-1 pr-3 py-1 hover:bg-slate-100 hover:border-blue-200 transition-colors cursor-pointer"
+                >
+                  <span className="h-7 w-7 rounded-full bg-[#2B62F6] text-white text-[11px] font-bold flex items-center justify-center">
+                    {initials}
+                  </span>
+                  <span className="hidden lg:inline text-xs font-semibold text-slate-700">
+                    {user.name?.split(' ')[0]} · <span className="text-[#2B62F6]">{t(roleLabels[user.role] || user.role)}</span>
+                  </span>
+                  <ChevronDown className={`h-3.5 w-3.5 text-slate-400 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {userMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-52 rounded-2xl bg-white border border-slate-100 shadow-[0_12px_32px_rgba(15,23,42,0.12)] p-1.5 z-50">
+                    <div className="px-3 py-2 border-b border-slate-100 mb-1">
+                      <p className="text-xs font-bold text-slate-900 truncate">{user.name}</p>
+                      <p className="text-[11px] text-slate-400 truncate">{user.email}</p>
+                    </div>
+                    <Link
+                      to="/profile"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-[#EFF5FF] hover:text-[#2B62F6] transition-colors"
+                    >
+                      <User className="h-3.5 w-3.5" />
+                      <span>{t('Profile')}</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        handleLogout();
+                      }}
+                      className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      <span>{t('Log out')}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Notifications & Settings on far right */}
               <Link
                 to="/notifications"
                 className="h-9 w-9 rounded-full border border-slate-200/90 bg-white flex items-center justify-center text-slate-600 hover:text-[#2B62F6] hover:border-blue-200 transition-colors"
@@ -228,31 +294,6 @@ export default function Navbar() {
                   <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
               </Link>
-              {devBypass && (
-                <span
-                  className="hidden lg:inline rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800"
-                  title="DEV_BYPASS_AUTH is on — login is skipped"
-                >
-                  Dev mode
-                </span>
-              )}
-              <Link
-                to="/profile"
-                className="hidden lg:flex items-center gap-2 rounded-full border border-slate-200/90 bg-slate-50/70 pl-1 pr-3 py-1 hover:bg-slate-100 transition-colors"
-              >
-                <span className="h-7 w-7 rounded-full bg-[#2B62F6] text-white text-[11px] font-bold flex items-center justify-center">
-                  {initials}
-                </span>
-                <span className="text-xs font-semibold text-slate-700">
-                  {user.name?.split(' ')[0]} · <span className="text-[#2B62F6]">{t(roleLabels[user.role] || user.role)}</span>
-                </span>
-              </Link>
-              <button
-                onClick={handleLogout}
-                className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors cursor-pointer"
-              >
-                {t('Log out')}
-              </button>
             </>
           )}
         </div>

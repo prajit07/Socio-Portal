@@ -27,6 +27,7 @@ const ProposalEditor = lazy(() => import('./pages/ProposalEditor'));
 const IndustryDashboard = lazy(() => import('./pages/IndustryDashboard'));
 const CollaborationWorkspace = lazy(() => import('./pages/CollaborationWorkspace'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const Profile = lazy(() => import('./pages/Profile'));
 const ProfileSettings = lazy(() => import('./pages/ProfileSettings'));
 const SolutionDetail = lazy(() => import('./pages/SolutionDetail'));
 const NotFound = lazy(() => import('./pages/NotFound'));
@@ -174,6 +175,15 @@ function App() {
             element={
               <ProtectedRoute roles={['admin']}>
                 <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <Profile />
               </ProtectedRoute>
             }
           />
