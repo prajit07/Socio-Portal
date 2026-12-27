@@ -8,7 +8,7 @@ import Navbar from '../components/Navbar';
 
 export default function ProblemDetail(){
   const { t } = useTranslation();
-  const roleLabels = { citizen:t('Citizen'), student:t('Student'), faculty:t('Faculty'), university_admin:t('University Admin'), industry:t('Industry'), government:t('Government'), admin:t('Admin') };
+  const roleLabels = { citizen:t('Citizen'), student:t('Student'), faculty:t('Faculty'), university_admin:t('University Admin'), industry:t('Industry'), government:t('Government') };
   const { id } = useParams();
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
@@ -31,9 +31,9 @@ export default function ProblemDetail(){
 
   // eslint-disable-next-line react/set-state-in-effect -- initial server data fetch
   useEffect(()=>{ if(!authLoading) fetchData(); },[authLoading,fetchData]);
-  const canSolve = user && ['student','faculty','university_admin','industry','admin'].includes(user.role);
+  const canSolve = user && ['student','faculty','university_admin','industry'].includes(user.role);
   // University roles propose through the team pipeline (institute-linked teams →
-  // proposals → industry). Industry/admin still use the inline solution form.
+  // proposals → industry). Industry still uses the inline solution form.
   const isUniSolver = user && ['student','faculty','university_admin'].includes(user.role);
   const handlePropose = () => {
     if (isUniSolver) {

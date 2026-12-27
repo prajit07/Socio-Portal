@@ -118,8 +118,6 @@ export const universitiesApi = {
   get: (id) => api.get(`/universities/${id}`),
   selfLink: (id, data = {}) => api.post(`/universities/${id}/self-link`, data),
   addMember: (id, data) => api.post(`/universities/${id}/members`, data),
-  members: (id) => api.get(`/universities/${id}/members`),
-  approveFaculty: (id, userId) => api.post(`/universities/${id}/faculty/${userId}/approve`),
   listStudents: (id) => api.get(`/universities/${id}/students`),
   addStudentsBulk: (id, data) => api.post(`/universities/${id}/students/bulk`, data),
   options: () => api.get('/universities/options'),
@@ -191,18 +189,6 @@ export const governmentApi = {
 };
 
 // Phase 7 — Admin
-export const adminApi = {
-  users: () => api.get('/admin/users'),
-  updateUser: (id, data) => api.patch(`/admin/users/${id}`, data),
-  moderation: () => api.get('/admin/moderation'),
-  setStatus: (id, data) => api.post(`/admin/problems/${id}/status`, data),
-  routeReview: () => api.get('/admin/route-review'),
-  industries: () => api.get('/admin/industries'),
-  setIndustryOwner: (id, userId) => api.put(`/admin/industries/${id}/owner`, { user_id: userId }),
-  aiConfig: () => api.get('/admin/ai-config'),
-  broadcast: (data) => api.post('/admin/notifications/broadcast', data),
-};
-
 // Engagement — comments + upvotes
 export const engagementApi = {
   addComment: (data) => api.post('/engagement/comments', data),

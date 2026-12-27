@@ -115,7 +115,7 @@ export default function ProblemTrack() {
   if (!problem) return null;
 
   const isOwner = problem.submitter_id === user?.id;
-  const canOversee = ['government', 'admin'].includes(user?.role);
+  const canOversee = user?.role === 'government';
   const canFormTeam = ['student', 'faculty', 'university_admin'].includes(user?.role) && acceptsTeams(problem);
   const showTeams = problem.route !== 'government_only' || progress?.team_count > 0;
 
@@ -296,7 +296,7 @@ export default function ProblemTrack() {
                 <div className="mt-3">
                   <ProblemDeleteButton
                     problemId={problem.id}
-                    canDelete={isOwner || user?.role === 'admin'}
+                    canDelete={isOwner}
                     onDeleted={() => navigate('/problems')}
                   />
                 </div>

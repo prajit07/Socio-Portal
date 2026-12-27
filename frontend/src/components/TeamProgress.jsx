@@ -10,7 +10,7 @@ export default function TeamProgress({ problemId, progress, role }) {
   const { t } = useTranslation();
   if (!progress) return null;
   const { team_count: count, teams } = progress;
-  const title = ['government', 'admin', 'citizen'].includes(role) ? t('Team progress') : t('Your progress');
+  const title = ['government', 'citizen'].includes(role) ? t('Team progress') : t('Your progress');
 
   return (
     <Card>

@@ -11,7 +11,7 @@ export default function SolutionDetail() {
   const roleLabels = {
     citizen: t('Citizen'), student: t('Student'), faculty: t('Faculty'),
     university_admin: t('University Admin'), industry: t('Industry'),
-    government: t('Government'), admin: t('Admin'),
+    government: t('Government'),
   };
 
   const INDUSTRY_ACTIONS = [
@@ -125,9 +125,9 @@ export default function SolutionDetail() {
     }
   };
 
-  const canEdit = user && (solution?.author_id === user.id || ['admin', 'university_admin', 'faculty'].includes(user.role));
+  const canEdit = user && (solution?.author_id === user.id || ['university_admin', 'faculty'].includes(user.role));
   // Authors submit; somebody else reviews. The server enforces the same rule.
-  const isReviewer = canEdit && solution?.author_id !== user.id && ['admin', 'university_admin', 'faculty'].includes(user.role);
+  const isReviewer = canEdit && solution?.author_id !== user.id && ['university_admin', 'faculty'].includes(user.role);
   const canOpenEditor = canEdit && (!locked || (isReviewer && solution.status === 'accepted'));
   const statusOptions = [
     { value: 'draft', label: t('Draft') },

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import RouteReview from '../components/RouteReview';
 import { governmentApi } from '../api/client';
 import { Card, StatCard, StatusBadge, Alert, CardSkeleton, ListSkeleton } from '../components/ui';
 import { asData } from '../lib/utils';
@@ -129,6 +130,8 @@ export default function GovernmentDashboard() {
         </div>
 
         {error && <Alert variant="danger" className="mt-4">{error}</Alert>}
+
+        <RouteReview />
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 my-6">
           <StatCard label={t('Total Problems')} value={k.total_problems || 0} accent="primary" />

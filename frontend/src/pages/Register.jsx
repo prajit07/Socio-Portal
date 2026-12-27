@@ -28,9 +28,6 @@ const ROLE_OPTIONS = [
   { value: 'government', title: 'Government', desc: 'Oversee impact & analytics.' },
 ];
 
-// These accounts cannot log in until somebody approves them.
-const WAITS_FOR_APPROVAL = ['government', 'university_admin', 'faculty'];
-
 export default function Register() {
   const { t } = useTranslation();
   const { login } = useAuth();
@@ -128,10 +125,6 @@ export default function Register() {
     setOtpLoading(true);
     try {
       await authApi.verifyOtp(form.email, otp, 'register');
-      if (WAITS_FOR_APPROVAL.includes(role)) {
-        setStep('pending');
-        return;
-      }
       await login(form.email, form.password);
       if (role === 'industry' && form.company_name.trim() && form.domain_tags.length > 0) {
         try {
@@ -163,13 +156,7 @@ export default function Register() {
 
       <div className="flex flex-1 items-start justify-center px-4 py-12">
         <Card className="w-full max-w-xl">
-          {step === 'pending' ? (
-            <div className="text-center py-6">
-              <h1 className="text-2xl font-extrabold text-primary-navy">{t('Waiting for approval')}</h1>
-              <p className="mt-2 text-sm text-ink-soft">{t('Your email is verified. You can sign in once your account is approved.')}</p>
-              <Link to="/" className="mt-6 inline-block"><Button>{t('Back to home')}</Button></Link>
-            </div>
-          ) : step === 'form' ? (
+          {step === 'form' ? (
             <>
               <div className="mb-6">
                 <h1 className="text-2xl font-extrabold text-primary-navy">{t('Create Account')}</h1>

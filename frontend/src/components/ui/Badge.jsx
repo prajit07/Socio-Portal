@@ -42,7 +42,6 @@ const roleLabels = {
   university_admin: 'University',
   industry: 'Industry',
   government: 'Government',
-  admin: 'Admin',
 };
 
 const roleStyles = {
@@ -52,7 +51,6 @@ const roleStyles = {
   university_admin: 'bg-primary-navy text-white',
   industry: 'bg-tag-success text-white',
   government: 'bg-tag-warning text-white',
-  admin: 'bg-tag-danger text-white',
 };
 
 export function Badge({ children, variant = 'solid', color = 'primary', size = 'md', className = '' }) {

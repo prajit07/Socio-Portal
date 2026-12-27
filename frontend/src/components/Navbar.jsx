@@ -11,7 +11,6 @@ const roleLabels = {
   university_admin: 'University',
   industry: 'Industry',
   government: 'Government',
-  admin: 'Admin',
 };
 
 const navItems = {
@@ -43,10 +42,6 @@ const navItems = {
     { path: '/gov/impact-reports', label: 'Impact Reports' },
     { path: '/problems', label: 'Problems' },
     { path: '/map', label: 'Map' },
-  ],
-  admin: [
-    { path: '/admin', label: 'Admin' },
-    { path: '/problems', label: 'Problems' },
   ],
 };
 

@@ -745,7 +745,7 @@ export default function CitizenDashboard() {
                         {p.ai_priority && <PriorityBadge priority={p.ai_priority} size="sm" />}
                         <ProblemDeleteButton
                           problemId={p.id}
-                          canDelete={user?.id === p.submitter_id || user?.role === 'admin'}
+                          canDelete={user?.id === p.submitter_id}
                           onDeleted={fetchData}
                         />
                       </div>

@@ -58,7 +58,6 @@ export default function ProblemsList() {
     citizen: t('Problems you reported.'),
     industry: t('Problems posted by government for industry.'),
     government: t('Citizen problems and government posts.'),
-    admin: t('All problems.'),
   };
 
   return (

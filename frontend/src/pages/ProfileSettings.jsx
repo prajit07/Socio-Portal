@@ -17,7 +17,6 @@ export default function ProfileSettings() {
     university_admin: t('University'),
     industry: t('Industry'),
     government: t('Government'),
-    admin: t('Admin'),
   };
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');

@@ -11,8 +11,6 @@ export const homeForRole = (role) => {
       return '/university/dashboard';
     case 'industry':
       return '/industry/dashboard';
-    case 'admin':
-      return '/admin';
     default:
       return '/problems';
   }

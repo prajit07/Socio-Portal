@@ -7,7 +7,7 @@ import { Alert, Button, Card, Select } from './ui';
 const ACTION_LABELS = { open: 'Reopen', closed: 'Close problem' };
 const GOVERNMENT_ONLY_ACTIONS = { open: 'Move back to open', in_review: 'Start processing', implemented: 'Mark as completed' };
 
-/** Route and status controls for government and admins. */
+/** Route and status controls for government. */
 export default function ProblemOversight({ problem, onChanged }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
