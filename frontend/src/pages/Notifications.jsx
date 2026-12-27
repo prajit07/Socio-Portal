@@ -65,8 +65,8 @@ export default function Notifications() {
                       <p className="text-xs text-ink-muted mt-1">{new Date(n.created_at).toLocaleString()}</p>
                     </div>
                   </div>
-                  {n.reference_id && (
-                    <Link to={`/problems/${n.reference_id}`} className="text-xs font-semibold text-primary hover:underline">{t('View')}</Link>
+                  {n.link && (
+                    <Link to={n.link} className="text-xs font-semibold text-primary hover:underline">{t('View')}</Link>
                   )}
                   {!n.is_read && (
                     <button onClick={() => markRead(n.id)} className="text-xs font-semibold text-ink-muted hover:text-primary hover:underline">{t('Mark read')}</button>
