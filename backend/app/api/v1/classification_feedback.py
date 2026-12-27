@@ -83,7 +83,7 @@ def submit_feedback(
     if ai_category and ai_category in NAME_TO_ID:
         ai_category_id = NAME_TO_ID[ai_category]
 
-    is_correction = (
+    is_correction = bool(
         ai_category_id != feedback.corrected_category_id or
         (problem.ai_priority and problem.ai_priority.value != feedback.corrected_priority)
     )
@@ -243,7 +243,14 @@ def _update_metrics(db: Session, category_id: str, category_name: str, is_correc
         ClassificationMetrics.category_id == category_id
     ).first()
     if not metric:
-        metric = ClassificationMetrics(category_id=category_id, category_name=category_name)
+        # Column defaults only apply on flush, so the counters start here.
+        metric = ClassificationMetrics(
+            category_id=category_id,
+            category_name=category_name,
+            total_predictions=0,
+            correct_predictions=0,
+            user_corrections=0,
+        )
         db.add(metric)
     
     metric.total_predictions += 1

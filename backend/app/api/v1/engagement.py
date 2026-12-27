@@ -62,8 +62,8 @@ def list_comments(entity_type: str, entity_id: str, db: Session = Depends(get_db
         .all()
     )
     return [
-        {"id": c.id, "user_id": c.user_id, "name": u.name, "content": c.content, "created_at": c.created_at}
-        for c, u in rows
+        {"id": c.id, "user_id": c.user_id, "name": name, "content": c.content, "created_at": c.created_at}
+        for c, name in rows
     ]
 
 
