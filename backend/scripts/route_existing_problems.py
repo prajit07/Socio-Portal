@@ -5,6 +5,7 @@ Run from the backend folder:
     python -m scripts.route_existing_problems            # dry run, saves nothing
     python -m scripts.route_existing_problems --no-ai    # dry run, no API calls
     python -m scripts.route_existing_problems --apply    # save the routes
+    python -m scripts.route_existing_problems --all      # also the problems below
 
 - Only fills in empty routes. Status, dates and existing routes never change.
 - Problems that already have a team or a proposal become `innovation` without
@@ -14,14 +15,17 @@ Run from the backend folder:
 - Stops after 3 failed AI calls in a row and leaves the rest without a route,
   so it can be run again later.
 - Sends no notifications.
+- --all also retries problems the AI was unsure about, and routes and opens
+  problems whose analysis never finished. Routes chosen by a person are kept.
 """
 import argparse
 import sys
 import time
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import app.models  # noqa: F401  (register every model)
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -33,10 +37,14 @@ from app.services import route_classifier
 from scripts._common import confirm, describe_database
 
 MAX_FAILURES_IN_A_ROW = 3
+ANALYSIS_TIME = timedelta(hours=1)  # newer pending problems may still be running
+
+NO_ROUTE = Problem.route.is_(None)
+AI_UNSURE = and_(Problem.route == ProblemRouteEnum.NEEDS_REVIEW.value, Problem.route_set_by == "ai")
 
 
 def _save(db: Session, problem_id: str, route: str, confidence: float | None) -> None:
-    db.query(Problem).filter(Problem.id == problem_id, Problem.route.is_(None)).update(
+    db.query(Problem).filter(Problem.id == problem_id, or_(NO_ROUTE, AI_UNSURE)).update(
         {
             Problem.route: route,
             Problem.route_confidence: confidence,
@@ -46,20 +54,35 @@ def _save(db: Session, problem_id: str, route: str, confidence: float | None) ->
         },
         synchronize_session=False,
     )
+    # Only reached for pending problems with --all.
+    db.query(Problem).filter(
+        Problem.id == problem_id, Problem.status == ProblemStatusEnum.PENDING_VALIDATION
+    ).update(
+        {Problem.status: ProblemStatusEnum.OPEN, Problem.updated_at: Problem.updated_at},
+        synchronize_session=False,
+    )
     db.commit()
 
 
 def route_existing(
-    db: Session, apply: bool = False, use_ai: bool = True, limit: int | None = None, delay: float = 0.0
+    db: Session,
+    apply: bool = False,
+    use_ai: bool = True,
+    limit: int | None = None,
+    delay: float = 0.0,
+    everything: bool = False,
 ) -> Counter:
     """Route unrouted citizen problems. Returns how many got each result."""
+    ready = Problem.status != ProblemStatusEnum.PENDING_VALIDATION
+    if everything:
+        ready = or_(ready, Problem.created_at < datetime.now(timezone.utc) - ANALYSIS_TIME)
     query = (
         db.query(Problem.id, Problem.title, Problem.description, Problem.ai_category, Problem.status)
         .filter(
             Problem.source == ProblemSourceEnum.CITIZEN.value,
-            Problem.route.is_(None),
+            or_(NO_ROUTE, AI_UNSURE) if everything else NO_ROUTE,
             Problem.deleted_at.is_(None),
-            Problem.status != ProblemStatusEnum.PENDING_VALIDATION,
+            ready,
         )
         .order_by(Problem.created_at)
     )
@@ -102,6 +125,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Route problems posted before audience routing existed.")
     parser.add_argument("--apply", action="store_true", help="save the routes (default: dry run)")
     parser.add_argument("--no-ai", action="store_true", help="dry run without calling the AI")
+    parser.add_argument("--all", action="store_true", help="also retry unsure and unfinished problems")
     parser.add_argument("--limit", type=int, help="only look at the oldest N problems")
     parser.add_argument("--delay", type=float, default=3.0, help="seconds between AI calls (default 3)")
     args = parser.parse_args()
@@ -119,7 +143,8 @@ def main() -> int:
     db = SessionLocal()
     try:
         results = route_existing(
-            db, apply=args.apply, use_ai=not args.no_ai, limit=args.limit, delay=args.delay
+            db, apply=args.apply, use_ai=not args.no_ai, limit=args.limit, delay=args.delay,
+            everything=args.all,
         )
     finally:
         db.close()

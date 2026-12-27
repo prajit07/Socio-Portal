@@ -1,4 +1,6 @@
 """Audience routing: who posted a problem, where it goes and who can see it."""
+from datetime import datetime, timedelta, timezone
+
 import httpx
 import pytest
 
@@ -351,6 +353,25 @@ def test_existing_problems_script(world, decider):
     assert world.problem(plain).status == ProblemStatusEnum.PILOT
     assert world.problem(plain).updated_at == before
     assert len(decider.requests) == 2  # only the plain problem, once per run
+
+
+def test_existing_problems_script_can_include_unsure_and_unfinished(world, decider):
+    citizen = world.user("citizen")
+    unsure, manual, stuck, running = (world.post(citizen) for _ in range(4))
+    pending = {"route": None, "route_set_by": None, "status": ProblemStatusEnum.PENDING_VALIDATION}
+    world.set(unsure, route="needs_review")
+    world.set(manual, route="needs_review", route_set_by="manual")
+    world.set(stuck, **pending, created_at=datetime.now(timezone.utc) - timedelta(days=2))
+    world.set(running, **pending)
+    decider.choose("government_only", 0.9)
+
+    assert route_existing(world.db, apply=True) == {}
+    assert route_existing(world.db, apply=True, everything=True) == {"government_only": 2}
+    assert [world.problem(p).route for p in (unsure, manual, stuck, running)] == [
+        "government_only", "needs_review", "government_only", None,
+    ]
+    assert world.problem(stuck).status == ProblemStatusEnum.OPEN
+    assert world.problem(running).status == ProblemStatusEnum.PENDING_VALIDATION
 
 
 def test_existing_problems_script_stops_when_the_ai_is_down(world, decider):
