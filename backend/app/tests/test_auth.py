@@ -10,6 +10,8 @@ import os
 # Set BEFORE importing the app so Settings picks it up.
 os.environ.setdefault("DATABASE_URL", "sqlite:///./_test_phase1.db")
 os.environ.setdefault("JWT_SECRET", "test-secret-please-change-1234567890")
+# Tests must exercise real auth even when local dev has DEV_BYPASS_AUTH=true in .env.
+os.environ["DEV_BYPASS_AUTH"] = "false"
 
 import pytest
 from fastapi.testclient import TestClient

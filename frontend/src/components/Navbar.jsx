@@ -66,7 +66,7 @@ function Logo() {
 }
 
 export default function Navbar() {
-  const { user, logout } = useAuth();
+  const { user, logout, devBypass } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -158,6 +158,14 @@ export default function Navbar() {
                   <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
               </Link>
+              {devBypass && (
+                <span
+                  className="hidden lg:inline rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800"
+                  title="DEV_BYPASS_AUTH is on — login is skipped"
+                >
+                  Dev mode · login bypassed
+                </span>
+              )}
               <span className="hidden lg:inline text-sm text-ink-soft">
                 {user.name} · <span className="font-semibold text-primary-navy">{t(roleLabels[user.role] || user.role)}</span>
               </span>
@@ -180,6 +188,11 @@ export default function Navbar() {
 
       {open && (
         <div className="md:hidden border-t border-line bg-white px-4 py-3 space-y-1">
+          {devBypass && user && (
+            <div className="mb-2 rounded bg-amber-100 px-2 py-1 text-xs font-bold text-amber-800">
+              Dev mode · login bypassed
+            </div>
+          )}
           <div className="pb-2">
             <select 
               value={i18n.resolvedLanguage} 

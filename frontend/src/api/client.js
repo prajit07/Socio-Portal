@@ -1,5 +1,9 @@
 import axios from 'axios';
 
+// Must match AuthContext.jsx. In dev bypass mode a 401 should never hard-redirect
+// the page to /login (the provider will re-establish the bypass session itself).
+const DEV_BYPASS_AUTH = import.meta.env.VITE_DEV_BYPASS_AUTH === 'true';
+
 const getBaseURL = () => {
   if (import.meta.env.VITE_API_URL) return import.meta.env.VITE_API_URL;
   if (typeof window !== 'undefined' && !['localhost', '127.0.0.1'].includes(window.location.hostname)) {
@@ -30,7 +34,7 @@ api.interceptors.response.use(
       if (localStorage.getItem('token')) {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
-        window.location.href = '/login';
+        if (!DEV_BYPASS_AUTH) window.location.href = '/login';
       }
     }
     return Promise.reject(err);

@@ -25,18 +25,22 @@ app = FastAPI(title="Socio Connect", version="0.1.0", lifespan=lifespan)
 
 # CORS configuration - properly handles deployment scenarios
 cors_origins = settings.cors_origins_list
-# In production, if no explicit origins, allow all (for flexibility with different domains)
-if not cors_origins:
-    cors_origins = ["*"]
+# Allow every origin when CORS_ORIGINS=* (dev) or when no explicit origins are set.
+# With allow_credentials=True, "*" must be handled via origin regex so Starlette
+# echoes the caller's Origin instead of returning a literal "*" (which browsers
+# reject for credentialed requests).
+allow_all_origins = not cors_origins or "*" in cors_origins
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=cors_origins,
+cors_kwargs = dict(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
     expose_headers=["*"],
 )
+if allow_all_origins:
+    app.add_middleware(CORSMiddleware, allow_origin_regex=".*", **cors_kwargs)
+else:
+    app.add_middleware(CORSMiddleware, allow_origins=cors_origins, **cors_kwargs)
 
 # Serve uploaded evidence media (local backend only — S3 files are served
 # straight from the bucket / CDN via their public file_url).

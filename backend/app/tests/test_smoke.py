@@ -11,6 +11,8 @@ import os
 # Set BEFORE importing the app so Settings picks it up.
 os.environ.setdefault("DATABASE_URL", "sqlite:///./_test_smoke.db")
 os.environ.setdefault("JWT_SECRET", "test-smoke-secret-1234567890")
+# Tests must exercise real auth even when local dev has DEV_BYPASS_AUTH=true in .env.
+os.environ["DEV_BYPASS_AUTH"] = "false"
 os.environ.setdefault("LORA_PROVIDER", "off")
 os.environ.setdefault("CLOUDFLARE_ACCOUNT_ID", "")
 os.environ.setdefault("CLOUDFLARE_API_TOKEN", "")

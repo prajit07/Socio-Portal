@@ -1,3 +1,5 @@
+import os
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -12,7 +14,19 @@ class Settings(BaseSettings):
     JWT_SECRET: str = "local-dev-secret-change-me"
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+
+    # Environment: "development" (default) or "production". In production every
+    # dev-only shortcut below is ignored, whatever its value.
+    ENVIRONMENT: str = "development"
     CORS_ORIGINS: str = "http://localhost:5173"
+
+    # DEV ONLY: skip the login screen. When on, every API request is treated as
+    # the DEV_BYPASS_EMAIL account (leave blank to auto-pick the first admin,
+    # government, university_admin, faculty, industry, citizen or student user).
+    # Set back to False (and VITE_DEV_BYPASS_AUTH=false in the frontend) to
+    # restore the login flow. Ignored when ENVIRONMENT=production.
+    DEV_BYPASS_AUTH: bool = False
+    DEV_BYPASS_EMAIL: str = ""
 
     # AI / LLM (pluggable). Leave CLOUDFLARE_* empty to use the built-in heuristic engine.
     CLOUDFLARE_ACCOUNT_ID: str = ""
@@ -126,6 +140,19 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> list[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+
+    @property
+    def is_production(self) -> bool:
+        env = self.ENVIRONMENT.strip().lower()
+        if env in ("production", "prod"):
+            return True
+        # Vercel sets VERCEL_ENV=production on production deployments.
+        return os.environ.get("VERCEL_ENV", "").strip().lower() == "production"
+
+    @property
+    def dev_bypass_active(self) -> bool:
+        """True only when DEV_BYPASS_AUTH is on outside production."""
+        return bool(self.DEV_BYPASS_AUTH) and not self.is_production
 
 
 settings = Settings()
