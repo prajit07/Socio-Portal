@@ -1,12 +1,21 @@
 import os
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
     """Reads from environment / .env."""
 
-    model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
+    model_config = SettingsConfigDict(
+        # Absolute paths, so the start folder does not change which database is
+        # used. The later file wins: backend/.env overrides the root .env.
+        env_file=(_BACKEND_DIR.parent / ".env", _BACKEND_DIR / ".env"),
+        case_sensitive=False,
+        extra="ignore",
+    )
 
     DATABASE_URL: str = (
         "postgresql://placeholder:placeholder@ep-placeholder.region.aws.neon.tech/neondb?sslmode=require"
