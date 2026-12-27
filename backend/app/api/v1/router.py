@@ -17,6 +17,7 @@ from app.api.v1 import (
     geocoding,
     classification_feedback,
     users,
+    whatsapp,
 )
 
 api_router = APIRouter()
@@ -36,3 +37,4 @@ api_router.include_router(engagement.router)
 api_router.include_router(geocoding.router)
 api_router.include_router(classification_feedback.router)
 api_router.include_router(users.router)
+api_router.include_router(whatsapp.router)
