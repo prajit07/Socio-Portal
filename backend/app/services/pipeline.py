@@ -32,6 +32,7 @@ from app.models.routing import Notification
 from app.models.classification_feedback import ClassificationFeedback
 from app.core.config import settings
 from app.services import ai_categorization, duplicate_detection, route_classifier, routing_engine
+from app.services.privacy import has_contact_details
 from app.services.duplicate_detection import generate_embedding, _PGVECTOR_AVAILABLE
 
 logger = logging.getLogger("pipeline")
@@ -197,6 +198,8 @@ def run_analysis(db: Session, problem: Problem, retry_later: bool = False) -> di
     result = ai_categorization.categorize(
         problem.title, problem.description, problem.evidence_text, problem.tags
     )
+    # A phone number typed as a tag must not join the shared list of tags.
+    result["tags"] = [t for t in result["tags"] if not has_contact_details(t["name"])]
     _log_lora_shadow(db, problem, result)
 
     problem.ai_category = result["category_name"]

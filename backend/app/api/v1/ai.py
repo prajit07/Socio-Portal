@@ -10,6 +10,7 @@ from app.models.user import User
 from app.schemas.extra import AnalysisOut
 from app.services.pipeline import run_analysis
 from app.services import ai_categorization
+from app.services.privacy import text_for
 from app.services.visibility import get_visible_problem, problem_filter
 
 router = APIRouter(prefix="/ai", tags=["ai"])
@@ -90,5 +91,8 @@ def analyze(
     visible = {
         pid for (pid,) in db.query(Problem.id).filter(Problem.id.in_(found), problem_filter(current_user))
     }
-    result["duplicates"] = [d for d in result["duplicates"] if d["problem_id"] in visible]
+    result["duplicates"] = [
+        {**d, "title": text_for(current_user, d["title"])}
+        for d in result["duplicates"] if d["problem_id"] in visible
+    ]
     return result

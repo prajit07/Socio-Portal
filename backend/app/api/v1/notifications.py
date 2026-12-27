@@ -8,6 +8,7 @@ from app.models.routing import Notification
 from app.models.team import Team
 from app.models.user import User
 from app.schemas.extra import NotificationOut
+from app.services.privacy import text_for
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
@@ -23,6 +24,13 @@ def _links(db: Session, notifications: list[Notification]) -> dict[str, str]:
     return links
 
 
+def _out(notification: Notification, user: User, link: str | None = None) -> NotificationOut:
+    # Messages quote problem titles, which citizens write.
+    return NotificationOut.model_validate(notification).model_copy(
+        update={"message": text_for(user, notification.message), "link": link}
+    )
+
+
 @router.get("", response_model=list[NotificationOut])
 def list_notifications(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     rows = (
@@ -32,9 +40,7 @@ def list_notifications(db: Session = Depends(get_db), current_user: User = Depen
         .all()
     )
     links = _links(db, rows)
-    return [
-        NotificationOut.model_validate(n).model_copy(update={"link": links.get(n.reference_id)}) for n in rows
-    ]
+    return [_out(n, current_user, links.get(n.reference_id)) for n in rows]
 
 
 @router.post("/{notification_id}/read", response_model=NotificationOut)
@@ -45,7 +51,7 @@ def mark_read(notification_id: int, db: Session = Depends(get_db), current_user:
     n.is_read = True
     db.commit()
     db.refresh(n)
-    return n
+    return _out(n, current_user)
 
 
 @router.post("/read-all", status_code=status.HTTP_200_OK)

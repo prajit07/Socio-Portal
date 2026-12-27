@@ -38,6 +38,7 @@ from app.schemas.problem import (
 )
 from app.services import routing_engine
 from app.services.pipeline import analyze_new_problem
+from app.services.privacy import hide_contacts, text_for
 from app.services.problem_status import (
     allowed_statuses,
     change_status,
@@ -67,6 +68,7 @@ def _problem_out(db: Session, problem: Problem, user: User) -> ProblemOut:
         submitter = db.get(User, problem.submitter_id) if problem.submitter_id else None
         if submitter is not None:
             out.submitter = SubmitterOut.model_validate(submitter)
+            out.submitter.name = text_for(user, submitter.name)
     else:
         out.route_confidence = None
         out.route_set_by = None
@@ -76,7 +78,7 @@ def _problem_out(db: Session, problem: Problem, user: User) -> ProblemOut:
         out.ai_duplicate_of = None
     out.team_count = team_counts(db, [problem.id])[problem.id]
     out.allowed_statuses = allowed_statuses(problem, user)
-    return out
+    return hide_contacts(user, out)
 
 
 # ==================== Problem Endpoints ====================
@@ -175,7 +177,7 @@ def list_problems(
     counts = team_counts(db, [p.id for p in problems])
     for problem in problems:
         problem.team_count = counts[problem.id]
-    return problems
+    return [hide_contacts(current_user, ProblemListOut.model_validate(p)) for p in problems]
 
 
 @router.get("/stats", response_model=ProblemStatsOut)

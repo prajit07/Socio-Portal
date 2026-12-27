@@ -8,7 +8,7 @@ from app.models.enums import ProblemStatusEnum
 from app.models.problem import Problem
 from app.models.routing import Notification
 from app.services import pipeline
-from app.services.route_classifier import remove_contact_details
+from app.services.privacy import remove_contact_details
 from scripts.route_existing_problems import route_existing
 
 UNIVERSITY = ("student", "faculty", "university_admin")
@@ -185,6 +185,56 @@ def test_request_matches_the_decisions_api_and_has_no_personal_data(world, decid
 def test_contact_details_are_removed_but_numbers_stay():
     assert remove_contact_details("+91 98765-43210, a.b@c.co.in") == "[phone], [email]"
     assert remove_contact_details("Ward 12, 1500 people, 2024-2025") == "Ward 12, 1500 people, 2024-2025"
+
+
+def test_government_never_sees_contact_details_of_citizens(world, decider):
+    decider.choose("innovation", 0.9)
+    citizen, gov = world.user("citizen", "Asha"), world.user("government")
+    world.set_user(citizen, phone="+919876543210")
+    text = "call 98765 43210 or asha@home.in"
+    details = {
+        "title": f"Pump {text}", "description": f"Dry well, {text}. 25 homes since 2024",
+        "address": f"Ward 12, {text}", "tags": ["water", "98765 43210"],
+    }
+    pid, twin = (citizen("POST", "/problems", 201, json=details).json()["id"] for _ in range(2))
+    citizen("POST", f"/problems/{pid}/evidence", 201,
+            files={"file": ("note.webm", b"audio")}, data={"type": "audio", "transcript": f"Hello, {text}"})
+    citizen("POST", "/engagement/comments", 201,
+            json={"entity_type": "problem", "entity_id": pid, "content": f"Any news? {text}"})
+    note = gov("GET", "/notifications", 200).json()[0]["id"]
+
+    answers = [
+        gov("GET", "/problems", 200),
+        gov("GET", "/problems", 200, params={"submitter_id": citizen.id}),
+        gov("GET", f"/problems/{pid}", 200),
+        gov("GET", f"/problems/{pid}/progress", 200),
+        gov("GET", f"/problems/{pid}/evidence", 200),
+        gov("GET", "/engagement/comments", 200, params={"entity_type": "problem", "entity_id": pid}),
+        gov("GET", "/notifications", 200),
+        gov("POST", f"/notifications/{note}/read", 200),
+        gov("GET", "/government/analytics", 200),
+        gov("GET", "/tags", 200),
+        gov("POST", f"/ai/analyze/{twin}", 200),
+        gov("PATCH", f"/problems/{pid}/route", 200, json={"route": "government_only"}),
+    ]
+    for answer in answers:
+        for private in ("98765", "43210", "asha@", "example.com"):
+            assert private not in answer.text, f"{private} in {answer.request.url}"
+    assert answers[10].json()["duplicates"]
+    shown = answers[2].json()
+    assert shown["description"] == "Dry well, call [phone] or [email]. 25 homes since 2024"
+    assert shown["submitter"]["name"] == "Asha"
+    assert shown["tags"] == ["water"]
+
+    # Nothing is lost: the citizen and the database keep the original.
+    assert citizen("GET", f"/problems/{pid}", 200).json()["description"] == details["description"]
+    assert world.problem(pid).title == details["title"]
+
+
+def test_government_posts_keep_their_own_contact_details(world, decider):
+    gov = world.user("government")
+    pid = world.post(gov, address="Helpline 98765 43210")
+    assert gov("GET", f"/problems/{pid}", 200).json()["address"] == "Helpline 98765 43210"
 
 
 # --- Government posts: government chooses -----------------------------------

@@ -13,6 +13,7 @@ from app.schemas.extra import EvidenceOut
 from app.services.voice_to_text import transcribe_audio
 from app.services.storage_service import save_file
 from app.services.pipeline import run_analysis
+from app.services.privacy import text_for
 from app.services.visibility import get_visible_problem
 
 router = APIRouter(prefix="/problems/{problem_id}/evidence", tags=["evidence"])
@@ -80,4 +81,8 @@ def list_evidence(
     current_user: User = Depends(get_current_user),
 ):
     get_visible_problem(db, current_user, problem_id)
-    return db.query(Evidence).filter(Evidence.problem_id == problem_id).order_by(Evidence.created_at.desc()).all()
+    rows = db.query(Evidence).filter(Evidence.problem_id == problem_id).order_by(Evidence.created_at.desc()).all()
+    return [
+        EvidenceOut.model_validate(e).model_copy(update={"transcript": text_for(current_user, e.transcript)})
+        for e in rows
+    ]

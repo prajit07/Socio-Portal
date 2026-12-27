@@ -8,13 +8,13 @@ addresses and phone numbers removed.
 """
 import logging
 import math
-import re
 from typing import NamedTuple, Optional
 
 import httpx
 
 from app.core.config import settings
 from app.models.enums import ProblemRouteEnum
+from app.services.privacy import remove_contact_details
 
 logger = logging.getLogger("route_classifier")
 
@@ -37,9 +37,6 @@ CRITERIA = {
     ),
 }
 
-_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-_PHONE = re.compile(r"(?<!\w)\+?\d(?:[\s().-]?\d){8,14}(?!\w)")
-
 
 class RouteDecision(NamedTuple):
     route: ProblemRouteEnum
@@ -53,10 +50,6 @@ NO_ANSWER = RouteDecision(ProblemRouteEnum.NEEDS_REVIEW, None, False)
 # Seconds to wait before each new try after a 429. Callers do the waiting,
 # because a web request must not.
 RETRY_WAITS = (5, 15, 45)
-
-
-def remove_contact_details(text: str) -> str:
-    return _PHONE.sub("[phone]", _EMAIL.sub("[email]", text or ""))
 
 
 def _build_request(title: str, description: str, category: Optional[str]) -> dict:

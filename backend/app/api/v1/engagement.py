@@ -7,8 +7,10 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
+from app.models.enums import RoleEnum
 from app.models.user import User
 from app.models.engagement import Comment, Upvote
+from app.services.privacy import text_for
 from app.services.visibility import (
     get_visible_collaboration,
     get_visible_problem,
@@ -55,15 +57,25 @@ def create_comment(payload: CommentIn, db: Session = Depends(get_db), current_us
 def list_comments(entity_type: str, entity_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     _require_visible(db, current_user, entity_type, entity_id)
     rows = (
-        db.query(Comment, User.name)
+        db.query(Comment, User.name, User.role)
         .join(User, User.id == Comment.user_id)
         .filter(Comment.entity_type == entity_type, Comment.entity_id == entity_id)
         .order_by(Comment.created_at.asc())
         .all()
     )
+
+    def shown(text, role):
+        return text_for(current_user, text) if role == RoleEnum.CITIZEN else text
+
     return [
-        {"id": c.id, "user_id": c.user_id, "name": name, "content": c.content, "created_at": c.created_at}
-        for c, name in rows
+        {
+            "id": c.id,
+            "user_id": c.user_id,
+            "name": shown(name, role),
+            "content": shown(c.content, role),
+            "created_at": c.created_at,
+        }
+        for c, name, role in rows
     ]
 
 
