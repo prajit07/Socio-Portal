@@ -153,6 +153,9 @@ class Settings(BaseSettings):
         env = self.ENVIRONMENT.strip().lower()
         if env in ("production", "prod"):
             return True
+        # Render sets RENDER=true on every service.
+        if os.environ.get("RENDER", "").strip().lower() == "true":
+            return True
         # Vercel sets VERCEL_ENV=production on production deployments.
         return os.environ.get("VERCEL_ENV", "").strip().lower() == "production"
 

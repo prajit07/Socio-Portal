@@ -208,6 +208,7 @@ def test_first_classification_feedback_is_counted(world, decider, priority):
 @pytest.mark.parametrize("variables, starts", [
     ({"ENVIRONMENT": "production", "DEV_BYPASS_AUTH": "true"}, False),
     ({"VERCEL_ENV": "production", "DEV_BYPASS_AUTH": "true"}, False),
+    ({"RENDER": "true", "DEV_BYPASS_AUTH": "true"}, False),
     ({"ENVIRONMENT": "production", "DEV_BYPASS_AUTH": "false"}, True),
     ({"ENVIRONMENT": "development", "DEV_BYPASS_AUTH": "true"}, True),
 ])
