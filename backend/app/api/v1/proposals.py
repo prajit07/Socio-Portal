@@ -9,12 +9,10 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.models.enums import (
-    RoleEnum,
-    ProblemStatusEnum,
     SolutionStatusEnum,
     NotificationTypeEnum,
 )
-from app.models.problem import Problem, Solution
+from app.models.problem import Solution
 from app.models.user import User
 from app.models.org import Industry
 from app.schemas.problem import SolutionOut, SolutionListOut
@@ -136,10 +134,9 @@ def submit_proposal(proposal_id: str, db: Session = Depends(get_db), current_use
     proposal = get_visible_solution(db, current_user, proposal_id)
     if not can_edit_solution(db, current_user, proposal):
         raise HTTPException(status_code=403, detail="Not authorized")
+    if proposal.status in (SolutionStatusEnum.ACCEPTED, SolutionStatusEnum.FORWARDED):
+        raise HTTPException(status_code=409, detail="This proposal was already approved")
     proposal.status = SolutionStatusEnum.SUBMITTED
-    problem = db.get(Problem, proposal.problem_id)
-    if problem:
-        problem.status = ProblemStatusEnum.PROPOSAL_SUBMITTED
     db.commit()
     db.refresh(proposal)
     return proposal
@@ -150,6 +147,8 @@ def approve_proposal(proposal_id: str, db: Session = Depends(get_db), current_us
     if current_user.role.value not in ("faculty", "admin", "university_admin"):
         raise HTTPException(status_code=403, detail="Only faculty/mentors can approve proposals")
     proposal = get_visible_solution(db, current_user, proposal_id)
+    if not can_review_solution(db, current_user, proposal):
+        raise HTTPException(status_code=403, detail="You cannot approve your own proposal")
     proposal.status = SolutionStatusEnum.ACCEPTED
     proposal.approved_by = current_user.id
     proposal.approved_at = datetime.now(timezone.utc)
@@ -182,6 +181,10 @@ def forward_proposal(
     if current_user.role.value not in ("faculty", "admin", "university_admin"):
         raise HTTPException(status_code=403, detail="Only university admins, faculty or admins can forward proposals")
     proposal = get_visible_solution(db, current_user, proposal_id)
+    # An author who is also faculty may forward their proposal, but only after
+    # someone else approved it.
+    if proposal.status != SolutionStatusEnum.ACCEPTED and not can_review_solution(db, current_user, proposal):
+        raise HTTPException(status_code=403, detail="Someone else has to approve your proposal first")
     if proposal.status not in (SolutionStatusEnum.SUBMITTED, SolutionStatusEnum.ACCEPTED):
         raise HTTPException(status_code=400, detail="Only submitted or approved proposals can be forwarded to industries")
     if payload.industry_id:

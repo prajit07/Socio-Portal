@@ -31,7 +31,7 @@ class UserUpdate(BaseModel):
 
 
 class StatusUpdate(BaseModel):
-    status: str
+    status: ProblemStatusEnum  # anything else is refused with a 422
 
 
 class BroadcastIn(BaseModel):
@@ -174,7 +174,7 @@ def set_status(problem_id: str, payload: StatusUpdate, db: Session = Depends(get
     p = db.get(Problem, problem_id)
     if not p:
         raise HTTPException(status_code=404, detail="Problem not found")
-    p.status = ProblemStatusEnum(payload.status)
+    p.status = payload.status
     db.add(AuditLog(user_id=current_user.id, action="set_status", entity_type="problem", entity_id=p.id))
     db.commit()
     return {"ok": True, "status": p.status.value}

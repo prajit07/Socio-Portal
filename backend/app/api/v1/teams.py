@@ -9,6 +9,8 @@ from app.models.org import UniversityMember
 from app.models.enums import NotificationTypeEnum
 from app.schemas.team import TeamCreate, TeamOut, AddMemberIn, TeamMemberOut
 from app.services.notification_service import create_notification
+from app.services.problem_status import require_accepting_teams
+from app.services.team_progress import team_stage
 from app.services.visibility import (
     UNIVERSITY_ROLES,
     get_visible_problem,
@@ -29,7 +31,7 @@ def create_team(
     solver_roles = ("student", "faculty", "university_admin", "admin")
     if current_user.role.value not in solver_roles:
         raise HTTPException(status_code=403, detail="Only university members can form teams")
-    get_visible_problem(db, current_user, payload.problem_id)
+    require_accepting_teams(get_visible_problem(db, current_user, payload.problem_id))
     # A team belongs to the creator's own institute. Students/faculty must be
     # linked to an institute to form a team; admins may attach any institute.
     if current_user.role.value == "admin":
@@ -112,6 +114,8 @@ def get_team(team_id: str, db: Session = Depends(get_db), current_user: User = D
         "name": team.name,
         "created_by": team.created_by,
         "created_at": team.created_at,
+        # A company may be looking at a team that works with another company.
+        "stage": team_stage(db, team_id) if current_user.role.value != "industry" else None,
         "members": [{"id": m.id, "user_id": u.id, "name": u.name, "email": u.email if insider else None, "role": m.role} for m, u in members],
     }
 

@@ -100,6 +100,9 @@ class ProblemOut(ProblemBase):
     updated_at: datetime
     deleted_at: Optional[datetime] = None
     deletion_reason: Optional[str] = None
+    team_count: int = 0
+    # Statuses this viewer may move the problem to. Empty for most people.
+    allowed_statuses: List[ProblemStatusEnum] = []
     # Populated only for GOVERNMENT/ADMIN (the submitter sees their own id).
     submitter: Optional[SubmitterOut] = None
 
@@ -124,6 +127,13 @@ class ProblemListOut(BaseModel):
     tags: Optional[List[str]] = None
     created_at: datetime
     deleted_at: Optional[datetime] = None
+    team_count: int = 0
+
+
+class ProblemProgressOut(BaseModel):
+    team_count: int
+    # Fields depend on the viewer; see services/team_progress.py.
+    teams: List[dict]
 
 
 class ProblemDelete(BaseModel):

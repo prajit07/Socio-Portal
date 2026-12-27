@@ -7,9 +7,8 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.models.user import User
 from app.models.collaboration import Collaboration, Milestone, Deliverable, IPRecord, SocialImpactReport
-from app.models.problem import Solution, Problem
+from app.models.problem import Solution
 from app.models.org import Industry
-from app.models.enums import ProblemStatusEnum, NotificationTypeEnum
 from app.services.notification_service import create_notification
 from app.services.storage_service import save_file
 from app.services.visibility import (
@@ -36,14 +35,8 @@ from app.schemas.collaboration import (
 
 router = APIRouter(prefix="/collaborations", tags=["collaborations"])
 
-STAGE_TO_STATUS = {
-    "interested": ProblemStatusEnum.IN_COLLABORATION,
-    "funding": ProblemStatusEnum.IN_COLLABORATION,
-    "prototype": ProblemStatusEnum.PROTOTYPE,
-    "pilot": ProblemStatusEnum.PILOT,
-    "implementation": ProblemStatusEnum.IMPLEMENTED,
-    "impact_logged": ProblemStatusEnum.CLOSED,
-}
+# The stage is this team's progress only. It never changes the problem's status,
+# because other teams may be working on the same problem.
 
 
 def _managed_collaboration(db: Session, user: User, collaboration_id: str) -> Collaboration:
@@ -92,9 +85,6 @@ def express_interest(
     )
     db.add(collab)
     db.flush()
-    problem = db.get(Problem, proposal.problem_id)
-    if problem:
-        problem.status = ProblemStatusEnum.IN_COLLABORATION
     action_label = {
         "express_interest": "expressed interest in",
         "fund": "committed funding for",
@@ -155,9 +145,6 @@ def update_collaboration(
     data = payload.model_dump(exclude_unset=True)
     if data.get("stage"):
         c.stage = data["stage"]
-        problem = db.query(Problem).join(Solution, Solution.problem_id == Problem.id).filter(Solution.id == c.proposal_id).first()
-        if problem and data["stage"] in STAGE_TO_STATUS:
-            problem.status = STAGE_TO_STATUS[data["stage"]]
     if data.get("notes") is not None:
         c.notes = data["notes"]
     # Explicit engagement actions: Fund / Co-Develop (PS 26043 industry module).
