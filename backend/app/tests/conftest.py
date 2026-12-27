@@ -16,6 +16,12 @@ _test_url = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{_db_path}"
 if urlsplit(_test_url).hostname not in (None, "localhost", "127.0.0.1"):
     raise RuntimeError("TEST_DATABASE_URL must be local: the tests drop every table.")
 
+from app.core.config import Settings, settings  # noqa: E402
+
+# Drop the developer's own settings: some editors copy .env into the terminal.
+for _key in Settings.model_fields:
+    os.environ.pop(_key, None)
+
 os.environ.update({
     "DATABASE_URL": _test_url,
     "JWT_SECRET": "test-secret-please-change-1234567890",
@@ -31,6 +37,8 @@ for _key in (
     "GMAIL_SENDER", "EMAIL_USER", "EMAIL_PASS",
 ):
     os.environ[_key] = ""
+# Read the settings again from the lines above only, without any .env file.
+settings.__init__(_env_file=None)
 
 
 def pytest_sessionfinish(session, exitstatus):
@@ -86,7 +94,6 @@ def decider(monkeypatch):
     """Fake OpenRouter Decisions API. Set `reply` to change the next answers."""
     import httpx
 
-    from app.core.config import settings
     from app.services import route_classifier
 
     class Decider:
