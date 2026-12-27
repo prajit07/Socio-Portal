@@ -19,6 +19,7 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 class UserUpdate(BaseModel):
     role: Optional[str] = None
     is_email_verified: Optional[bool] = None
+    is_approved: Optional[bool] = None
 
 
 class StatusUpdate(BaseModel):
@@ -48,7 +49,16 @@ def update_user(user_id: str, payload: UserUpdate, db: Session = Depends(get_db)
     if not u:
         raise HTTPException(status_code=404, detail="User not found")
     if payload.role:
-        u.role = RoleEnum(payload.role)
+        try:
+            u.role = RoleEnum(payload.role)
+        except ValueError:
+            raise HTTPException(status_code=422, detail="Unknown role")
+        # An admin choosing the role is the approval.
+        u.is_approved = True
+    if payload.is_approved is not None:
+        if u.id == current_user.id and not payload.is_approved:
+            raise HTTPException(status_code=400, detail="You cannot remove your own approval")
+        u.is_approved = payload.is_approved
     if payload.is_email_verified is not None:
         u.is_email_verified = payload.is_email_verified
     db.add(AuditLog(user_id=current_user.id, action="update_user", entity_type="user", entity_id=u.id))

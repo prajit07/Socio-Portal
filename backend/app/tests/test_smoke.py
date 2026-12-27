@@ -28,6 +28,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.core.database import Base, get_db
 from app.main import app
+from app.models.user import User
 
 TEST_DATABASE_URL = os.environ["DATABASE_URL"]
 test_engine = create_engine(
@@ -72,6 +73,12 @@ def _register(client, email, role="citizen"):
         json={"name": email.split("@")[0], "email": email, "password": "TestPass123", "role": role},
     )
     assert r.status_code == 201, r.text
+    if role == "government":
+        # Government sign-ups wait for an admin; approve directly for the test.
+        db = TestSessionLocal()
+        db.query(User).filter(User.email == email).update({User.is_approved: True})
+        db.commit()
+        db.close()
     return r.json()
 
 
@@ -192,6 +199,10 @@ class TestIndustryLifecycle:
 
         _register(client, "uni1@demo.com", role="university_admin")
         utoken = _login(client, "uni1@demo.com")
+        institute = client.post(
+            "/api/v1/universities", json={"name": "Hygiene Institute"}, headers=_auth_header(utoken)
+        )
+        assert institute.status_code == 201, institute.text
         team = client.post(
             "/api/v1/teams",
             json={"problem_id": problem["id"], "name": "Hygiene Team"},

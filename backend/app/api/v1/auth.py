@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 import logging
 
 from app.core.database import get_db
-from app.core.dependencies import get_current_user
+from app.core.dependencies import APPROVAL_PENDING_DETAIL, get_current_user
 from app.core.config import settings
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.enums import RoleEnum
@@ -76,6 +76,11 @@ def _issue_otp_background(db: Session, background_tasks: BackgroundTasks, email:
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterIn, db: Session = Depends(get_db)):
+    # Admins are created with `python -m scripts.create_admin`, never publicly.
+    if payload.role == RoleEnum.ADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Admin accounts cannot be registered here"
+        )
     email = payload.email.strip().lower()
     user = User(
         name=payload.name,
@@ -83,6 +88,8 @@ def register(payload: RegisterIn, db: Session = Depends(get_db)):
         password_hash=hash_password(payload.password),
         role=payload.role,
         phone=payload.phone,
+        # Government accounts wait for an admin before they can log in.
+        is_approved=payload.role != RoleEnum.GOVERNMENT,
     )
     db.add(user)
     # Single flush (not commit) so user + member insert commit atomically.
@@ -121,6 +128,11 @@ def register(payload: RegisterIn, db: Session = Depends(get_db)):
     return user
 
 
+def _require_approved(user: User):
+    if not user.is_approved:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=APPROVAL_PENDING_DETAIL)
+
+
 @router.post("/login", response_model=TokenOut)
 def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == form.username).first()
@@ -138,6 +150,7 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Email not verified. Please verify your email address to continue.",
         )
+    _require_approved(user)
     token = create_access_token(subject=str(user.id), role=user.role.value)
     return TokenOut(access_token=token)
 
@@ -196,6 +209,7 @@ def login_verify(payload: LoginVerify, db: Session = Depends(get_db)):
     if user and not user.is_email_verified:
         user.is_email_verified = True
         db.commit()
+    _require_approved(user)
     token = create_access_token(subject=str(user.id), role=user.role.value)
     logger.info("login/verify OK email=%s role=%s", payload.email, user.role.value if user else "unknown")
     return TokenOut(access_token=token)

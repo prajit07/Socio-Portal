@@ -30,6 +30,29 @@ class ProblemStatusEnum(str, enum.Enum):
     CLOSED = "closed"
 
 
+class ProblemSourceEnum(str, enum.Enum):
+    """Who posted a problem. Stored as text (see the audience routing migration)."""
+
+    CITIZEN = "citizen"
+    GOVERNMENT = "government"
+
+
+class ProblemRouteEnum(str, enum.Enum):
+    """Where a citizen problem goes. Empty (NULL) means it has not been routed yet."""
+
+    INNOVATION = "innovation"
+    GOVERNMENT_ONLY = "government_only"
+    NEEDS_REVIEW = "needs_review"
+
+
+class ProblemAudienceEnum(str, enum.Enum):
+    """Who a government post is for."""
+
+    STUDENTS = "students"
+    INDUSTRY = "industry"
+    BOTH = "both"
+
+
 class ProblemPriorityEnum(str, enum.Enum):
     """AI-generated priority level (1-10 mapped to buckets)."""
 

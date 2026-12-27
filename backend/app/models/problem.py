@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Optional
 
 from sqlalchemy import Enum as SAEnum
-from sqlalchemy import DateTime, String, func, ForeignKey, Text, JSON, Float
+from sqlalchemy import CheckConstraint, DateTime, String, func, ForeignKey, Text, JSON, Float
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 try:
@@ -35,6 +35,14 @@ class Problem(Base):
     """PROBLEMS table — Phase 2."""
 
     __tablename__ = "problems"
+    __table_args__ = (
+        CheckConstraint("source IN ('citizen', 'government')", name="ck_problems_source"),
+        CheckConstraint(
+            "route IN ('innovation', 'government_only', 'needs_review')", name="ck_problems_route"
+        ),
+        CheckConstraint("audience IN ('students', 'industry', 'both')", name="ck_problems_audience"),
+        CheckConstraint("route_set_by IN ('ai', 'manual')", name="ck_problems_route_set_by"),
+    )
 
     id: Mapped[str] = mapped_column(
         String(20), primary_key=True, default=generate_problem_id
@@ -69,6 +77,18 @@ class Problem(Base):
         nullable=False
     )
     
+    # Audience routing. `source` is who posted it; `route` applies to citizen
+    # problems and `audience` to government posts. Values: ProblemSourceEnum,
+    # ProblemRouteEnum, ProblemAudienceEnum.
+    source: Mapped[str] = mapped_column(
+        String(20), default="citizen", server_default="citizen", nullable=False
+    )
+    route: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    audience: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    route_confidence: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    route_set_by: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)  # ai | manual
+    route_updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
     # Assigned solver (HEI team, industry, etc.)
     assigned_to_id: Mapped[Optional[str]] = mapped_column(String(20), ForeignKey("users.id"), nullable=True)
     assigned_to: Mapped[Optional["User"]] = relationship(foreign_keys=[assigned_to_id])

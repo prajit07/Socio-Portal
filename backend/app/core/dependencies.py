@@ -13,6 +13,8 @@ from app.models.user import User
 
 logger = logging.getLogger("auth")
 
+APPROVAL_PENDING_DETAIL = "Your account is waiting for admin approval."
+
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=False)
 
 # DEV BYPASS: when no DEV_BYPASS_EMAIL is given, act as the first user found in
@@ -43,7 +45,7 @@ def _resolve_dev_bypass_user(db: Session) -> User:
             )
         return user
     for role in _DEV_BYPASS_ROLE_ORDER:
-        user = db.query(User).filter(User.role == role).first()
+        user = db.query(User).filter(User.role == role, User.is_approved.is_(True)).first()
         if user:
             return user
     raise HTTPException(
@@ -72,7 +74,8 @@ def get_optional_user(
             return None
     except ValueError:
         return None
-    return db.get(User, user_id)
+    user = db.get(User, user_id)
+    return user if user and user.is_approved else None
 
 
 def get_current_user(
@@ -100,6 +103,9 @@ def get_current_user(
     user = db.get(User, user_id)
     if not user:
         raise creds_exc
+    # Checked on every request so revoking approval also ends live sessions.
+    if not user.is_approved:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=APPROVAL_PENDING_DETAIL)
     return user
 
 
