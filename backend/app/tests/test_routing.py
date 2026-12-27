@@ -3,7 +3,6 @@ import httpx
 import pytest
 
 from app.models.enums import ProblemStatusEnum
-from app.models.org import Industry
 from app.models.problem import Problem
 from app.models.routing import Notification
 from app.services import pipeline
@@ -11,7 +10,7 @@ from app.services.route_classifier import remove_contact_details
 from scripts.route_existing_problems import route_existing
 
 UNIVERSITY = ("student", "faculty", "university_admin")
-EVERYONE = (*UNIVERSITY, "industry", "government", "citizen", "admin")
+EVERYONE = (*UNIVERSITY, "industry", "government", "citizen")
 
 
 def viewers(world):
@@ -34,10 +33,10 @@ def who_sees(world, users, problem_id):
 # --- Citizen problems: the AI chooses ---------------------------------------
 
 @pytest.mark.parametrize("choice,confidence,route,audience", [
-    ("innovation", 0.95, "innovation", {*UNIVERSITY, "government", "admin"}),
-    ("innovation", 0.70, "innovation", {*UNIVERSITY, "government", "admin"}),
-    ("government_only", 0.90, "government_only", {"government", "admin"}),
-    ("government_only", 0.69, "needs_review", {"admin"}),
+    ("innovation", 0.95, "innovation", {*UNIVERSITY, "government"}),
+    ("innovation", 0.70, "innovation", {*UNIVERSITY, "government"}),
+    ("government_only", 0.90, "government_only", {"government"}),
+    ("government_only", 0.69, "needs_review", {"government"}),
 ])
 def test_citizen_problem_goes_to_the_chosen_audience(world, decider, choice, confidence, route, audience):
     decider.choose(choice, confidence)
@@ -49,6 +48,10 @@ def test_citizen_problem_goes_to_the_chosen_audience(world, decider, choice, con
     assert problem.status == ProblemStatusEnum.OPEN
     assert who_sees(world, viewers(world), pid) == audience
     assert pid in citizen.problem_ids()
+
+
+def waiting(api):
+    return [p["id"] for p in api("GET", "/problems", 200, params={"needs_route": True}).json()]
 
 
 FAILURES = {
@@ -65,12 +68,14 @@ FAILURES = {
 @pytest.mark.parametrize("name", FAILURES)
 def test_ai_failure_sends_the_problem_to_review(world, decider, name):
     FAILURES[name](decider)
-    admin = world.user("admin")
+    gov, student = world.user("government"), world.user("student")
     pid = world.post(world.user("citizen"))
     problem = world.problem(pid)
     assert (problem.route, problem.route_confidence) == ("needs_review", None)
     assert problem.status == ProblemStatusEnum.OPEN
-    assert [p["id"] for p in admin("GET", "/admin/route-review", 200).json()] == [pid]
+    assert waiting(gov) == [pid]
+    assert waiting(student) == []
+    assert "Choose a route" in gov("GET", "/notifications", 200).json()[0]["message"]
 
 
 def test_missing_key_means_review_and_no_request(world, decider, monkeypatch):
@@ -117,10 +122,10 @@ def test_contact_details_are_removed_but_numbers_stay():
 # --- Government posts: government chooses -----------------------------------
 
 @pytest.mark.parametrize("sent,saved,audience", [
-    ({"audience": "students"}, "students", {*UNIVERSITY, "government", "admin"}),
-    ({"audience": "industry"}, "industry", {"industry", "government", "admin"}),
-    ({"audience": "both"}, "both", {*UNIVERSITY, "industry", "government", "admin"}),
-    ({}, "both", {*UNIVERSITY, "industry", "government", "admin"}),
+    ({"audience": "students"}, "students", {*UNIVERSITY, "government"}),
+    ({"audience": "industry"}, "industry", {"industry", "government"}),
+    ({"audience": "both"}, "both", {*UNIVERSITY, "industry", "government"}),
+    ({}, "both", {*UNIVERSITY, "industry", "government"}),
 ])
 def test_government_post_goes_to_the_tagged_groups(world, decider, sent, saved, audience):
     pid = world.post(world.user("government"), **sent)
@@ -134,7 +139,7 @@ def test_government_post_goes_to_the_tagged_groups(world, decider, sent, saved, 
 
 def test_only_citizens_and_government_post(world, decider):
     body = {"title": "T", "description": "D"}
-    for role in (*UNIVERSITY, "industry", "admin"):
+    for role in (*UNIVERSITY, "industry"):
         world.user(role)("POST", "/problems", 403, json=body)
     world.user("citizen")("POST", "/problems", 422, json={**body, "audience": "industry"})
 
@@ -168,33 +173,33 @@ def test_related_endpoints_follow_visibility(world, decider):
     world.user("faculty")("POST", f"/ai/analyze/{pid}", 404)
 
 
-def test_government_analytics_leave_out_problems_in_review(world, decider):
+def test_government_analytics_count_problems_in_review(world, decider):
     from app.api.v1 import government
     government._aggregate_cache.clear()
     citizen, gov = world.user("citizen"), world.user("government")
     world.post(citizen)
     decider.choose("innovation", 0.1)
     world.post(citizen)
-    assert gov("GET", "/government/analytics", 200).json()["kpis"]["total_problems"] == 1
+    assert gov("GET", "/government/analytics", 200).json()["kpis"]["total_problems"] == 2
     government._aggregate_cache.clear()
 
 
 # --- Changing a route --------------------------------------------------------
 
-def test_admin_and_government_can_correct_a_route(world, decider):
+def test_government_chooses_and_corrects_a_route(world, decider):
     decider.choose("innovation", 0.2)
     pid = world.post(world.user("citizen"))
-    admin, gov, student = world.user("admin"), world.user("government"), world.user("student")
-    gov("PATCH", f"/problems/{pid}/route", 404, json={"route": "innovation"})  # still in review
-    admin("PATCH", f"/problems/{pid}/route", 200, json={"route": "innovation"})
+    gov, student = world.user("government"), world.user("student")
+    assert pid not in student.problem_ids()
+    gov("PATCH", f"/problems/{pid}/route", 200, json={"route": "innovation"})
     assert pid in student.problem_ids()
     gov("PATCH", f"/problems/{pid}/route", 200, json={"route": "government_only"})
     assert pid not in student.problem_ids()
     assert world.problem(pid).route_set_by == "manual"
-    assert admin("GET", "/admin/route-review", 200).json() == []
+    assert waiting(gov) == []
 
 
-def test_only_oversight_roles_change_routes(world, decider):
+def test_only_government_changes_routes(world, decider):
     citizen = world.user("citizen")
     pid = world.post(citizen)
     for api in (citizen, world.user("student"), world.user("faculty"), world.user("university_admin")):
@@ -229,9 +234,9 @@ def test_audience_is_notified_once(world, decider):
 @pytest.mark.parametrize("trigger", ["analyze", "voice note"])
 @pytest.mark.parametrize("status", ["IN_REVIEW", "IMPLEMENTED", "CLOSED", "DUPLICATE"])
 def test_rerun_keeps_status_and_manual_route(world, decider, trigger, status):
-    citizen, admin = world.user("citizen"), world.user("admin")
+    citizen, gov = world.user("citizen"), world.user("government")
     pid = world.post(citizen)
-    admin("PATCH", f"/problems/{pid}/route", 200, json={"route": "government_only"})
+    gov("PATCH", f"/problems/{pid}/route", 200, json={"route": "government_only"})
     world.set(pid, status=ProblemStatusEnum[status])
     decider.choose("innovation", 0.99)
     if trigger == "analyze":
@@ -247,12 +252,12 @@ def test_rerun_keeps_status_and_manual_route(world, decider, trigger, status):
 
 def test_manual_needs_review_is_kept_but_ai_needs_review_is_retried(world, decider):
     decider.fail(httpx.ReadTimeout("slow"))
-    citizen, admin = world.user("citizen"), world.user("admin")
+    citizen, gov = world.user("citizen"), world.user("government")
     pid = world.post(citizen)
     decider.choose("innovation", 0.9)
     citizen("POST", f"/ai/analyze/{pid}", 200)
     assert world.problem(pid).route == "innovation"
-    admin("PATCH", f"/problems/{pid}/route", 200, json={"route": "needs_review"})
+    gov("PATCH", f"/problems/{pid}/route", 200, json={"route": "needs_review"})
     citizen("POST", f"/ai/analyze/{pid}", 200)
     assert world.problem(pid).route == "needs_review"
 
@@ -271,6 +276,23 @@ def test_person_choosing_during_the_ai_call_wins(world, decider):
 
 
 # --- Duplicates --------------------------------------------------------------
+
+def test_government_can_reopen_a_wrong_duplicate(world, decider):
+    citizen, gov = world.user("citizen"), world.user("government")
+    pid = world.post(citizen)
+    world.set(pid, status=ProblemStatusEnum.DUPLICATE)
+    assert gov("GET", f"/problems/{pid}", 200).json()["allowed_statuses"] == ["open"]
+    gov("PATCH", f"/problems/{pid}", 200, json={"status": "open"})
+    assert pid in world.user("student").problem_ids()
+
+
+def test_old_problems_without_a_route_wait_for_government(world, decider):
+    gov, pid = world.user("government"), world.post(world.user("citizen"))
+    world.set(pid, route=None)
+    assert waiting(gov) == [pid]
+    world.set(pid, status=ProblemStatusEnum.PENDING_VALIDATION)
+    assert waiting(gov) == [] and pid not in gov.problem_ids()
+
 
 def test_deleted_problems_are_not_duplicates(world, decider):
     citizen = world.user("citizen")
@@ -298,22 +320,13 @@ def test_duplicate_does_not_reveal_someone_elses_problem(world, decider):
 # --- Industry profiles -------------------------------------------------------
 
 def test_company_profiles_belong_to_their_owner(world, decider):
-    acme, rival, admin = world.user("industry", "acme"), world.user("industry", "rival"), world.user("admin")
+    acme, rival = world.user("industry", "acme"), world.user("industry", "rival")
     iid = acme("POST", "/industries", 201, json={"name": "Acme"}).json()["id"]
     assert [i["id"] for i in acme("GET", "/industries/mine", 200).json()] == [iid]
     rival("PATCH", f"/industries/{iid}", 403, json={"name": "Mine"})
     rival("GET", f"/industries/{iid}/proposals", 403)
     acme("PATCH", f"/industries/{iid}", 403, json={"verified": True})
     acme("PATCH", f"/industries/{iid}", 200, json={"name": "Acme Ltd"})
-
-    # A profile from before ownership existed: only an admin can assign it.
-    world.db.add(Industry(id="ind_old", name="Old"))
-    world.db.commit()
-    rival("PATCH", "/industries/ind_old", 403, json={"name": "Mine"})
-    rival("PUT", "/admin/industries/ind_old/owner", 403, json={"user_id": rival.id})
-    admin("PUT", "/admin/industries/ind_old/owner", 422, json={"user_id": admin.id})
-    admin("PUT", "/admin/industries/ind_old/owner", 200, json={"user_id": rival.id})
-    rival("PATCH", "/industries/ind_old", 200, json={"name": "Renamed"})
 
 
 # --- Script for existing problems -------------------------------------------

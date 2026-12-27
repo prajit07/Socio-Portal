@@ -1,4 +1,4 @@
-"""Problem status rules. Only government and admins move a problem.
+"""Problem status rules. Only government moves a problem.
 
 government_only:  open -> in_review ("Processing") -> implemented ("Completed")
 everything else:  stays open to new teams until someone sets it to closed
@@ -30,11 +30,12 @@ def is_government_only(problem: Problem) -> bool:
 
 def allowed_statuses(problem: Problem, user: User) -> list[S]:
     """The statuses this user may move the problem to now."""
-    if user.role not in (RoleEnum.GOVERNMENT, RoleEnum.ADMIN):
+    if user.role != RoleEnum.GOVERNMENT:
         return []
-    # Moderation outcomes are changed by admins in the moderation screen.
-    if problem.status in (S.PENDING_VALIDATION, S.DUPLICATE, S.REJECTED):
-        return []
+    if problem.status == S.PENDING_VALIDATION:
+        return []  # the analysis opens it
+    if problem.status in (S.DUPLICATE, S.REJECTED):
+        return [S.OPEN]  # the duplicate check can be wrong
     if is_government_only(problem):
         return {
             S.OPEN: [S.IN_REVIEW],
@@ -42,14 +43,14 @@ def allowed_statuses(problem: Problem, user: User) -> list[S]:
             S.IMPLEMENTED: [S.IN_REVIEW],
         }.get(problem.status, [S.OPEN, S.IN_REVIEW])  # older problems with another status
     if problem.source == ProblemSourceEnum.CITIZEN.value and problem.route != ProblemRouteEnum.INNOVATION.value:
-        return []  # an admin has to choose a route first
+        return []  # somebody has to choose a route first
     return [S.OPEN] if problem.status == S.CLOSED else [S.CLOSED]
 
 
 def change_status(db: Session, problem: Problem, user: User, new_status: S) -> None:
     """Move the problem and tell its poster. The caller commits."""
-    if user.role not in (RoleEnum.GOVERNMENT, RoleEnum.ADMIN):
-        raise HTTPException(status_code=403, detail="Only government and admins can change the status")
+    if user.role != RoleEnum.GOVERNMENT:
+        raise HTTPException(status_code=403, detail="Only government can change the status")
     if new_status == problem.status:
         return
     if new_status not in allowed_statuses(problem, user):

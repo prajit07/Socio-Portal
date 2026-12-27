@@ -13,7 +13,6 @@ from app.api.v1 import (
     industries,
     collaborations,
     government,
-    admin,
     engagement,
     geocoding,
     classification_feedback,
@@ -33,7 +32,6 @@ api_router.include_router(proposals.router)
 api_router.include_router(industries.router)
 api_router.include_router(collaborations.router)
 api_router.include_router(government.router)
-api_router.include_router(admin.router)
 api_router.include_router(engagement.router)
 api_router.include_router(geocoding.router)
 api_router.include_router(classification_feedback.router)

@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from typing import Optional, List
 
 from fastapi import APIRouter, Depends, HTTPException, status, Query, BackgroundTasks
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -46,6 +46,7 @@ from app.services.problem_status import (
 )
 from app.services.team_progress import problem_progress, team_counts
 from app.services.visibility import (
+    HIDDEN_FROM_SOLVERS,
     can_edit_solution,
     can_review_solution,
     get_visible_problem,
@@ -57,14 +58,12 @@ from app.services.visibility import (
 
 router = APIRouter(prefix="/problems", tags=["problems"])
 
-OVERSIGHT_ROLES = (RoleEnum.GOVERNMENT, RoleEnum.ADMIN)
-
 
 def _problem_out(db: Session, problem: Problem, user: User) -> ProblemOut:
     """Serialize a problem, hiding what this viewer may not know."""
     out = ProblemOut.model_validate(problem)
     out.submitter = None
-    if user.role in OVERSIGHT_ROLES:
+    if user.role == RoleEnum.GOVERNMENT:
         submitter = db.get(User, problem.submitter_id) if problem.submitter_id else None
         if submitter is not None:
             out.submitter = SubmitterOut.model_validate(submitter)
@@ -129,6 +128,7 @@ def list_problems(
     ai_priority: Optional[ProblemPriorityEnum] = None,
     source: Optional[ProblemSourceEnum] = None,
     route: Optional[ProblemRouteEnum] = None,
+    needs_route: bool = Query(False, description="Only citizen problems nobody has routed yet"),
     submitter_id: Optional[str] = None,
     assigned_to_id: Optional[str] = None,
     mine_only: bool = Query(False, description="Only return problems I posted"),
@@ -160,6 +160,12 @@ def list_problems(
         query = query.filter(Problem.source == source.value)
     if route:
         query = query.filter(Problem.route == route.value)
+    if needs_route:
+        query = query.filter(
+            Problem.source == ProblemSourceEnum.CITIZEN.value,
+            Problem.status.not_in(HIDDEN_FROM_SOLVERS),
+            or_(Problem.route.is_(None), Problem.route == ProblemRouteEnum.NEEDS_REVIEW.value),
+        )
     if submitter_id:
         query = query.filter(Problem.submitter_id == submitter_id)
     if assigned_to_id:
@@ -217,13 +223,13 @@ def update_problem(
     current_user: User = Depends(get_current_user),
 ):
     """Update a problem. The poster can edit what they wrote; staff can also correct
-    the AI fields; only government and admins can change the status."""
+    the AI fields; only government can change the status."""
     problem = get_visible_problem(db, current_user, problem_id)
 
     # Check permissions
     can_update = (
         problem.submitter_id == current_user.id or
-        current_user.role in [RoleEnum.ADMIN, RoleEnum.GOVERNMENT, RoleEnum.UNIVERSITY_ADMIN, RoleEnum.FACULTY]
+        current_user.role in [RoleEnum.GOVERNMENT, RoleEnum.UNIVERSITY_ADMIN, RoleEnum.FACULTY]
     )
     if not can_update:
         raise HTTPException(status_code=403, detail="Not authorized to update this problem")
@@ -250,9 +256,9 @@ def update_route(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Government and admins choose or correct who a problem goes to."""
-    if current_user.role not in OVERSIGHT_ROLES:
-        raise HTTPException(status_code=403, detail="Only government and admins can change the route")
+    """Government chooses or corrects who a problem goes to."""
+    if current_user.role != RoleEnum.GOVERNMENT:
+        raise HTTPException(status_code=403, detail="Only government can change the route")
     problem = get_visible_problem(db, current_user, problem_id)
 
     if problem.source == ProblemSourceEnum.GOVERNMENT.value:
@@ -287,13 +293,13 @@ def delete_problem(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Soft-delete a problem. Only the submitter (with a reason) or an admin can remove it.
+    """Soft-delete a problem. Only the submitter can remove it, with a reason.
 
     We soft-delete (record deleted_at + reason) rather than hard-deleting so that
     linked solutions / teams / comments are preserved and the removal is auditable.
     """
     problem = get_visible_problem(db, current_user, problem_id)
-    if problem.submitter_id != current_user.id and current_user.role != RoleEnum.ADMIN:
+    if problem.submitter_id != current_user.id:
         raise HTTPException(status_code=403, detail="Not authorized to delete this problem")
 
     problem.deleted_at = datetime.now(timezone.utc)
@@ -316,7 +322,7 @@ def create_solution(
 
     # Check if user can submit solution
     solver_roles = [RoleEnum.STUDENT, RoleEnum.FACULTY, RoleEnum.UNIVERSITY_ADMIN]
-    if current_user.role not in solver_roles and current_user.role != RoleEnum.ADMIN:
+    if current_user.role not in solver_roles:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only students and faculty can submit solutions"
@@ -401,7 +407,7 @@ def update_solution(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Update a solution: its author, their team, their institute's reviewers or an admin."""
+    """Update a solution: its author, their team or their institute's reviewers."""
     solution = get_visible_solution(db, current_user, solution_id)
     if solution.problem_id != problem_id:
         raise HTTPException(status_code=404, detail="Proposal not found")

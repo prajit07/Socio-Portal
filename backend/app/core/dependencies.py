@@ -13,14 +13,11 @@ from app.models.user import User
 
 logger = logging.getLogger("auth")
 
-APPROVAL_PENDING_DETAIL = "Your account is waiting for approval."
-
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=False)
 
 # DEV BYPASS: when no DEV_BYPASS_EMAIL is given, act as the first user found in
 # this order (most privileged existing role wins).
 _DEV_BYPASS_ROLE_ORDER = (
-    RoleEnum.ADMIN,
     RoleEnum.GOVERNMENT,
     RoleEnum.UNIVERSITY_ADMIN,
     RoleEnum.FACULTY,
@@ -34,7 +31,7 @@ def _resolve_dev_bypass_user(db: Session) -> User:
     """Return the account every request is treated as while DEV_BYPASS_AUTH is on."""
     email = (settings.DEV_BYPASS_EMAIL or "").strip().lower()
     if email:
-        user = db.query(User).filter(func.lower(User.email) == email).first()
+        user = db.query(User).filter(func.lower(User.email) == email, User.role != RoleEnum.ADMIN).first()
         if not user:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -45,7 +42,7 @@ def _resolve_dev_bypass_user(db: Session) -> User:
             )
         return user
     for role in _DEV_BYPASS_ROLE_ORDER:
-        user = db.query(User).filter(User.role == role, User.is_approved.is_(True)).first()
+        user = db.query(User).filter(User.role == role).first()
         if user:
             return user
     raise HTTPException(
@@ -75,7 +72,7 @@ def get_optional_user(
     except ValueError:
         return None
     user = db.get(User, user_id)
-    return user if user and user.is_approved else None
+    return user if user and user.role != RoleEnum.ADMIN else None
 
 
 def get_current_user(
@@ -101,11 +98,8 @@ def get_current_user(
         raise creds_exc
 
     user = db.get(User, user_id)
-    if not user:
+    if not user or user.role == RoleEnum.ADMIN:
         raise creds_exc
-    # Checked on every request so revoking approval also ends live sessions.
-    if not user.is_approved:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=APPROVAL_PENDING_DETAIL)
     return user
 
 

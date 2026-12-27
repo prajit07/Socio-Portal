@@ -68,7 +68,7 @@ def create_proposal(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    solver_roles = ("student", "faculty", "university_admin", "admin")
+    solver_roles = ("student", "faculty", "university_admin")
     if current_user.role.value not in solver_roles:
         raise HTTPException(status_code=403, detail="Only solvers can submit proposals")
     get_visible_problem(db, current_user, payload.problem_id)
@@ -146,7 +146,7 @@ def submit_proposal(proposal_id: str, db: Session = Depends(get_db), current_use
 
 @router.post("/{proposal_id}/approve", response_model=SolutionOut)
 def approve_proposal(proposal_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    if current_user.role.value not in ("faculty", "admin", "university_admin"):
+    if current_user.role.value not in ("faculty", "university_admin"):
         raise HTTPException(status_code=403, detail="Only faculty/mentors can approve proposals")
     proposal = get_visible_solution(db, current_user, proposal_id)
     if not can_review_solution(db, current_user, proposal):
@@ -180,8 +180,8 @@ def forward_proposal(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    if current_user.role.value not in ("faculty", "admin", "university_admin"):
-        raise HTTPException(status_code=403, detail="Only university admins, faculty or admins can forward proposals")
+    if current_user.role.value not in ("faculty", "university_admin"):
+        raise HTTPException(status_code=403, detail="Only university admins and faculty can forward proposals")
     proposal = get_visible_solution(db, current_user, proposal_id)
     # An author who is also faculty may forward their proposal, but only after
     # someone else approved it.

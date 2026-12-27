@@ -68,7 +68,7 @@ def _open_problem(db: Session, problem: Problem, status: ProblemStatusEnum) -> b
 
 
 def open_after_failure(db: Session, problem: Problem) -> None:
-    """The analysis crashed: still open the problem, and let an admin route it."""
+    """The analysis crashed: still open the problem, and let government route it."""
     if problem.source == ProblemSourceEnum.CITIZEN.value and problem.route is None:
         problem.route = ProblemRouteEnum.NEEDS_REVIEW.value
         problem.route_set_by = "ai"

@@ -24,7 +24,7 @@ def search_users(
     an address could be guessed letter by letter. The institute tells people with
     the same name apart.
     """
-    if current_user.role.value not in ("student", "faculty", "university_admin", "admin"):
+    if current_user.role.value not in ("student", "faculty", "university_admin"):
         raise HTTPException(status_code=403, detail="Only university members can search collaborators")
     q = q.strip()
     if len(q) < 2:
@@ -33,7 +33,6 @@ def search_users(
         db.query(User)
         .filter(
             User.role.in_([RoleEnum.STUDENT, RoleEnum.FACULTY]),
-            User.is_approved.is_(True),
             User.name.icontains(q, autoescape=True) | (func.lower(User.email) == q.lower()),
         )
         .order_by(User.name)

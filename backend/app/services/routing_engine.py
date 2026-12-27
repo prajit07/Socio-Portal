@@ -2,7 +2,7 @@
 
   innovation       -> university admins + government
   government_only  -> government
-  needs_review     -> admins, who choose the route
+  needs_review     -> government, who chooses the route
   government post  -> university admins and/or industry, by audience
 
 Who can *see* a problem is decided in visibility.py; this only notifies.
@@ -27,7 +27,7 @@ MAX_RECIPIENTS_PER_ROLE = 2000
 def _recipients(db: Session, role: RoleEnum):
     return (
         db.query(User.id, User.domain_tags)
-        .filter(User.role == role, User.is_approved.is_(True))
+        .filter(User.role == role)
         .limit(MAX_RECIPIENTS_PER_ROLE)
         .all()
     )
@@ -45,7 +45,7 @@ def _audience_roles(problem) -> list[RoleEnum]:
     return {
         ProblemRouteEnum.INNOVATION.value: [RoleEnum.UNIVERSITY_ADMIN, RoleEnum.GOVERNMENT],
         ProblemRouteEnum.GOVERNMENT_ONLY.value: [RoleEnum.GOVERNMENT],
-        ProblemRouteEnum.NEEDS_REVIEW.value: [RoleEnum.ADMIN],
+        ProblemRouteEnum.NEEDS_REVIEW.value: [RoleEnum.GOVERNMENT],
     }.get(problem.route, [])
 
 

@@ -107,7 +107,7 @@ class Problem(Base):
         nullable=False
     )
 
-    # Soft-delete (uploader or admin can remove a problem; reason is recorded)
+    # Soft-delete (the uploader can remove a problem; reason is recorded)
     deleted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     deletion_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     deleted_by_id: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)

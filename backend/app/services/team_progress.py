@@ -3,7 +3,7 @@
 Worked out from the team's proposals and collaborations, so it cannot drift from
 them. A person who posts a solution without a team counts as a team of one.
 
-Who sees what: government and admins see all teams, a team sees itself, faculty
+Who sees what: government sees all teams, a team sees itself, faculty
 and institute admins also see their institute's teams, a company sees the teams
 it collaborates with, and the citizen who posted the problem sees the stages
 without names. Everyone who sees the problem sees how many teams there are.
@@ -104,7 +104,7 @@ def problem_progress(db: Session, problem: Problem, user: User) -> dict:
     """Team count plus the team details this user may see."""
     on_problem = Team.problem_id == problem.id
     alone = (Solution.problem_id == problem.id) & Solution.team_id.is_(None)
-    if user.role in (RoleEnum.GOVERNMENT, RoleEnum.ADMIN, RoleEnum.CITIZEN):
+    if user.role in (RoleEnum.GOVERNMENT, RoleEnum.CITIZEN):
         teams = _collect(db, on_problem, alone)
     elif user.role == RoleEnum.INDUSTRY:
         own = collaboration_filter(user)

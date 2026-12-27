@@ -85,8 +85,7 @@ def main():
         hei = user("hei@demo.com", "Prof. Sanjay Verma", RoleEnum.UNIVERSITY_ADMIN)
         acme = user("industry@demo.com", "Acme Innovations", RoleEnum.INDUSTRY, tags=["water_sanitation", "waste_management"])
         gov = user("gov@demo.com", "District Collector Office", RoleEnum.GOVERNMENT)
-        admin = user("admin@demo.com", "System Administrator", RoleEnum.ADMIN)
-        print("Created 8 users.")
+        print("Created 7 users.")
 
         # ---- Org records ----
         uni = University(name="SRM Institute of Science and Technology",
@@ -349,8 +348,6 @@ def main():
                          message="Collaboration 'IoT-based smart sewage monitoring' moved to Pilot stage.", reference_id=col1.id),
             Notification(user_id=gov.id, type=NotificationTypeEnum.STATUS_UPDATED,
                          message="New impact report recorded for the Anna Main Road sewage collaboration.", reference_id=col1.id),
-            Notification(user_id=admin.id, type=NotificationTypeEnum.GENERIC,
-                         message="3 new university and industry registrations are pending verification this week."),
         ])
 
         # ---- Engagement ----
@@ -385,9 +382,9 @@ def main():
                        reason="Domain match: waste_management", created_at=days(100)),
         ])
         db.add_all([
-            AuditLog(user_id=admin.id, action="user.registered", entity_type="user", entity_id=ananya.id, timestamp=days(90)),
+            AuditLog(user_id=ananya.id, action="user.registered", entity_type="user", entity_id=ananya.id, timestamp=days(90)),
             AuditLog(user_id=gov.id, action="problem.validated", entity_type="problem", entity_id=p1.id, timestamp=days(50)),
-            AuditLog(user_id=admin.id, action="proposal.accepted", entity_type="solution", entity_id=s1.id, timestamp=days(10)),
+            AuditLog(user_id=faculty.id, action="proposal.accepted", entity_type="solution", entity_id=s1.id, timestamp=days(10)),
             AuditLog(user_id=acme.id, action="collaboration.started", entity_type="collaboration", entity_id=col1.id, timestamp=days(20)),
         ])
 

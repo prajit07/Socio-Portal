@@ -33,7 +33,6 @@ class UserOut(BaseModel):
     role: RoleEnum
     phone: str | None = None
     is_email_verified: bool = False
-    is_approved: bool = True
 
 
 class UserUpdate(BaseModel):

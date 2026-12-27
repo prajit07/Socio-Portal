@@ -222,7 +222,7 @@ societal-innovation-portal/
 
 ### Phase 1-2: Foundation & Citizen Flow
 - ✅ User authentication (JWT + OTP email verification)
-- ✅ Role-based access control (Citizen, Student, Faculty, University Admin, Industry, Government, Admin)
+- ✅ Role-based access control (Citizen, Student, Faculty, University Admin, Industry, Government)
 - ✅ Problem submission with multi-step form
 - ✅ Voice recorder with browser-based transcription (Puter.js)
 - ✅ Evidence upload (image, video, audio, documents)
@@ -280,8 +280,8 @@ societal-innovation-portal/
 | `/problems/{id}/evidence` | POST | Upload evidence |
 | `/ai/extract-tags` | POST | AI tag extraction |
 | `/ai/analyze/{id}` | POST | Run full AI pipeline |
-| `/classification/status` | GET | Provider health (gov/admin) — confirms prod wiring |
-| `/classification/metrics` | GET | Per-category accuracy (gov/admin) |
+| `/classification/status` | GET | Provider health (government) — confirms prod wiring |
+| `/classification/metrics` | GET | Per-category accuracy (government) |
 | `/classification/feedback` | POST | Submit classification correction |
 | `/government/analytics` | GET | Dashboard analytics |
 | `/government/impact-reports` | GET | Exportable impact reports |
@@ -309,7 +309,7 @@ societal-innovation-portal/
 - Set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_API_KEY`
 - Check Cloudflare Workers AI quota
 - Heuristic fallback works without AI keys
-- Local sklearn path needs `scikit-learn` + `scipy` installed and `backend/app/ml/category_classifier.joblib` present (committed); check `GET /classification/status` as gov/admin to see which provider is actually active in a deployment
+- Local sklearn path needs `scikit-learn` + `scipy` installed and `backend/app/ml/category_classifier.joblib` present (committed); check `GET /classification/status` as government to see which provider is actually active in a deployment
 - LoRA path is off by default (`LORA_PROVIDER=off`); enable only after probe ≥80% + real-data eval, keep `LORA_SHADOW_MODE=True` until cutover
 
 ### Database connection issues

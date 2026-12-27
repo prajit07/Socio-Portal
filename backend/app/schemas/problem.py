@@ -20,7 +20,7 @@ class SubmitterOut(BaseModel):
     """Minimal public identity of a problem's submitter.
 
     Intentionally role-gated: problem endpoints only populate this for
-    GOVERNMENT / ADMIN viewers; other roles receive null, keeping reporters
+    GOVERNMENT viewers; other roles receive null, keeping reporters
     anonymous to the general public.
     """
     model_config = ConfigDict(from_attributes=True)
@@ -86,7 +86,7 @@ class ProblemOut(ProblemBase):
     source: ProblemSourceEnum
     route: Optional[ProblemRouteEnum] = None
     audience: Optional[ProblemAudienceEnum] = None
-    # Populated only for GOVERNMENT/ADMIN.
+    # Populated only for GOVERNMENT.
     route_confidence: Optional[float] = None
     route_set_by: Optional[str] = None
     ai_tags: Optional[List[str]] = None
@@ -103,7 +103,7 @@ class ProblemOut(ProblemBase):
     team_count: int = 0
     # Statuses this viewer may move the problem to. Empty for most people.
     allowed_statuses: List[ProblemStatusEnum] = []
-    # Populated only for GOVERNMENT/ADMIN (the submitter sees their own id).
+    # Populated only for GOVERNMENT (the submitter sees their own id).
     submitter: Optional[SubmitterOut] = None
 
 

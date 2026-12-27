@@ -178,4 +178,3 @@ if __name__ == "__main__":
     print("1. Run synthetic_data_generator.py with more examples per category")
     print("2. Configure Cloudflare AI for LLM-based classification")
     print("3. Collect real user corrections via /api/v1/classification/feedback")
-    print("4. Run POST /api/v1/classification/regenerate-few-shot (admin) to include real corrections")

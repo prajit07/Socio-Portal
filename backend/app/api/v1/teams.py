@@ -29,17 +29,13 @@ def create_team(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    solver_roles = ("student", "faculty", "university_admin", "admin")
+    solver_roles = ("student", "faculty", "university_admin")
     if current_user.role.value not in solver_roles:
         raise HTTPException(status_code=403, detail="Only university members can form teams")
     require_accepting_teams(get_visible_problem(db, current_user, payload.problem_id))
     # A team belongs to the creator's own institute. Students/faculty must be
-    # linked to an institute to form a team; admins may attach any institute.
-    if current_user.role.value == "admin":
-        university_id = payload.university_id
-        if not university_id:
-            raise HTTPException(status_code=400, detail="Institute is required")
-    elif current_user.role.value == "university_admin":
+    # linked to an institute to form a team.
+    if current_user.role.value == "university_admin":
         mine = (
             db.query(UniversityMember.university_id)
             .filter(
@@ -129,11 +125,7 @@ def add_member(
     current_user: User = Depends(get_current_user),
 ):
     team = get_visible_team(db, current_user, team_id)
-    if current_user.role.value == "admin":
-        pass
-    elif team.created_by == current_user.id:
-        pass
-    else:
+    if team.created_by != current_user.id:
         is_member = (
             db.query(TeamMember)
             .filter(TeamMember.team_id == team_id, TeamMember.user_id == current_user.id)

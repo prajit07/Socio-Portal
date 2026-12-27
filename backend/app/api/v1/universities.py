@@ -4,7 +4,6 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -12,7 +11,6 @@ from app.core.dependencies import get_current_user
 from app.core.security import hash_password
 from app.models.user import User
 from app.models.org import University, UniversityMember
-from app.models.engagement import AuditLog
 from app.models.enums import RoleEnum
 from app.schemas.org import UniversityCreate, UniversityOut, UniversityMemberCreate, StudentBulkAdd, UniversitySuggest
 from app.services.accounts import find_user_by_email
@@ -33,8 +31,8 @@ def create_university(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    if current_user.role.value not in ("admin", "university_admin"):
-        raise HTTPException(status_code=403, detail="Only admin or university_admin can create institutes")
+    if current_user.role.value != "university_admin":
+        raise HTTPException(status_code=403, detail="Only university accounts can create institutes")
     uni = University(**payload.model_dump())
     db.add(uni)
     db.flush()
@@ -153,7 +151,7 @@ def self_link_institute(
     unblocked immediately.
 
     Membership lets faculty review an institute's proposals. So faculty can only
-    do this if they have no institute yet, and then wait for approval again."""
+    do this if they have no institute yet."""
     if current_user.role.value not in ("student", "faculty"):
         raise HTTPException(status_code=403, detail="Only students and faculty can link themselves to an institute")
     uni = db.get(University, university_id)
@@ -169,7 +167,6 @@ def self_link_institute(
     if current_user.role == RoleEnum.FACULTY:
         if db.query(UniversityMember.id).filter(UniversityMember.user_id == current_user.id).first():
             raise HTTPException(status_code=403, detail="Ask the admin of that institute to add you")
-        current_user.is_approved = False
     member = UniversityMember(
         university_id=university_id,
         user_id=current_user.id,
@@ -199,8 +196,6 @@ def _require_uni_admin(db: Session, university_id: str, user: User) -> Universit
     uni = db.get(University, university_id)
     if not uni:
         raise HTTPException(status_code=404, detail="University not found")
-    if user.role.value == "admin":
-        return uni
     member = (
         db.query(UniversityMember)
         .filter_by(university_id=university_id, user_id=user.id, member_role="admin")
@@ -218,7 +213,7 @@ def add_member(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    if current_user.role.value not in ("admin", "university_admin"):
+    if current_user.role.value != "university_admin":
         raise HTTPException(status_code=403, detail="Not permitted")
     _require_uni_admin(db, university_id, current_user)
     uni = db.get(University, university_id)
@@ -234,45 +229,6 @@ def add_member(
     db.add(member)
     db.commit()
     return {"ok": True, "id": member.id}
-
-
-@router.post("/{university_id}/faculty/{user_id}/approve", response_model=dict)
-def approve_faculty(
-    university_id: str,
-    user_id: str,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    """Let a faculty member of this institute log in."""
-    _require_uni_admin(db, university_id, current_user)
-    if current_user.role not in (RoleEnum.ADMIN, RoleEnum.UNIVERSITY_ADMIN):
-        raise HTTPException(status_code=403, detail="Only the institute admin can approve faculty")
-    faculty = (
-        db.query(User)
-        .join(UniversityMember, UniversityMember.user_id == User.id)
-        .filter(User.id == user_id, User.role == RoleEnum.FACULTY, UniversityMember.university_id == university_id)
-        .first()
-    )
-    if not faculty:
-        raise HTTPException(status_code=404, detail="Faculty member not found")
-    if current_user.role != RoleEnum.ADMIN:
-        # Approval opens every institute the person belongs to, so it is not
-        # enough to run just one of them.
-        mine = select(UniversityMember.university_id).where(
-            UniversityMember.user_id == current_user.id, UniversityMember.member_role == "admin"
-        )
-        elsewhere = db.query(UniversityMember.id).filter(
-            UniversityMember.user_id == faculty.id, UniversityMember.university_id.not_in(mine)
-        )
-        if elsewhere.first():
-            raise HTTPException(
-                status_code=403, detail="This person also belongs to another institute. Ask a site admin to approve them."
-            )
-    if not faculty.is_approved:
-        faculty.is_approved = True
-        db.add(AuditLog(user_id=current_user.id, action="approve_faculty", entity_type="user", entity_id=faculty.id))
-        db.commit()
-    return {"ok": True}
 
 
 @router.get("/{university_id}/members", response_model=list[dict])
@@ -295,7 +251,6 @@ def list_members(university_id: str, db: Session = Depends(get_db), current_user
             "email": u.email,
             "role": u.role.value,
             "is_email_verified": u.is_email_verified,
-            "is_approved": u.is_approved,
         }
         for m, u in rows
     ]

@@ -1,6 +1,6 @@
 """Give a route to citizen problems posted before audience routing existed.
 
-Until a problem has a route, only admins and the citizen who posted it see it.
+Until a problem has a route, only government and the citizen who posted it see it.
 Run from the backend folder:
     python -m scripts.route_existing_problems            # dry run, saves nothing
     python -m scripts.route_existing_problems --no-ai    # dry run, no API calls

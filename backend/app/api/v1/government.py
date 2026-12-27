@@ -26,8 +26,8 @@ _aggregate_cache: dict[str, tuple[float, object]] = {}
 _aggregate_cache_lock = threading.Lock()
 
 
-def _admin_or_gov(current_user: User):
-    if current_user.role.value not in ("government", "admin"):
+def _government_only(current_user: User):
+    if current_user.role.value != "government":
         raise HTTPException(status_code=403, detail="Government access only")
 
 
@@ -259,15 +259,13 @@ def _compute_analytics(db: Session) -> dict:
 def analytics(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Full analytics for government dashboard: KPIs, status/category/priority breakdowns,
     district-wise, monthly trends, completion rates, and impact summary."""
-    _admin_or_gov(current_user)
+    _government_only(current_user)
     return _cached("analytics", lambda: _compute_analytics(db))
 
 
 @router.get("/leaderboards", response_model=dict)
 def leaderboards(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    if current_user.role.value not in ("government", "admin"):
-        from fastapi import HTTPException, status
-        raise HTTPException(status_code=403, detail="Government access only")
+    _government_only(current_user)
 
     def _compute():
         # Rank industries by number of collaborations held (a real activity metric).
@@ -324,7 +322,7 @@ def impact_reports(db: Session = Depends(get_db), current_user: User = Depends(g
     """Return all social impact reports enriched with collaboration, proposal, and industry info.
     Used by the Government Impact Reports page for display and CSV/PDF export.
     """
-    _admin_or_gov(current_user)
+    _government_only(current_user)
 
     def _compute():
         # Single joined query — no per-row lookups (kills the N+1 pattern).

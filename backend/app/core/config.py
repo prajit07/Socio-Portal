@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     CORS_ORIGINS: str = "http://localhost:5173"
 
     # DEV ONLY: skip the login screen. When on, every API request is treated as
-    # the DEV_BYPASS_EMAIL account (leave blank to auto-pick the first admin,
+    # the DEV_BYPASS_EMAIL account (leave blank to auto-pick the first
     # government, university_admin, faculty, industry, citizen or student user).
     # Set back to False (and VITE_DEV_BYPASS_AUTH=false in the frontend) to
     # restore the login flow. Ignored when ENVIRONMENT=production.
@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     DUPLICATE_THRESHOLD: float = 0.6
 
     # Audience routing of citizen problems (OpenRouter Decisions API). Without a
-    # key, or below the minimum confidence, an admin chooses the route.
+    # key, or below the minimum confidence, government chooses the route.
     OPENROUTER_API_KEY: str = ""
     ROUTE_MODEL: str = "perplexity/pplx-decider-v1.3:free"
     ROUTE_MIN_CONFIDENCE: float = 0.70

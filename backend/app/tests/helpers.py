@@ -56,9 +56,7 @@ class World:
 
     def user(self, role, name=None, institute=None):
         name = name or role
-        user = User(
-            name=name, email=f"{name}@example.com", password_hash="x", role=RoleEnum(role), is_approved=True
-        )
+        user = User(name=name, email=f"{name}@example.com", password_hash="x", role=RoleEnum(role))
         self.db.add(user)
         self.db.commit()
         if institute:

@@ -130,9 +130,9 @@ def get_metrics(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Get classification accuracy metrics per category (admin/government)."""
-    if current_user.role.value not in ("admin", "government"):
-        raise HTTPException(status_code=403, detail="Admin/government access only")
+    """Get classification accuracy metrics per category (government only)."""
+    if current_user.role.value != "government":
+        raise HTTPException(status_code=403, detail="Government access only")
 
     metrics = db.query(ClassificationMetrics).order_by(
         ClassificationMetrics.total_predictions.desc()
@@ -142,14 +142,14 @@ def get_metrics(
 
 @router.get("/status")
 def get_status(current_user: User = Depends(get_current_user)):
-    """Live provider health for the classification pipeline (admin/government).
+    """Live provider health for the classification pipeline (government only).
 
     Shows which classify path is actually active in this deployment — the
     fastest way to confirm a production deploy picked up the model file,
     env flags, and credentials. No DB access.
     """
-    if current_user.role.value not in ("admin", "government"):
-        raise HTTPException(status_code=403, detail="Admin/government access only")
+    if current_user.role.value != "government":
+        raise HTTPException(status_code=403, detail="Government access only")
 
     from app.core.config import settings as _settings
     from app.services import local_classifier as _local
@@ -175,68 +175,6 @@ def get_status(current_user: User = Depends(get_current_user)):
     }
 
 
-@router.post("/regenerate-few-shot")
-def regenerate_few_shot(
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    """Regenerate few-shot examples using real user corrections.
-    
-    Admin only. Combines synthetic examples with high-confidence real corrections.
-    """
-    if current_user.role.value != "admin":
-        raise HTTPException(status_code=403, detail="Admin only")
-
-    from app.ml.synthetic_data_generator import generate_few_shot_examples, save_few_shot_examples
-
-    # Get high-quality corrections (where user corrected AI)
-    corrections = db.query(ClassificationFeedback).filter(
-        ClassificationFeedback.is_correction == True
-    ).all()
-
-    # Convert corrections to few-shot format
-    real_examples = []
-    for c in corrections:
-        # Get the original problem for context
-        problem = db.get(Problem, c.problem_id)
-        if problem:
-            real_examples.append({
-                "title": problem.title,
-                "description": problem.description,
-                "transcript": problem.evidence_text or "",
-                "user_tags": problem.tags or [],
-                "category_id": c.corrected_category_id,
-                "category_name": c.corrected_category_name,
-                "tags": [
-                    {"id": c.corrected_category_id, "name": c.corrected_category_name, "confidence": 1.0}
-                ] + [
-                    {"id": t.replace(" ", "_"), "name": t, "confidence": 0.9}
-                    for t in (c.corrected_tags or [])
-                ],
-                "priority": c.corrected_priority or "medium",
-            })
-
-    # Generate fresh synthetic + add real corrections
-    synthetic = generate_few_shot_examples(examples_per_category=2)
-    all_examples = synthetic + real_examples
-
-    # Save combined
-    output_path = os.path.join(os.path.dirname(__file__), "..", "ml", "few_shot_examples.json")
-    save_few_shot_examples(all_examples, output_path)
-
-    # Reload in memory
-    from app.services.ai_categorization import _load_few_shot_examples
-    import app.services.ai_categorization as ac
-    ac._FEW_SHOT_EXAMPLES = _load_few_shot_examples(max_per_category=2)
-
-    return {
-        "detail": "Few-shot examples regenerated",
-        "synthetic_count": len(synthetic),
-        "real_corrections_count": len(real_examples),
-        "total": len(all_examples)
-    }
-
-
 def _update_metrics(db: Session, category_id: str, category_name: str, is_correction: bool):
     """Update classification metrics atomically."""
     metric = db.query(ClassificationMetrics).filter(
@@ -259,6 +197,3 @@ def _update_metrics(db: Session, category_id: str, category_name: str, is_correc
     else:
         metric.user_corrections += 1
     db.flush()
-
-
-import os

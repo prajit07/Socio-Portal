@@ -1,19 +1,8 @@
-"""Rules shared by sign-up, login, team invites and the account scripts."""
+"""Account lookup shared by sign-up, login and team invites."""
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.models.enums import RoleEnum
 from app.models.user import User
-
-# These roles can see or decide other people's work, so a person approves each
-# account before it can log in.
-NEEDS_APPROVAL = (
-    RoleEnum.ADMIN,
-    RoleEnum.GOVERNMENT,
-    RoleEnum.UNIVERSITY_ADMIN,
-    RoleEnum.FACULTY,
-)
-
 
 def find_user_by_email(db: Session, email: str) -> User | None:
     """Look an account up without regard to upper or lower case.

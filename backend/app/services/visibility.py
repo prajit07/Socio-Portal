@@ -4,15 +4,14 @@ Every endpoint uses these filters, so the rules live in one place:
 
   students, faculty, university admins: innovation problems + government posts for students
   industry: government posts for industry
-  government: innovation + government_only + government posts
+  government: every problem, except citizen problems still being analysed
   citizens: their own problems
-  admins: everything
   guests: nothing
 
 Things a user cannot see return 404, so their existence is not revealed.
 """
 from fastapi import HTTPException
-from sqlalchemy import and_, false, or_, select, true
+from sqlalchemy import and_, false, or_, select
 from sqlalchemy.orm import Session
 
 from app.models.collaboration import Collaboration
@@ -60,10 +59,8 @@ def government_problems():
         Problem.deleted_at.is_(None),
         or_(
             _FROM_GOVERNMENT,
-            Problem.route.in_([
-                ProblemRouteEnum.INNOVATION.value,
-                ProblemRouteEnum.GOVERNMENT_ONLY.value,
-            ]),
+            Problem.route.is_not(None),
+            Problem.status != ProblemStatusEnum.PENDING_VALIDATION,
         ),
     )
 
@@ -71,8 +68,6 @@ def government_problems():
 def problem_filter(user: User | None):
     if user is None:
         return false()
-    if user.role == RoleEnum.ADMIN:
-        return Problem.deleted_at.is_(None)
     if user.role == RoleEnum.GOVERNMENT:
         return government_problems()
     if user.role == RoleEnum.CITIZEN:
@@ -113,8 +108,6 @@ def _reviewed_institute_ids(user: User):
 
 def team_insider_filter(user: User):
     """Teams whose full details, including member emails, this user may see."""
-    if user.role == RoleEnum.ADMIN:
-        return true()
     if user.role not in UNIVERSITY_ROLES:
         return false()
     return or_(Team.id.in_(_own_team_ids(user)), Team.university_id.in_(_reviewed_institute_ids(user)))
@@ -158,8 +151,6 @@ def _reviewed_solutions(user: User):
 
 
 def solution_filter(user: User):
-    if user.role == RoleEnum.ADMIN:
-        return true()
     if user.role == RoleEnum.GOVERNMENT:
         # Drafts are private to the team; government still sees the team's progress.
         return and_(
@@ -191,8 +182,8 @@ def get_visible_solution(db: Session, user: User, solution_id: str) -> Solution:
 
 
 def can_edit_solution(db: Session, user: User, solution: Solution) -> bool:
-    """The author, their team, their institute's reviewers and admins."""
-    if user.role == RoleEnum.ADMIN or solution.author_id == user.id:
+    """The author, their team, and their institute's reviewers."""
+    if solution.author_id == user.id:
         return True
     if user.role not in UNIVERSITY_ROLES:
         return False
@@ -208,8 +199,6 @@ def can_review_solution(db: Session, user: User, solution: Solution) -> bool:
     """Approve, reject or forward. Nobody reviews a proposal they wrote."""
     if solution.author_id == user.id:
         return False
-    if user.role == RoleEnum.ADMIN:
-        return True
     if user.role not in (RoleEnum.FACULTY, RoleEnum.UNIVERSITY_ADMIN):
         return False
     reviewed = or_(Solution.team_id.in_(_own_team_ids(user)), _reviewed_solutions(user))
@@ -220,8 +209,6 @@ def can_review_solution(db: Session, user: User, solution: Solution) -> bool:
 # Collaborations
 # ---------------------------------------------------------------------------
 def collaboration_filter(user: User):
-    if user.role == RoleEnum.ADMIN:
-        return true()
     if user.role == RoleEnum.INDUSTRY:
         return Collaboration.industry_id.in_(owned_industry_ids(user))
     if user.role == RoleEnum.CITIZEN:
@@ -242,8 +229,6 @@ def get_visible_collaboration(db: Session, user: User, collaboration_id: str) ->
 
 
 def owns_industry(db: Session, user: User, industry_id: str) -> bool:
-    if user.role == RoleEnum.ADMIN:
-        return True
     if user.role != RoleEnum.INDUSTRY:
         return False
     industry = db.get(Industry, industry_id)

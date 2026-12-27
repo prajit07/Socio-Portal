@@ -81,7 +81,7 @@ def analyze(
     """Run the full AI pipeline (categorize + prioritize + dedupe + route) on a problem."""
     problem = get_visible_problem(db, current_user, problem_id)
     if problem.submitter_id != current_user.id and current_user.role not in [
-        RoleEnum.ADMIN, RoleEnum.GOVERNMENT, RoleEnum.UNIVERSITY_ADMIN, RoleEnum.FACULTY
+        RoleEnum.GOVERNMENT, RoleEnum.UNIVERSITY_ADMIN, RoleEnum.FACULTY
     ]:
         raise HTTPException(status_code=403, detail="Not authorized to analyze this problem")
     result = run_analysis(db, problem)

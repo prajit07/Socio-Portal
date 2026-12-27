@@ -35,11 +35,10 @@ def create_industry(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    if current_user.role.value not in ("admin", "industry"):
-        raise HTTPException(status_code=403, detail="Only admin or industry can create industry profiles")
-    # An industry account owns the profile it creates. Admins assign owners.
-    owner_id = current_user.id if current_user.role.value == "industry" else None
-    ind = Industry(**payload.model_dump(), created_by=owner_id)
+    if current_user.role.value != "industry":
+        raise HTTPException(status_code=403, detail="Only industry accounts can create industry profiles")
+    # The account owns the profile it creates.
+    ind = Industry(**payload.model_dump(), created_by=current_user.id)
     db.add(ind)
     db.commit()
     db.refresh(ind)
@@ -77,8 +76,8 @@ def update_industry(
         raise HTTPException(status_code=404, detail="Industry not found")
     if not owns_industry(db, current_user, industry_id):
         raise HTTPException(status_code=403, detail="You can only edit your own company profile")
-    if payload.verified is not None and current_user.role.value != "admin":
-        raise HTTPException(status_code=403, detail="Only admins can verify a company")
+    if payload.verified is not None:
+        raise HTTPException(status_code=403, detail="A company cannot verify itself")
     for k, v in payload.model_dump(exclude_unset=True).items():
         setattr(ind, k, v)
     db.commit()

@@ -2,7 +2,7 @@
 
 Docs: https://openrouter.ai/docs/guides/features/decisions
 
-Best effort: any failure returns NEEDS_REVIEW so an admin decides, and nothing
+Best effort: any failure returns NEEDS_REVIEW so government decides, and nothing
 here raises. Only the title, description and category are sent, with email
 addresses and phone numbers removed.
 """

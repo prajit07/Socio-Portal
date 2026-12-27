@@ -30,7 +30,6 @@ from app.core.database import Base, get_db
 from app.main import app
 from app.models.enums import SolutionStatusEnum
 from app.models.problem import Problem, Solution
-from app.models.user import User
 
 TEST_DATABASE_URL = os.environ["DATABASE_URL"]
 test_engine = create_engine(
@@ -75,12 +74,6 @@ def _register(client, email, role="citizen"):
         json={"name": email.split("@")[0], "email": email, "password": "TestPass123", "role": role},
     )
     assert r.status_code == 201, r.text
-    if role in ("government", "university_admin"):
-        # These sign-ups wait for approval; approve directly for the test.
-        db = TestSessionLocal()
-        db.query(User).filter(User.email == email).update({User.is_approved: True})
-        db.commit()
-        db.close()
     return r.json()
 
 
@@ -161,8 +154,8 @@ class TestCitizenLifecycle:
         problems = r.json()
         assert any(p["title"] == "Water logging" for p in problems)
 
-    def test_submitter_gated_to_gov_admin(self, client):
-        """submitter identity is visible only to GOVERNMENT/ADMIN viewers."""
+    def test_submitter_gated_to_government(self, client):
+        """submitter identity is visible only to GOVERNMENT viewers."""
         _register(client, "citizen4@demo.com")
         ctoken = _login(client, "citizen4@demo.com")
         problem = client.post(

@@ -9,7 +9,7 @@ def two_teams(world, decider):
     """Two institutes, each with a student-led team on the same innovation problem."""
     world.citizen = world.user("citizen")
     world.pid = world.post(world.citizen)
-    world.gov, world.admin = world.user("government"), world.user("admin")
+    world.gov = world.user("government")
     for key in "ab":
         institute = world.institute(f"Institute {key}")
         student = world.user("student", f"student_{key}", institute)
@@ -53,7 +53,7 @@ def test_government_only_moves_through_processing_to_completed(world, decider):
 
 @pytest.mark.parametrize("by_government", [False, True])
 def test_other_problems_stay_open_until_closed(world, decider, by_government):
-    gov, admin = world.user("government"), world.user("admin")
+    gov = world.user("government")
     pid = world.post(gov if by_government else world.user("citizen"))
     student = world.user("student", institute=world.institute())
     gov("PATCH", f"/problems/{pid}", 409, json={"status": "in_review"})
@@ -61,7 +61,7 @@ def test_other_problems_stay_open_until_closed(world, decider, by_government):
     gov("PATCH", f"/problems/{pid}", 200, json={"status": "closed"})
     student("POST", "/teams", 409, json={"problem_id": pid, "name": "Too late"})
     student("POST", f"/problems/{pid}/solutions", 409, json={"title": "T", "description": "D"})
-    admin("PATCH", f"/problems/{pid}", 200, json={"status": "open"})
+    gov("PATCH", f"/problems/{pid}", 200, json={"status": "open"})
     student("POST", "/teams", 201, json={"problem_id": pid, "name": "Reopened"})
 
 
@@ -75,14 +75,6 @@ def test_nobody_else_can_change_the_status(world, decider):
     citizen("PATCH", f"/problems/{pid}", 200, json={"title": "Clearer title"})
     assert world.problem(pid).status == ProblemStatusEnum.OPEN
     assert world.problem(pid).title == "Clearer title"
-
-
-def test_admin_status_endpoint_refuses_unknown_values(world, decider):
-    pid = world.post(world.user("citizen"))
-    admin = world.user("admin")
-    for status in ("under_review", "in_progress", "nonsense"):
-        admin("POST", f"/admin/problems/{pid}/status", 422, json={"status": status})
-    admin("POST", f"/admin/problems/{pid}/status", 200, json={"status": "rejected"})
 
 
 def test_rerouting_a_processing_problem_reopens_it(world, decider):
@@ -142,7 +134,7 @@ def test_person_without_a_team_counts_once(world, decider):
 def test_team_pages_are_private_and_hide_emails(two_teams):
     w = two_teams
     url = f"/teams/{w.a.team}"
-    for insider in (w.a.student, w.a.faculty, w.admin):
+    for insider in (w.a.student, w.a.faculty):
         assert insider("GET", url, 200).json()["members"][0]["email"] == "student_a@example.com"
     outside_view = w.gov("GET", url, 200)
     assert outside_view.json()["members"][0]["name"] == "student_a"
@@ -158,9 +150,6 @@ def test_team_pages_are_private_and_hide_emails(two_teams):
     w.a.faculty("POST", f"/proposals/{w.a.proposal}/approve", 200)
     company_view = zeta("GET", url, 200)
     assert "@example.com" not in company_view.text
-    # Government loses access when the problem leaves its view.
-    w.admin("PATCH", f"/problems/{w.pid}/route", 200, json={"route": "needs_review"})
-    w.gov("GET", url, 404)
 
 
 def test_proposals_are_private_to_the_right_people(two_teams):
@@ -168,7 +157,7 @@ def test_proposals_are_private_to_the_right_people(two_teams):
     urls = (f"/proposals/{w.a.proposal}", f"/problems/{w.pid}/solutions/{w.a.proposal}")
     acme = company(w, "acme")
     for url in urls:
-        for reader in (w.a.student, w.a.faculty, w.admin):
+        for reader in (w.a.student, w.a.faculty):
             reader("GET", url, 200)
         for outsider in (w.b.student, w.b.faculty, w.citizen, w.gov, acme):  # still a draft
             outsider("GET", url, 404)
@@ -210,7 +199,7 @@ def test_accepted_proposals_cannot_be_edited(two_teams):
     w.a.student("PATCH", urls[0], 200, json={"title": "Last change"})
     w.a.faculty("POST", f"{urls[0]}/approve", 200)
     for url in urls:
-        for editor in (w.a.student, w.a.faculty, w.admin):
+        for editor in (w.a.student, w.a.faculty):
             editor("PATCH", url, 409, json={"description": "Changed later"})
     # A reviewer can still withdraw the approval, even though the form sends the text back.
     unchanged = {"title": "Last change", "description": "secret plan"}
@@ -242,7 +231,7 @@ def test_notifications_open_the_right_page(two_teams):
     w.gov("PATCH", f"/problems/{w.pid}/route", 200, json={"route": "innovation"})
     official = w.user("government", "official")
     pid = w.post(w.citizen)
-    w.admin("PATCH", f"/problems/{pid}/route", 200, json={"route": "government_only"})
+    w.gov("PATCH", f"/problems/{pid}/route", 200, json={"route": "government_only"})
     assert {n["link"] for n in official("GET", "/notifications", 200).json()} >= {f"/problems/{pid}"}
 
 
@@ -281,7 +270,7 @@ def test_author_cannot_accept_their_own_solution(two_teams):
     assert accepted["approved_by"] == w.a.faculty.id
 
 
-@pytest.mark.parametrize("role", ["faculty", "university_admin", "admin"])
+@pytest.mark.parametrize("role", ["faculty", "university_admin"])
 def test_reviewer_roles_cannot_accept_their_own_solution_either(world, decider, role):
     pid = world.post(world.user("citizen"))
     author = world.user(role, institute=world.institute())

@@ -40,7 +40,7 @@ router = APIRouter(prefix="/collaborations", tags=["collaborations"])
 
 
 def _managed_collaboration(db: Session, user: User, collaboration_id: str) -> Collaboration:
-    """The company that owns the collaboration, or an admin."""
+    """The company that owns the collaboration."""
     c = get_visible_collaboration(db, user, collaboration_id)
     if not owns_industry(db, user, c.industry_id):
         raise HTTPException(status_code=403, detail="Only the partner company can do this")
@@ -48,7 +48,7 @@ def _managed_collaboration(db: Session, user: User, collaboration_id: str) -> Co
 
 
 def _working_collaboration(db: Session, user: User, collaboration_id: str) -> Collaboration:
-    """The partner company, the proposal's team, or an admin."""
+    """The partner company or the proposal's team."""
     c = get_visible_collaboration(db, user, collaboration_id)
     if not owns_industry(db, user, c.industry_id):
         proposal = db.get(Solution, c.proposal_id)
@@ -67,7 +67,7 @@ def express_interest(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    if current_user.role.value not in ("industry", "admin"):
+    if current_user.role.value != "industry":
         raise HTTPException(status_code=403, detail="Only industry partners can start collaborations")
     proposal = get_visible_solution(db, current_user, payload.proposal_id)
     ind = db.get(Industry, payload.industry_id)

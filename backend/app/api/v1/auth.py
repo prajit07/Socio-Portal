@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 import logging
 
 from app.core.database import get_db
-from app.core.dependencies import APPROVAL_PENDING_DETAIL, get_current_user
+from app.core.dependencies import get_current_user
 from app.core.config import settings
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.enums import RoleEnum
@@ -20,7 +20,7 @@ from app.models.routing import RoutingLog, Notification
 from app.models.evidence import Evidence
 from app.schemas.auth import RegisterIn, TokenOut, UserOut, UserUpdate, PasswordReset
 from app.services import otp_service
-from app.services.accounts import NEEDS_APPROVAL, find_user_by_email
+from app.services.accounts import find_user_by_email
 
 logger = logging.getLogger("auth")
 
@@ -77,15 +77,14 @@ def _issue_otp_background(db: Session, background_tasks: BackgroundTasks, email:
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterIn, db: Session = Depends(get_db)):
-    # Admins are created with `python -m scripts.create_admin`, never publicly.
     if payload.role == RoleEnum.ADMIN:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="Admin accounts cannot be registered here"
+            status_code=status.HTTP_403_FORBIDDEN, detail="Admin accounts are no longer available"
         )
     email = payload.email.strip().lower()
     if find_user_by_email(db, email):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
-    # Faculty are approved per institute, so they have to name one.
+    # Faculty review the proposals of their institute, so they have to name one.
     if payload.role == RoleEnum.FACULTY and not payload.university_id:
         raise HTTPException(status_code=422, detail="Choose your institute")
     user = User(
@@ -94,7 +93,6 @@ def register(payload: RegisterIn, db: Session = Depends(get_db)):
         password_hash=hash_password(payload.password),
         role=payload.role,
         phone=payload.phone,
-        is_approved=payload.role not in NEEDS_APPROVAL,
     )
     db.add(user)
     # Single flush (not commit) so user + member insert commit atomically.
@@ -133,9 +131,11 @@ def register(payload: RegisterIn, db: Session = Depends(get_db)):
     return user
 
 
-def _require_approved(user: User):
-    if not user.is_approved:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=APPROVAL_PENDING_DETAIL)
+def _refuse_admin(user: User):
+    if user.role == RoleEnum.ADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Admin accounts are no longer available"
+        )
 
 
 @router.post("/login", response_model=TokenOut)
@@ -155,7 +155,7 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Email not verified. Please verify your email address to continue.",
         )
-    _require_approved(user)
+    _refuse_admin(user)
     token = create_access_token(subject=str(user.id), role=user.role.value)
     return TokenOut(access_token=token)
 
@@ -216,7 +216,7 @@ def login_verify(payload: LoginVerify, db: Session = Depends(get_db)):
     if not user.is_email_verified:
         user.is_email_verified = True
         db.commit()
-    _require_approved(user)
+    _refuse_admin(user)
     token = create_access_token(subject=str(user.id), role=user.role.value)
     logger.info("login/verify OK email=%s role=%s", payload.email, user.role.value)
     return TokenOut(access_token=token)

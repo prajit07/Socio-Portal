@@ -10,7 +10,7 @@ class RoleEnum(str, enum.Enum):
     FACULTY = "faculty"
     INDUSTRY = "industry"
     GOVERNMENT = "government"
-    ADMIN = "admin"
+    ADMIN = "admin"  # no longer used and cannot log in; kept because old rows may have it
 
 
 class ProblemStatusEnum(str, enum.Enum):
