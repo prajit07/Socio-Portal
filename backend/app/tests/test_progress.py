@@ -151,9 +151,12 @@ def test_team_pages_are_private_and_hide_emails(two_teams):
         outsider("GET", url, 404)
         assert w.a.team not in outsider("GET", "/teams", 200).text
 
-    # A company sees the team behind a submitted proposal, still without emails.
+    # A company sees the team behind an approved proposal, still without emails.
+    zeta = company(w, "zeta")
     w.a.student("POST", f"/proposals/{w.a.proposal}/submit", 200)
-    company_view = company(w, "zeta")("GET", url, 200)
+    zeta("GET", url, 404)
+    w.a.faculty("POST", f"/proposals/{w.a.proposal}/approve", 200)
+    company_view = zeta("GET", url, 200)
     assert "@example.com" not in company_view.text
     # Government loses access when the problem leaves its view.
     w.admin("PATCH", f"/problems/{w.pid}/route", 200, json={"route": "needs_review"})
@@ -175,9 +178,72 @@ def test_proposals_are_private_to_the_right_people(two_teams):
     assert [p["id"] for p in w.a.student("GET", "/proposals", 200).json()] == [w.a.proposal]
 
     w.a.student("POST", f"{urls[0]}/submit", 200)
-    for reader in (w.gov, acme):
-        reader("GET", urls[0], 200)
-        reader("PATCH", urls[1], 403, json={"title": "Edited"})
+    w.gov("GET", urls[0], 200)
+    w.gov("PATCH", urls[1], 403, json={"title": "Edited"})
+
+
+def test_companies_see_a_proposal_only_after_approval(two_teams):
+    w = two_teams
+    acme = company(w, "acme")
+    url = f"/proposals/{w.a.proposal}"
+    lists = ("/proposals", f"/industries/{acme.industry}/proposals")
+    interest = {"proposal_id": w.a.proposal, "industry_id": acme.industry}
+    w.a.student("POST", f"{url}/submit", 200)
+    acme("GET", url, 404)
+    acme("GET", f"/problems/{w.pid}/solutions/{w.a.proposal}", 404)
+    acme("POST", "/collaborations", 404, json=interest)
+    for path in lists:
+        assert acme("GET", path, 200).json() == []
+
+    w.a.faculty("POST", f"{url}/approve", 200)
+    acme("GET", url, 200)
+    acme("PATCH", url, 403, json={"title": "Edited"})
+    acme("POST", "/collaborations", 201, json=interest)
+    for path in lists:
+        assert [p["id"] for p in acme("GET", path, 200).json()] == [w.a.proposal]
+
+
+def test_accepted_proposals_cannot_be_edited(two_teams):
+    w = two_teams
+    urls = (f"/proposals/{w.a.proposal}", f"/problems/{w.pid}/solutions/{w.a.proposal}")
+    w.a.student("POST", f"{urls[0]}/submit", 200)
+    w.a.student("PATCH", urls[0], 200, json={"title": "Last change"})
+    w.a.faculty("POST", f"{urls[0]}/approve", 200)
+    for url in urls:
+        for editor in (w.a.student, w.a.faculty, w.admin):
+            editor("PATCH", url, 409, json={"description": "Changed later"})
+    # A reviewer can still withdraw the approval, even though the form sends the text back.
+    unchanged = {"title": "Last change", "description": "secret plan"}
+    w.a.faculty("PATCH", urls[1], 200, json={**unchanged, "status": "under_review"})
+    w.a.student("PATCH", urls[0], 200, json={"title": "Changed on request"})
+    w.a.faculty("POST", f"{urls[0]}/approve", 200)
+    w.a.faculty("POST", f"{urls[0]}/forward", 200, json={})
+    for url in urls:
+        w.a.student("PATCH", url, 409, json={"title": "Too late"})
+
+
+def test_forwarding_a_submitted_proposal_records_the_approval(two_teams):
+    w = two_teams
+    url = f"/proposals/{w.a.proposal}"
+    w.a.student("POST", f"{url}/submit", 200)
+    assert w.a.faculty("POST", f"{url}/forward", 200, json={}).json()["approved_by"] == w.a.faculty.id
+
+
+def test_notifications_open_the_right_page(two_teams):
+    w = two_teams
+    url = f"/proposals/{w.a.proposal}"
+    w.a.student("POST", f"/teams/{w.a.team}/members", 201, json={"user_id": w.b.student.id})
+    w.a.student("POST", f"{url}/submit", 200)
+    w.a.faculty("POST", f"{url}/approve", 200)
+    page = f"/problems/{w.pid}/solutions/{w.a.proposal}"
+    assert [n["link"] for n in w.a.student("GET", "/notifications", 200).json()] == [page]
+    w.a.student("GET", page, 200)  # the page loads the same path from the API
+    assert w.b.student("GET", "/notifications", 200).json()[0]["link"] == f"/university/teams/{w.a.team}"
+    w.gov("PATCH", f"/problems/{w.pid}/route", 200, json={"route": "innovation"})
+    official = w.user("government", "official")
+    pid = w.post(w.citizen)
+    w.admin("PATCH", f"/problems/{pid}/route", 200, json={"route": "government_only"})
+    assert {n["link"] for n in official("GET", "/notifications", 200).json()} >= {f"/problems/{pid}"}
 
 
 def test_forwarded_proposal_is_only_for_that_company(two_teams):
@@ -241,6 +307,7 @@ def test_collaborations_belong_to_the_company_and_the_team(two_teams):
     w = two_teams
     acme, rival = company(w, "acme"), company(w, "rival")
     w.a.student("POST", f"/proposals/{w.a.proposal}/submit", 200)
+    w.a.faculty("POST", f"/proposals/{w.a.proposal}/approve", 200)
     rival("POST", "/collaborations", 403, json={"proposal_id": w.a.proposal, "industry_id": acme.industry})
     url = f"/collaborations/{collaborate(acme, w.a.proposal)}"
     for outsider in (rival, w.b.student):

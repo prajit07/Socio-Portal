@@ -28,7 +28,8 @@ from sqlalchemy.orm import sessionmaker
 
 from app.core.database import Base, get_db
 from app.main import app
-from app.models.problem import Problem
+from app.models.enums import SolutionStatusEnum
+from app.models.problem import Problem, Solution
 from app.models.user import User
 
 TEST_DATABASE_URL = os.environ["DATABASE_URL"]
@@ -74,8 +75,8 @@ def _register(client, email, role="citizen"):
         json={"name": email.split("@")[0], "email": email, "password": "TestPass123", "role": role},
     )
     assert r.status_code == 201, r.text
-    if role == "government":
-        # Government sign-ups wait for an admin; approve directly for the test.
+    if role in ("government", "university_admin"):
+        # These sign-ups wait for approval; approve directly for the test.
         db = TestSessionLocal()
         db.query(User).filter(User.email == email).update({User.is_approved: True})
         db.commit()
@@ -234,6 +235,13 @@ class TestIndustryLifecycle:
         assert proposal.status_code == 201, proposal.text
         submitted = client.post(f"/api/v1/proposals/{proposal.json()['id']}/submit", headers=_auth_header(utoken))
         assert submitted.status_code == 200, submitted.text
+        # Companies only see approved proposals, and nobody approves their own.
+        db = TestSessionLocal()
+        db.query(Solution).filter(Solution.id == proposal.json()["id"]).update(
+            {Solution.status: SolutionStatusEnum.ACCEPTED}
+        )
+        db.commit()
+        db.close()
         return ctoken, problem, proposal.json()
 
     def test_industry_creates_funded_collaboration(self, client):

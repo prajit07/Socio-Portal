@@ -91,7 +91,7 @@ def test_login_returns_token(client):
             "name": "Carol",
             "email": "carol@example.com",
             "password": "supersecret123",
-            "role": "faculty",
+            "role": "citizen",
         },
     )
     r = client.post(
@@ -134,7 +134,7 @@ def test_me_with_valid_token_returns_user(client):
             "name": "Eve",
             "email": "eve@example.com",
             "password": "supersecret123",
-            "role": "faculty",
+            "role": "citizen",
         },
     )
     login = client.post(
@@ -146,7 +146,7 @@ def test_me_with_valid_token_returns_user(client):
     r = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
     assert r.status_code == 200
     assert r.json()["email"] == "eve@example.com"
-    assert r.json()["role"] == "faculty"
+    assert r.json()["role"] == "citizen"
 
 
 def test_health(client):

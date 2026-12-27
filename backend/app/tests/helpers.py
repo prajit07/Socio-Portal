@@ -67,6 +67,10 @@ class World:
             self.db.commit()
         return Api(self.client, user)
 
+    def set_user(self, api, **fields):
+        self.db.query(User).filter(User.id == api.id).update(fields)
+        self.db.commit()
+
     def institute(self, name="Institute"):
         uni = University(name=name)
         self.db.add(uni)
