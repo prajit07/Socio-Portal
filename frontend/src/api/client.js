@@ -65,6 +65,10 @@ export const problemsApi = {
   remove: (id, reason) => api.delete(`/problems/${id}`, { data: { reason } }),
   update: (id, data) => api.patch(`/problems/${id}`, data),
   delete: (id) => api.delete(`/problems/${id}`),
+  // Public totals only; the one problem endpoint that works without login.
+  stats: () => api.get('/problems/stats'),
+  progress: (id) => api.get(`/problems/${id}/progress`),
+  setRoute: (id, data) => api.patch(`/problems/${id}/route`, data),
   // Evidence (multipart upload). `transcript` is optional client-side STT text
   // (e.g. from Puter.js); when supplied the backend uses it instead of server STT.
   uploadEvidence: (id, file, type, transcript) => {
@@ -148,6 +152,7 @@ export const proposalsApi = {
 // Phase 5 — Industries
 export const industriesApi = {
   list: () => api.get('/industries'),
+  mine: () => api.get('/industries/mine'),
   create: (data) => api.post('/industries', data),
   get: (id) => api.get(`/industries/${id}`),
   update: (id, data) => api.patch(`/industries/${id}`, data),
@@ -190,6 +195,9 @@ export const adminApi = {
   updateUser: (id, data) => api.patch(`/admin/users/${id}`, data),
   moderation: () => api.get('/admin/moderation'),
   setStatus: (id, data) => api.post(`/admin/problems/${id}/status`, data),
+  routeReview: () => api.get('/admin/route-review'),
+  industries: () => api.get('/admin/industries'),
+  setIndustryOwner: (id, userId) => api.put(`/admin/industries/${id}/owner`, { user_id: userId }),
   aiConfig: () => api.get('/admin/ai-config'),
   broadcast: (data) => api.post('/admin/notifications/broadcast', data),
 };

@@ -973,7 +973,7 @@ export default function UniversityDashboard() {
                     <p className="text-xs text-ink-muted mt-1">{t('Problem: {{id}}', { id: pr.problem_id })} · <StatusBadge status={pr.status} size="sm" /></p>
                   </div>
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
-                    {pr.status === 'submitted' && (
+                    {pr.status === 'submitted' && pr.author_id !== user?.id && (
                       <Button size="sm" onClick={() => handleApprove(pr.id)} loading={busyId === pr.id}>{t('Approve')}</Button>
                     )}
                     <Select

@@ -60,8 +60,22 @@ function App() {
             }
           />
 
-          <Route path="/problems" element={<ProblemsList />} />
-          <Route path="/problems/:id" element={<ProblemTrack />} />
+          <Route
+            path="/problems"
+            element={
+              <ProtectedRoute>
+                <ProblemsList />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/problems/:id"
+            element={
+              <ProtectedRoute>
+                <ProblemTrack />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/problems/:problemId/solutions/:solutionId"
             element={
@@ -78,7 +92,14 @@ function App() {
               </ProtectedRoute>
             }
           />
-          <Route path="/problems/map" element={<PublicMap />} />
+          <Route
+            path="/problems/map"
+            element={
+              <ProtectedRoute>
+                <PublicMap />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/notifications"
             element={
@@ -92,6 +113,14 @@ function App() {
             element={
               <ProtectedRoute roles={['government']}>
                 <GovernmentDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/gov/post-problem"
+            element={
+              <ProtectedRoute roles={['government']}>
+                <SubmitProblem />
               </ProtectedRoute>
             }
           />

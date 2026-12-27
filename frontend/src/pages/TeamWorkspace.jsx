@@ -99,6 +99,7 @@ export default function TeamWorkspace() {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mt-4 mb-6">
               <div>
                 <h1 className="text-2xl font-extrabold text-primary-navy">{team.name}</h1>
+                {team.stage && <div className="my-1"><StatusBadge status={team.stage} size="sm" /></div>}
                 {problem ? (
                   <Link to={`/problems/${team.problem_id}`} className="text-sm text-primary hover:underline">
                     {problem.title}

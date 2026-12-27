@@ -118,6 +118,11 @@ export default function Register() {
     setOtpLoading(true);
     try {
       await authApi.verifyOtp(form.email, otp, 'register');
+      if (role === 'government') {
+        // Government accounts cannot log in until an admin approves them.
+        setStep('pending');
+        return;
+      }
       await login(form.email, form.password);
       if (role === 'industry' && form.company_name.trim() && form.domain_tags.length > 0) {
         try {
@@ -149,7 +154,13 @@ export default function Register() {
 
       <div className="flex flex-1 items-start justify-center px-4 py-12">
         <Card className="w-full max-w-xl">
-          {step === 'form' ? (
+          {step === 'pending' ? (
+            <div className="text-center py-6">
+              <h1 className="text-2xl font-extrabold text-primary-navy">{t('Waiting for approval')}</h1>
+              <p className="mt-2 text-sm text-ink-soft">{t('Your email is verified. An admin will review your government account before you can sign in.')}</p>
+              <Link to="/" className="mt-6 inline-block"><Button>{t('Back to home')}</Button></Link>
+            </div>
+          ) : step === 'form' ? (
             <>
               <div className="mb-6">
                 <h1 className="text-2xl font-extrabold text-primary-navy">{t('Create Account')}</h1>

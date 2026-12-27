@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { problemStatusKey } from '../../lib/problemStatus';
 
 // Status -> design.txt §7 color mapping
 const statusStyles = {
@@ -79,13 +80,14 @@ export function Badge({ children, variant = 'solid', color = 'primary', size = '
   );
 }
 
-export function StatusBadge({ status, size = 'md' }) {
+// Pass `route` when showing a problem: government_only has its own labels.
+export function StatusBadge({ status, route, size = 'md' }) {
   const { t } = useTranslation();
   const cls = statusStyles[status] || solutionStyles[status] || 'bg-bg-soft text-ink-soft';
   const sizes = { sm: 'text-[11px] px-2 py-0.5', md: 'text-xs px-2.5 py-1' };
   return (
     <span className={`inline-flex items-center rounded-full font-semibold capitalize ${cls} ${sizes[size]}`}>
-      {t(status?.replace(/_/g, ' '))}
+      {t(problemStatusKey(status, route))}
     </span>
   );
 }

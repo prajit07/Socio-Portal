@@ -62,7 +62,7 @@ export default function SolutionDetail() {
 
       // If industry user, load their profile and any existing collaboration
       if (user?.role === 'industry') {
-        const indsRes = await industriesApi.list().catch(() => ({ data: [] }));
+        const indsRes = await industriesApi.mine().catch(() => ({ data: [] }));
         const myInd = (indsRes.data || [])[0] || null;
         setIndustry(myInd);
         if (myInd) {
@@ -122,7 +122,19 @@ export default function SolutionDetail() {
     }
   };
 
-  const canEdit = user && (solution?.author_id === user.id || ['admin', 'government', 'university_admin', 'faculty'].includes(user.role));
+  const canEdit = user && (solution?.author_id === user.id || ['admin', 'university_admin', 'faculty'].includes(user.role));
+  // Authors submit; somebody else reviews. The server enforces the same rule.
+  const isReviewer = canEdit && solution?.author_id !== user.id && ['admin', 'university_admin', 'faculty'].includes(user.role);
+  const statusOptions = [
+    { value: 'draft', label: t('Draft') },
+    { value: 'submitted', label: t('Submitted') },
+    { value: 'under_review', label: t('Under Review') },
+    { value: 'accepted', label: t('Accepted') },
+    { value: 'rejected', label: t('Rejected') },
+    { value: 'forwarded', label: t('Forwarded') },
+  ].filter((o) => o.value === solution?.status || (
+    isReviewer ? !['draft', 'forwarded'].includes(o.value) : ['draft', 'submitted'].includes(o.value)
+  ));
 
   if (authLoading || loading) return <PageLoader />;
   if (error && !solution) return (
@@ -189,11 +201,7 @@ export default function SolutionDetail() {
                         <label className="block text-sm font-semibold text-ink mb-1">{t('Tech Stack')}</label>
                         <input value={Array.isArray(editData.tech_stack) ? editData.tech_stack.join(', ') : editData.tech_stack || ''} onChange={(e) => setEditData({ ...editData, tech_stack: e.target.value })} className="w-full px-4 py-2.5 rounded-lg border border-line focus:border-primary focus:ring-2 focus:ring-primary/20 text-sm" placeholder={t('React, Python, FastAPI')} />
                       </div>
-                      <Select label={t('Status')} value={editData.status} onChange={(e) => setEditData({ ...editData, status: e.target.value })} options={[
-                        { value: 'draft', label: t('Draft') }, { value: 'submitted', label: t('Submitted') },
-                        { value: 'under_review', label: t('Under Review') }, { value: 'accepted', label: t('Accepted') },
-                        { value: 'rejected', label: t('Rejected') },
-                      ]} />
+                      <Select label={t('Status')} value={editData.status} onChange={(e) => setEditData({ ...editData, status: e.target.value })} options={statusOptions} />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>

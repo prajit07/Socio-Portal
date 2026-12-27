@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
 import { problemsApi } from '../api/client';
-import { Input, Select, Card, Button, StatusBadge, PriorityBadge, Alert, ListSkeleton } from '../components/ui';
+import { Input, Select, Card, StatusBadge, PriorityBadge, Alert, ListSkeleton } from '../components/ui';
 
 export default function ProblemsList() {
   const { t } = useTranslation();
@@ -26,9 +26,6 @@ export default function ProblemsList() {
     { value: 'closed', label: t('Closed') },
     { value: 'duplicate', label: t('Duplicate') },
   ];
-// Citizens previously saw only their own reports here; the public explorer
-  // must show everything, so default to all with an opt-in "Mine only" toggle.
-  const [mineOnly, setMineOnly] = useState(false);
   // Debounce text input: without this every keystroke fires GET /problems.
   const [debounced, setDebounced] = useState(filters);
   useEffect(() => {
@@ -43,7 +40,6 @@ export default function ProblemsList() {
       if (debounced.status) params.status = debounced.status;
       if (debounced.ai_category.trim()) params.ai_category = debounced.ai_category.trim();
       if (debounced.ai_priority) params.ai_priority = debounced.ai_priority;
-      if (user?.role === 'citizen' && mineOnly) params.mine_only = true;
       const res = await problemsApi.list(params);
       setProblems(res.data);
     } catch (e) {
@@ -51,14 +47,19 @@ export default function ProblemsList() {
     } finally {
       setLoading(false);
     }
-  }, [debounced, mineOnly, user?.role]);
+  }, [debounced]);
 
   // eslint-disable-next-line react/set-state-in-effect -- refetch from server when filters change
   useEffect(() => { fetchData(); }, [fetchData]);
   useEffect(() => { document.title = t('Problems — Socio Connect'); }, []);
 
-  // Industry users: API already filters by domain tags; show a hint banner
-  const isIndustry = user?.role === 'industry';
+  // The API decides who sees what; this only explains it.
+  const SUBTITLES = {
+    citizen: t('Problems you reported.'),
+    industry: t('Problems posted by government for industry.'),
+    government: t('Citizen problems and government posts.'),
+    admin: t('All problems.'),
+  };
 
   return (
     <div className="min-h-screen bg-bg-soft">
@@ -70,28 +71,8 @@ export default function ProblemsList() {
               {t('Problem Explorer')}
             </h1>
             <p className="text-ink-soft mt-1">
-              {isIndustry
-                ? t('Problems matched to your domain tags.')
-                : t('Browse and discover problems across communities. Public — no login required to view.')}
+              {SUBTITLES[user?.role] || t('Innovation problems and government posts you can work on.')}
             </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {user?.role === 'citizen' && (
-              <label className="flex items-center gap-2 text-sm font-semibold text-ink-soft cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={mineOnly}
-                  onChange={(e) => setMineOnly(e.target.checked)}
-                  className="h-4 w-4 accent-primary"
-                />
-                {t('Mine only')}
-              </label>
-            )}
-            {!user && (
-              <Link to="/problems/map">
-                <Button variant="secondary" size="sm">{t('View map')}</Button>
-              </Link>
-            )}
           </div>
         </div>
 
@@ -140,13 +121,18 @@ export default function ProblemsList() {
                 <Card hover>
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="font-bold text-primary-navy line-clamp-2">{p.title}</h3>
-                    <StatusBadge status={p.status} size="sm" />
+                    <StatusBadge status={p.status} route={p.route} size="sm" />
                   </div>
                   <p className="text-sm text-ink-soft mt-2 line-clamp-3">{p.description}</p>
                   <div className="mt-3 flex items-center justify-between text-xs text-ink-muted">
-                    <span>{new Date(p.created_at).toLocaleDateString()}</span>
+                    <span>{new Date(p.created_at).toLocaleDateString()} · {t('Teams: {{n}}', { n: p.team_count })}</span>
                     {p.ai_priority && <PriorityBadge priority={p.ai_priority} size="sm" />}
                   </div>
+                  {p.source === 'government' && (
+                    <span className="mt-2 mr-2 inline-block text-[11px] font-semibold uppercase tracking-wide rounded-full bg-tag-warning/10 text-tag-warning px-2 py-0.5">
+                      {t('Government post')}
+                    </span>
+                  )}
                   {p.ai_category && (
                     <span className="mt-2 inline-block text-[11px] font-semibold uppercase tracking-wide rounded-full bg-tag-blue/10 text-tag-blue px-2 py-0.5">
                       {t(p.ai_category)}

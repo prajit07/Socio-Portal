@@ -5,13 +5,28 @@ import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
 import { problemsApi, aiApi } from '../api/client';
 import ProblemDeleteButton from '../components/ProblemDeleteButton';
+import ProblemOversight from '../components/ProblemOversight';
+import TeamProgress from '../components/TeamProgress';
+import { acceptsTeams } from '../lib/problemStatus';
 import { Button, Card, StatusBadge, PriorityBadge, Badge, Alert, PageLoader } from '../components/ui';
 
 const ORDER = ['pending_validation', 'validated', 'open', 'in_review', 'proposal_submitted', 'in_collaboration', 'prototype', 'pilot', 'implemented', 'closed'];
 
-function Timeline({ status }) {
+// Statuses that only problems from before per-team progress can still have.
+const OLD_STAGES = ['validated', 'in_review', 'proposal_submitted', 'in_collaboration', 'prototype', 'pilot', 'implemented'];
+
+function Timeline({ status, route }) {
   const { t } = useTranslation();
-  const TIMELINE = [
+  const START = [
+    { key: 'pending_validation', label: t('Submitted') },
+    { key: 'open', label: t('Open & Routed') },
+  ];
+  const GOVERNMENT_ONLY = [
+    ...START,
+    { key: 'in_review', label: t('Processing') },
+    { key: 'implemented', label: t('Completed') },
+  ];
+  const OLD_TIMELINE = [
     { key: 'pending_validation', label: t('Submitted') },
     { key: 'validated', label: t('Validated') },
     { key: 'open', label: t('Open & Routed') },
@@ -22,10 +37,13 @@ function Timeline({ status }) {
     { key: 'pilot', label: t('Pilot') },
     { key: 'implemented', label: t('Implemented') },
   ];
+  let timeline = [...START, { key: 'closed', label: t('Closed') }];
+  if (route === 'government_only') timeline = GOVERNMENT_ONLY;
+  else if (OLD_STAGES.includes(status)) timeline = OLD_TIMELINE;
   const idx = ORDER.indexOf(status);
   return (
     <ol className="relative border-l border-line ml-3 space-y-4">
-      {TIMELINE.map((step) => {
+      {timeline.map((step) => {
         const reached = idx >= ORDER.indexOf(step.key);
         return (
           <li key={step.key} className="ml-4">
@@ -46,6 +64,7 @@ export default function ProblemTrack() {
   const [problem, setProblem] = useState(null);
   const [evidence, setEvidence] = useState([]);
   const [solutions, setSolutions] = useState([]);
+  const [progress, setProgress] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
@@ -57,14 +76,16 @@ export default function ProblemTrack() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [p, ev, sol] = await Promise.all([
+      const [p, ev, sol, prog] = await Promise.all([
         problemsApi.get(id),
         problemsApi.listEvidence(id).catch(() => ({ data: [] })),
         problemsApi.solutions.list(id).catch(() => ({ data: [] })),
+        problemsApi.progress(id).catch(() => ({ data: null })),
       ]);
       setProblem(p.data);
       setEvidence(ev.data || []);
       setSolutions(sol.data || []);
+      setProgress(prog.data);
     } catch (e) {
       setError(e.response?.data?.detail || t('Failed to load problem.'));
     } finally {
@@ -94,6 +115,9 @@ export default function ProblemTrack() {
   if (!problem) return null;
 
   const isOwner = problem.submitter_id === user?.id;
+  const canOversee = ['government', 'admin'].includes(user?.role);
+  const canFormTeam = ['student', 'faculty', 'university_admin'].includes(user?.role) && acceptsTeams(problem);
+  const showTeams = problem.route !== 'government_only' || progress?.team_count > 0;
 
   const handleTranslate = async () => {
     if (targetLang === 'English') {
@@ -138,7 +162,8 @@ export default function ProblemTrack() {
             <Card>
               <div className="flex flex-wrap items-start justify-between gap-4 mb-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <StatusBadge status={displayProblem.status} />
+                  <StatusBadge status={displayProblem.status} route={problem.route} />
+                  {problem.source === 'government' && <Badge color="warning">{t('Government post')}</Badge>}
                   {displayProblem.ai_priority && <PriorityBadge priority={displayProblem.ai_priority} />}
                   {displayProblem.ai_category && <Badge color="primary">{t(displayProblem.ai_category)}</Badge>}
                 </div>
@@ -172,6 +197,10 @@ export default function ProblemTrack() {
                     {problem.ai_tags.map((t) => <Badge key={t} variant="outline">{t}</Badge>)}
                   </div>
                 </div>
+              )}
+
+              {problem.status === 'duplicate' && !problem.ai_duplicate_of && (
+                <Alert variant="warning" className="mt-4">{t('This problem looks like one that was already reported.')}</Alert>
               )}
 
               {problem.ai_duplicate_of && (
@@ -212,11 +241,13 @@ export default function ProblemTrack() {
               )}
             </Card>
 
-            {/* Solutions / Proposals preview */}
-            <Card>
+            {showTeams && <TeamProgress problemId={id} progress={progress} role={user?.role} />}
+
+            {/* Solutions / Proposals preview. Citizens see progress, not proposals. */}
+            {showTeams && user?.role !== 'citizen' && <Card>
               <h2 className="font-bold text-primary-navy mb-3">{t('Proposals')} ({solutions.length})</h2>
               {solutions.length === 0 ? (
-                <p className="text-sm text-ink-muted">{t('No proposals yet. University teams will draft these in the next phase.')}</p>
+                <p className="text-sm text-ink-muted">{t('No proposals to show.')}</p>
               ) : (
                 <ul className="space-y-3">
                   {solutions.map((s) => (
@@ -233,14 +264,24 @@ export default function ProblemTrack() {
                   ))}
                 </ul>
               )}
-            </Card>
+            </Card>}
           </div>
 
           {/* Sidebar */}
           <div className="space-y-6">
+            {canOversee && <ProblemOversight problem={problem} onChanged={load} />}
+            {canFormTeam && (
+              <Card>
+                <h3 className="font-bold text-primary-navy mb-2">{t('Work on this problem')}</h3>
+                <p className="text-sm text-ink-soft mb-3">{t('Several teams can work on the same problem, each with its own solution.')}</p>
+                <Link to={`/university/teams/new?problemId=${problem.id}`}>
+                  <Button size="sm" className="w-full">{t('Form a Team')}</Button>
+                </Link>
+              </Card>
+            )}
             <Card>
               <h3 className="font-bold text-primary-navy mb-3">{t('Progress')}</h3>
-              <Timeline status={problem.status} />
+              <Timeline status={problem.status} route={problem.route} />
               {isOwner && (
                 <Button variant="secondary" size="sm" className="mt-4 w-full" onClick={runAnalysis} loading={analyzing}>
                   {t('Re-run AI Analysis')}

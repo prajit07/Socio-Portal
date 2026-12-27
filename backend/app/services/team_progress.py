@@ -70,6 +70,7 @@ def _collect(db: Session, team_condition, solution_condition, collaboration_cond
         db.query(Solution.id, Solution.title, Solution.status, Solution.team_id, Solution.author_id, User.name)
         .outerjoin(User, User.id == Solution.author_id)
         .filter(or_(Solution.team_id.in_([t[0] for t in teams]), solution_condition))
+        .order_by(Solution.created_at, Solution.id)
         .all()
     )
     query = db.query(Collaboration.proposal_id, Collaboration.stage).filter(

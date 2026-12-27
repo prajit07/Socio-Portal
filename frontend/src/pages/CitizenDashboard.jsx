@@ -733,7 +733,7 @@ export default function CitizenDashboard() {
                       >
                         {p.title}
                       </Link>
-                      <StatusBadge status={p.status} size="sm" />
+                      <StatusBadge status={p.status} route={p.route} size="sm" />
                     </div>
                     <p className="text-sm text-slate-500 mt-2 line-clamp-3">{p.description}</p>
                   </div>

@@ -1,19 +1,15 @@
 """Privileged accounts: public sign-up limits, admin approval and the CLI scripts."""
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
 
-from app.core.config import settings
 from app.core.database import Base, get_db
 from app.main import app
 from app.models.enums import RoleEnum
 from app.models.user import User
+from app.tests.helpers import Session, engine
 from scripts.create_admin import create_admin, promote_admin
 from scripts.review_accounts import privileged_accounts, set_approval
 
-engine = create_engine(settings.DATABASE_URL, connect_args={"check_same_thread": False})
-Session = sessionmaker(bind=engine, autoflush=False)
 PASSWORD = "TestPass12345"
 
 

@@ -6,7 +6,8 @@ import LocationPicker from '../components/LocationPicker';
 import { useAuth } from '../context/AuthContext';
 import { problemsApi, aiApi } from '../api/client';
 import { transcribeAudio } from '../lib/puterSpeech';
-import { Button, Input, TextArea, Card, Badge, Alert, PageLoader } from '../components/ui';
+import { AUDIENCES, problemStatusKey } from '../lib/problemStatus';
+import { Button, Input, TextArea, Card, Badge, Alert, PageLoader, Select } from '../components/ui';
 
 function VoiceRecorder({ onRecordingReady }) {
   const { t } = useTranslation();
@@ -116,8 +117,9 @@ export default function SubmitProblem() {
   const STEPS = [t('Details'), t('Location & Review')];
   const { user } = useAuth();
   const navigate = useNavigate();
+  const isGovernment = user?.role === 'government';
   const [step, setStep] = useState(0);
-  const [form, setForm] = useState({ title: '', description: '', tags: '', address: '', latitude: null, longitude: null });
+  const [form, setForm] = useState({ title: '', description: '', tags: '', address: '', latitude: null, longitude: null, audience: 'both' });
   const [files, setFiles] = useState([]); // {file, kind, url, transcript, transcribing}
   const [voiceBlob, setVoiceBlob] = useState(null);
   const [voiceTranscript, setVoiceTranscript] = useState('');
@@ -194,6 +196,7 @@ export default function SubmitProblem() {
         latitude: form.latitude ?? undefined,
         longitude: form.longitude ?? undefined,
         tags: form.tags ? form.tags.split(',').map((s) => s.trim()).filter(Boolean) : [],
+        audience: isGovernment ? form.audience : undefined,
       };
       const res = await problemsApi.create(payload);
       const problemId = res.data.id;
@@ -213,7 +216,7 @@ export default function SubmitProblem() {
     }
   };
 
-  if (user?.role !== 'citizen') return <PageLoader />;
+  if (!['citizen', 'government'].includes(user?.role)) return <PageLoader />;
 
   // Success screen
   if (step === 2 && result) {
@@ -226,7 +229,7 @@ export default function SubmitProblem() {
               <svg className="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
             </div>
             <h1 className="text-2xl font-extrabold text-primary-navy">{t('Problem submitted!')}</h1>
-            <p className="text-ink-soft mt-1">{t('Our AI has processed your report.')}</p>
+            <p className="text-ink-soft mt-1">{t('We are checking your report now. Open it in a moment to see the result.')}</p>
             <div className="mt-6 grid grid-cols-2 gap-3 text-left">
               <div className="rounded-card border border-line p-4">
                 <div className="text-xs uppercase tracking-wide text-ink-muted">{t('AI Category')}</div>
@@ -238,7 +241,7 @@ export default function SubmitProblem() {
               </div>
               <div className="rounded-card border border-line p-4 col-span-2">
                 <div className="text-xs uppercase tracking-wide text-ink-muted">{t('Status')}</div>
-                <div className="mt-1"><Badge color={result.status === 'duplicate' ? 'danger' : 'blue'}>{result.status}</Badge></div>
+                <div className="mt-1"><Badge color={result.status === 'duplicate' ? 'danger' : 'blue'}>{t(problemStatusKey(result.status, result.route))}</Badge></div>
                 {result.ai_duplicate_of && (
                   <p className="text-xs text-tag-warning mt-1">{t('Flagged as duplicate of {{id}}', { id: result.ai_duplicate_of })}</p>
                 )}
@@ -246,7 +249,7 @@ export default function SubmitProblem() {
             </div>
             <div className="mt-6 flex justify-center gap-3">
               <Button onClick={() => navigate(`/problems/${result.id}`)}>{t('Track this problem')}</Button>
-              <Button variant="secondary" onClick={() => navigate('/citizen/dashboard')}>{t('Go to Dashboard')}</Button>
+              <Button variant="secondary" onClick={() => navigate(isGovernment ? '/gov/dashboard' : '/citizen/dashboard')}>{t('Go to Dashboard')}</Button>
             </div>
           </Card>
         </main>
@@ -259,7 +262,7 @@ export default function SubmitProblem() {
       <Navbar />
       <main className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-6">
-          <h1 className="text-2xl font-extrabold text-primary-navy">{t('Report a Problem')}</h1>
+          <h1 className="text-2xl font-extrabold text-primary-navy">{isGovernment ? t('Post a problem') : t('Report a Problem')}</h1>
           <p className="text-ink-soft mt-1">{t('Step {{n}} of 2 — {{step}}', { n: step + 1, step: STEPS[step] })}</p>
           <div className="mt-4 flex gap-2">
             {STEPS.map((s, i) => (
@@ -276,6 +279,16 @@ export default function SubmitProblem() {
               <div className="space-y-4">
                 <Input label={t('Title *')} name="title" value={form.title} onChange={update('title')} placeholder={t('Brief, descriptive title')} required />
                 <TextArea label={t('Description *')} name="description" value={form.description} onChange={update('description')} rows={6} placeholder={t('What is the issue? Who is affected? How long has it persisted?')} required />
+                {isGovernment && (
+                  <Select
+                    label={t('Who should work on this?')}
+                    name="audience"
+                    value={form.audience}
+                    onChange={update('audience')}
+                    options={AUDIENCES.map((a) => ({ value: a.value, label: t(a.label) }))}
+                    hint={t('Only the groups you choose will see this post.')}
+                  />
+                )}
 
                 <div>
                   <div className="flex items-center justify-between mb-2">
@@ -367,7 +380,9 @@ export default function SubmitProblem() {
                 <div><span className="font-semibold text-primary-navy">{t('Tags:')}</span> {form.tags || '—'}</div>
                 <div><span className="font-semibold text-primary-navy">{t('Evidence:')}</span> {files.length + (voiceBlob ? 1 : 0)} {t('file(s)')}</div>
                 <div><span className="font-semibold text-primary-navy">{t('Location:')}</span> {form.address || (position ? `${position[0].toFixed(4)}, ${position[1].toFixed(4)}` : '—')}</div>
-                <Alert variant="info">{t('On submit, our AI will categorize, score priority, check for duplicates and route your problem to relevant universities & industry partners.')}</Alert>
+                <Alert variant="info">{isGovernment
+                  ? t('This post goes to: {{audience}}.', { audience: t(AUDIENCES.find((a) => a.value === form.audience).label) })
+                  : t('After you submit, AI sets the category and priority and decides whether students and government, or only government, should work on it.')}</Alert>
               </div>
             </div>
           )}

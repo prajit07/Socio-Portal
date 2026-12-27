@@ -122,7 +122,7 @@ def test_each_viewer_gets_the_right_progress(two_teams):
     assert progress(w.user("student", "outsider"), w.pid) == {"team_count": 2, "teams": []}
     assert progress(w.citizen, w.pid) == {"team_count": 2, "teams": [{"stage": "draft"}, {"stage": "draft"}]}
     government = progress(w.gov, w.pid)["teams"]
-    assert [t["name"] for t in government] == ["Team a", "Team b"]
+    assert sorted(t["name"] for t in government) == ["Team a", "Team b"]
     assert all(t["proposal_title"] is None for t in government)  # drafts stay private
     assert w.gov("GET", "/problems", 200).json()[0]["team_count"] == 2
 

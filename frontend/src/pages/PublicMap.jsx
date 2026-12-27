@@ -140,7 +140,7 @@ export default function PublicMap() {
       <main className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div>
-            <h1 className="text-2xl font-extrabold text-primary-navy">{t('Public Problem Map')}</h1>
+            <h1 className="text-2xl font-extrabold text-primary-navy">{t('Problem Map')}</h1>
             <p className="text-ink-soft mt-1">
               {t('{{n}} problems with location data', { n: filtered.length })}
               {filterCategory ? t(' in "{{category}}"', { category: filterCategory }) : ''}
@@ -266,7 +266,7 @@ export default function PublicMap() {
                     >
                       <div className="space-y-1 min-w-[200px]">
                         <div className="font-bold text-sm">{active.title}</div>
-                        <StatusBadge status={active.status} size="sm" />
+                        <StatusBadge status={active.status} route={active.route} size="sm" />
                         {active.ai_category && (
                           <Badge variant="outline" className="text-xs">{t(active.ai_category)}</Badge>
                         )}

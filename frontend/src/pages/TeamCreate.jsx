@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
 import { problemsApi, teamsApi, universitiesApi } from '../api/client';
+import { acceptsTeams } from '../lib/problemStatus';
 import { Button, Card, Input, Select, Alert, PageLoader } from '../components/ui';
 import InstitutionSelect from '../components/InstitutionSelect';
 
@@ -54,7 +55,7 @@ export default function TeamCreate() {
         const mine = asData(u) || [];
         setUnis(mine);
         if (mine.length === 1) setUniversityId(mine[0].id);
-        const probs = asData(p) || [];
+        const probs = (asData(p) || []).filter(acceptsTeams);
         setProblems(probs);
         const preset = params.get('problemId');
         if (preset && probs.some((x) => x.id === preset)) setProblemId(preset);
@@ -191,7 +192,7 @@ export default function TeamCreate() {
                 {selected.latitude != null && selected.longitude != null && (
                   <p className="text-xs text-ink-muted mt-1 font-mono">{selected.latitude.toFixed(4)}, {selected.longitude.toFixed(4)}</p>
                 )}
-                <Link to="/problems/map" className="text-xs font-semibold text-primary hover:underline">{t('View on public map →')}</Link>
+                <Link to="/problems/map" className="text-xs font-semibold text-primary hover:underline">{t('View on map →')}</Link>
               </div>
             )}
             <Input label={t('Team Name *')} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('e.g. Innovators Club')} required />

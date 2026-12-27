@@ -18,8 +18,6 @@ const navItems = {
   citizen: [
     { path: '/citizen/dashboard', label: 'My Problems' },
     { path: '/citizen/submit-problem', label: 'Report Problem' },
-    { path: '/problems', label: 'Explore' },
-    { path: '/problems/map', label: 'Map' },
   ],
   student: [
     { path: '/university/dashboard', label: 'Workspace' },
@@ -36,22 +34,24 @@ const navItems = {
   ],
   industry: [
     { path: '/industry/dashboard', label: 'Portal' },
-    { path: '/problems', label: 'Matched' },
+    { path: '/problems', label: 'Government Posts' },
   ],
   government: [
     { path: '/gov/dashboard', label: 'Dashboard' },
+    { path: '/gov/post-problem', label: 'Post Problem' },
     { path: '/gov/analytics', label: 'Analytics' },
     { path: '/gov/impact-reports', label: 'Impact Reports' },
     { path: '/problems', label: 'Problems' },
     { path: '/map', label: 'Map' },
   ],
-  admin: [{ path: '/admin', label: 'Admin' }],
+  admin: [
+    { path: '/admin', label: 'Admin' },
+    { path: '/problems', label: 'Problems' },
+  ],
 };
 
-const publicNavItems = [
-  { path: '/problems', label: 'Explore Problems' },
-  { path: '/problems/map', label: 'Problem Map' },
-];
+// Guests only see totals on the landing page, so they have no problem links.
+const publicNavItems = [];
 
 export function Logo() {
   return (
@@ -191,7 +191,7 @@ export default function Navbar() {
             )}
           </div>
 
-          <Link
+          {user && <Link
             to="/problems/map"
             className={`relative py-2 text-sm font-semibold transition-colors ${
               isActive('/problems/map')
@@ -199,8 +199,8 @@ export default function Navbar() {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            {t('Public Map')}
-          </Link>
+            {t('Problem Map')}
+          </Link>}
 
           {!user ? (
             <>

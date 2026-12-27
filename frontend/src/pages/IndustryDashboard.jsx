@@ -39,7 +39,7 @@ export default function IndustryDashboard() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const inds = asData(await industriesApi.list()) || [];
+      const inds = asData(await industriesApi.mine()) || [];
       const myInd = inds[0];
       setIndustry(myInd || null);
       const [pr, col, p] = await Promise.all([
@@ -49,7 +49,7 @@ export default function IndustryDashboard() {
       ]);
       setProposals(asData(pr) || []);
       const allCol = asData(col) || [];
-      setCollaborations(myInd ? allCol.filter((c) => c.industry_id === myInd.id) : allCol);
+      setCollaborations(allCol);
       setProblems(asData(p) || []);
       setTags(myInd?.domain_tags || []);
     } catch (e) {
@@ -112,7 +112,7 @@ export default function IndustryDashboard() {
   const tabs = [
     { id: 'proposals', label: t('Posted Proposals') },
     { id: 'collab', label: t('My Collaborations') },
-    { id: 'feed', label: t('Matched Problems') },
+    { id: 'feed', label: t('Government Posts') },
     { id: 'profile', label: t('Profile') },
   ];
 
@@ -190,10 +190,11 @@ export default function IndustryDashboard() {
                     <StatusBadge status={p.status} size="sm" />
                   </div>
                   <p className="text-sm text-ink-soft mt-2 line-clamp-3">{p.description}</p>
+                  <p className="mt-3 text-xs text-ink-muted">{t('Teams: {{n}}', { n: p.team_count })}</p>
                 </Card>
               </Link>
             ))}
-            {problems.length === 0 && <Card className="text-center py-12 text-ink-soft">{t('No matched problems.')}</Card>}
+            {problems.length === 0 && <Card className="text-center py-12 text-ink-soft">{t('No government posts for industry yet.')}</Card>}
           </div>
         )}
 

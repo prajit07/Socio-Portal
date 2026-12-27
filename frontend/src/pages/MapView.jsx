@@ -131,7 +131,7 @@ export default function MapView() {
                     >
                       <div className="space-y-1 min-w-[180px]">
                         <div className="font-bold text-sm">{active.title}</div>
-                        <StatusBadge status={active.status} size="sm" />
+                        <StatusBadge status={active.status} route={active.route} size="sm" />
                         {active.address && (
                           <p className="text-xs text-gray-500 mt-1">{active.address}</p>
                         )}

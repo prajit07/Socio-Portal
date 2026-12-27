@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Hero from '../components/ui/Hero';
-import { Card, Button, Badge, StatusBadge } from '../components/ui';
+import { Card, Button, Badge } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { homeForRole } from '../lib/routes';
@@ -17,7 +17,7 @@ const steps = [
   {
     n: '02',
     title: 'AI validates & routes',
-    body: 'Our pipeline categorizes, scores priority, detects duplicates and routes the problem to the right universities and industry partners.',
+    body: 'AI sets the category and priority, checks for duplicates and sends the problem to the people who can solve it.',
   },
   {
     n: '03',
@@ -33,7 +33,7 @@ const steps = [
 
 const features = [
   { title: 'AI Categorization', body: 'Automatic tagging against a 12-domain taxonomy with confidence scores.' },
-  { title: 'Smart Routing', body: 'Every HEI sees all problems; industry is matched by domain tags.' },
+  { title: 'Smart Routing', body: 'AI sends each problem to students and government, or to government only.' },
   { title: 'Duplicate Detection', body: 'Token-similarity checks flag repeats before they clutter the system.' },
   { title: 'Full Traceability', body: 'Status timelines from submission to implementation, visible to all actors.' },
 ];
@@ -41,30 +41,22 @@ const features = [
 export default function Landing() {
   const { user } = useAuth();
   const { t } = useTranslation();
-  const [publicProblems, setPublicProblems] = useState([]);
-  const [publicLoading, setPublicLoading] = useState(true);
+  const [stats, setStats] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      try {
-        // Public endpoint — works for guests, no login required.
-        const res = await problemsApi.list({ limit: 12 });
-        if (!cancelled) setPublicProblems(Array.isArray(res.data) ? res.data : []);
-      } catch {
-        if (!cancelled) setPublicProblems([]);
-      } finally {
-        if (!cancelled) setPublicLoading(false);
-      }
-    })();
+    // Guests get totals only, never problem details.
+    problemsApi.stats()
+      .then((res) => { if (!cancelled) setStats(res.data); })
+      .catch(() => { /* the page works without totals */ });
     return () => { cancelled = true; };
   }, []);
 
+  const total = (key) => (stats ? stats[key].toLocaleString() : '—');
   const primary = user
     ? { to: homeForRole(user.role), label: t('Go to Dashboard') }
     : { to: '/register', label: t('Get Started') };
   const secondary = user ? { to: '/problems', label: t('Browse Problems') } : { to: '/login', label: t('Sign In') };
-  const mapLink = { to: '/problems/map', label: t('View Public Map') };
 
   return (
     <div className="min-h-screen bg-white">
@@ -77,10 +69,10 @@ export default function Landing() {
         primaryCta={primary}
         secondaryCta={secondary}
         stats={[
-          { label: t('Problems Reported'), value: '1,240+' },
-          { label: t('HEI Partners'), value: '86' },
-          { label: t('Industry Partners'), value: '54' },
-          { label: t('Implemented'), value: '312' },
+          { label: t('Problems Reported'), value: total('total_problems') },
+          { label: t('HEI Partners'), value: total('universities') },
+          { label: t('Industry Partners'), value: total('industries') },
+          { label: t('Resolved'), value: total('resolved_problems') },
         ]}
       />
 
@@ -118,50 +110,6 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Live public problems — visible to guests, no login required */}
-      <section className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-20">
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
-          <div>
-            <h2 className="text-3xl font-extrabold text-primary-navy sm:text-4xl">{t('Live public problem map')}</h2>
-            <p className="mt-3 text-ink-soft max-w-2xl">
-              {t('Every report from every citizen — open for guests to explore. No account needed to see what needs fixing.')}
-            </p>
-          </div>
-          <div className="flex gap-3">
-            <Link to="/problems/map">
-              <Button size="lg">{t('Open full map')}</Button>
-            </Link>
-            <Link to="/problems">
-              <Button size="lg" variant="secondary">{t('Browse Problems')}</Button>
-            </Link>
-          </div>
-        </div>
-        {publicLoading ? (
-          <p className="text-ink-muted text-sm">{t('Loading public problems…')}</p>
-        ) : publicProblems.length === 0 ? (
-          <Card className="text-center py-10 text-ink-soft">
-            {t('No public problems yet — be the first to report one.')}
-          </Card>
-        ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {publicProblems.slice(0, 6).map((p) => (
-              <Link key={p.id} to={`/problems/${p.id}`}>
-                <Card hover>
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-bold text-primary-navy line-clamp-2">{p.title}</h3>
-                    <StatusBadge status={p.status} size="sm" />
-                  </div>
-                  <p className="text-sm text-ink-soft mt-2 line-clamp-3">{p.description}</p>
-                  <div className="mt-3 text-xs text-ink-muted">
-                    {[p.address, t(p.ai_category)].filter(Boolean).join(' · ') || new Date(p.created_at).toLocaleDateString()}
-                  </div>
-                </Card>
-              </Link>
-            ))}
-          </div>
-        )}
-      </section>
-
       {/* CTA */}
       <section className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-20 text-center">
         <h2 className="text-3xl font-extrabold text-primary-navy sm:text-4xl">{t('Report a problem today')}</h2>
@@ -177,20 +125,14 @@ export default function Landing() {
               <Link to="/problems">
                 <Button size="lg" variant="secondary">{t('Browse Problems')}</Button>
               </Link>
-              <Link to={mapLink.to}>
-                <Button size="lg" variant="secondary">{mapLink.label}</Button>
-              </Link>
             </>
           ) : (
             <>
               <Link to="/register">
                 <Button size="lg">{t('Create Account')}</Button>
               </Link>
-              <Link to="/problems">
-                <Button size="lg" variant="secondary">{t('Browse Problems')}</Button>
-              </Link>
-              <Link to={mapLink.to}>
-                <Button size="lg" variant="secondary">{mapLink.label}</Button>
+              <Link to="/login">
+                <Button size="lg" variant="secondary">{t('Sign In')}</Button>
               </Link>
             </>
           )}

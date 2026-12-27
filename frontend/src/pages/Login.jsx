@@ -37,7 +37,9 @@ export default function Login() {
       if (err.response?.status === 404) {
         setNotRegistered(true);
       } else if (err.response) {
-        setError(err.response.data?.detail || t('Invalid email or password.'));
+        // The server's messages are translation keys where we have them.
+        const detail = err.response.data?.detail;
+        setError(typeof detail === 'string' ? t(detail) : t('Invalid email or password.'));
       } else {
         setError(t('Cannot reach the server. Is the backend running on :8000? Check the Network tab for a CORS/connection error.'));
       }
