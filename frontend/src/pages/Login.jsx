@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { homeForRole } from '../lib/routes';
 import { Button, Input, Alert, Card } from '../components/ui';
+import { Logo } from '../components/Navbar';
 import { useTranslation } from 'react-i18next';
 
 export default function Login() {
@@ -49,14 +50,7 @@ export default function Login() {
   return (
     <div className="min-h-screen bg-bg-soft flex flex-col">
       <div className="flex items-center justify-between px-6 h-[72px] border-b border-line bg-white">
-        <Link to="/" className="flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-btn bg-primary text-white">
-            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z" />
-            </svg>
-          </span>
-          <span className="text-lg font-extrabold text-primary-navy">Socio Connect</span>
-        </Link>
+        <Logo />
         <Link to="/register" className="text-sm font-semibold text-primary hover:text-primary-dark">
           {t('Create account')}
         </Link>
