@@ -26,6 +26,7 @@ class NotificationOut(BaseModel):
     type: NotificationTypeEnum
     message: str
     reference_id: Optional[str] = None
+    link: Optional[str] = None  # frontend page for reference_id
     is_read: bool
     created_at: datetime
 
