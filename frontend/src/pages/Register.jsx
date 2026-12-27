@@ -22,10 +22,14 @@ const INDUSTRY_TYPES = [
 const ROLE_OPTIONS = [
   { value: 'citizen', title: 'Citizen', desc: 'Report problems in your community.' },
   { value: 'student', title: 'Student', desc: 'Join via your institution (dept & roll no).' },
+  { value: 'faculty', title: 'Faculty', desc: 'Mentor teams and review proposals at your institution.' },
   { value: 'university_admin', title: 'University', desc: 'Register your institution & mentor teams.' },
   { value: 'industry', title: 'Industry / Startup', desc: 'Discover & fund solutions.' },
   { value: 'government', title: 'Government', desc: 'Oversee impact & analytics.' },
 ];
+
+// These accounts cannot log in until somebody approves them.
+const WAITS_FOR_APPROVAL = ['government', 'university_admin', 'faculty'];
 
 export default function Register() {
   const { t } = useTranslation();
@@ -50,6 +54,8 @@ export default function Register() {
     return () => clearTimeout(t);
   }, [resendIn]);
 
+  const hasInstitute = role === 'student' || role === 'faculty';
+
   const update = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   const requestCode = async (email, purpose = 'register') => {
@@ -67,6 +73,10 @@ export default function Register() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (role === 'faculty' && !form.university_id) {
+      setError(t('Choose your institution from the list.'));
+      return;
+    }
     if (submittingRef.current) return; // guard against double-submit (second POST would 409)
     submittingRef.current = true;
     setError('');
@@ -79,8 +89,8 @@ export default function Register() {
         password: form.password,
         role,
         phone: form.phone || undefined,
-        university_id: role === 'student' && form.university_id ? form.university_id : undefined,
-        department: role === 'student' ? form.department || undefined : undefined,
+        university_id: hasInstitute && form.university_id ? form.university_id : undefined,
+        department: hasInstitute ? form.department || undefined : undefined,
         roll_number: role === 'student' ? form.roll_number || undefined : undefined,
       };
       await authApi.register(payload);
@@ -118,8 +128,7 @@ export default function Register() {
     setOtpLoading(true);
     try {
       await authApi.verifyOtp(form.email, otp, 'register');
-      if (role === 'government') {
-        // Government accounts cannot log in until an admin approves them.
+      if (WAITS_FOR_APPROVAL.includes(role)) {
         setStep('pending');
         return;
       }
@@ -157,7 +166,7 @@ export default function Register() {
           {step === 'pending' ? (
             <div className="text-center py-6">
               <h1 className="text-2xl font-extrabold text-primary-navy">{t('Waiting for approval')}</h1>
-              <p className="mt-2 text-sm text-ink-soft">{t('Your email is verified. An admin will review your government account before you can sign in.')}</p>
+              <p className="mt-2 text-sm text-ink-soft">{t('Your email is verified. You can sign in once your account is approved.')}</p>
               <Link to="/" className="mt-6 inline-block"><Button>{t('Back to home')}</Button></Link>
             </div>
           ) : step === 'form' ? (
@@ -264,7 +273,7 @@ export default function Register() {
                   </div>
                 )}
 
-                {role === 'student' && (
+                {hasInstitute && (
                   <div className="space-y-4">
                     <InstitutionSelect
                       value={form.university_id}
@@ -274,7 +283,9 @@ export default function Register() {
                     />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <Input label={t("Department")} name="department" value={form.department} onChange={update('department')} placeholder={t("e.g. Computer Science")} required />
-                      <Input label={t("Roll Number")} name="roll_number" value={form.roll_number} onChange={update('roll_number')} required />
+                      {role === 'student' && (
+                        <Input label={t("Roll Number")} name="roll_number" value={form.roll_number} onChange={update('roll_number')} required />
+                      )}
                     </div>
                   </div>
                 )}

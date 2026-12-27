@@ -29,6 +29,7 @@ import {
   Plus,
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
+import FacultyApprovals from '../components/FacultyApprovals';
 import { useAuth } from '../context/AuthContext';
 import { problemsApi, teamsApi, proposalsApi, universitiesApi, industriesApi } from '../api/client';
 import { Button, Card, StatusBadge, Alert, PageLoader, TextArea, Input, Select } from '../components/ui';
@@ -373,7 +374,10 @@ export default function UniversityDashboard() {
     { id: 'teams', label: t('My Teams'), icon: Users },
     { id: 'proposals', label: t('My Proposals'), icon: FileText },
     { id: 'approvals', label: t('Review & Forward'), icon: ClipboardCheck },
-    ...(user?.role === 'university_admin' ? [{ id: 'students', label: t('Students'), icon: GraduationCap }] : []),
+    ...(user?.role === 'university_admin' ? [
+      { id: 'students', label: t('Students'), icon: GraduationCap },
+      { id: 'faculty', label: t('Faculty'), icon: ClipboardCheck },
+    ] : []),
   ];
 
   const firstName = user?.name?.split(' ')[0] || t('Innovator');
@@ -881,7 +885,9 @@ export default function UniversityDashboard() {
               ))}
               {proposals.length === 0 && <Card className="text-center py-12 text-ink-soft rounded-3xl">{t('No proposals yet.')}</Card>}
             </div>
-          ) : tab === 'students' ? (
+          ) : tab === 'faculty' && universityId ? (
+            <FacultyApprovals universityId={universityId} />
+          ) : tab === 'students' || tab === 'faculty' ? (
             <div className="space-y-6">
               {!universityId && (
                 <Card className="text-center py-12 rounded-3xl">

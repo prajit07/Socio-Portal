@@ -154,7 +154,7 @@ export default function AdminDashboard() {
                       options={ROLES.map((r) => ({ value: r, label: t(r.replace('_', ' ')) }))}
                       className="w-44"
                     />
-                    {(!u.is_approved || u.role === 'government' || u.role === 'admin') && u.id !== user.id && (
+                    {(!u.is_approved || ['government', 'admin', 'university_admin', 'faculty'].includes(u.role)) && u.id !== user.id && (
                       <Button size="sm" variant={u.is_approved ? 'secondary' : 'primary'} loading={busy} onClick={() => toggleApproved(u)}>
                         {u.is_approved ? t('Remove approval') : t('Approve account')}
                       </Button>

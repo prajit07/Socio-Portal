@@ -134,7 +134,7 @@ export default function TeamWorkspace() {
             <Card>
               <h3 className="font-bold text-primary-navy mb-3">{t('Invite Collaborators')}</h3>
               <p className="text-xs text-ink-muted mb-3">
-                {t('Search by name or email to invite registered students/faculty to your team.')}
+                {t('Search by name or full email address to invite students and faculty to your team.')}
               </p>
               <div className="flex items-center gap-3">
                 <div className="flex-1 relative">
@@ -142,7 +142,7 @@ export default function TeamWorkspace() {
                     label={t('Search collaborators')}
                     value={query}
                     onChange={(e) => onSearch(e.target.value)}
-                    placeholder={t('Name or email…')}
+                    placeholder={t('Name or full email address')}
                   />
                   {searching && <p className="text-xs text-ink-muted mt-1">{t('Searching…')}</p>}
                   {results.length > 0 && (
@@ -151,7 +151,7 @@ export default function TeamWorkspace() {
                         <div key={u.id} className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-bg-soft border-b border-line last:border-0">
                           <div className="min-w-0">
                             <p className="text-sm font-semibold text-primary-navy truncate">{u.name}</p>
-                            <p className="text-xs text-ink-muted truncate">{u.email} · {t(u.role.replace('_', ' '))}</p>
+                            <p className="text-xs text-ink-muted truncate">{u.institute && `${u.institute} · `}{t(u.role.replace('_', ' '))}</p>
                           </div>
                           <Button size="sm" onClick={() => handleAddUser(u.id)} loading={adding}>{t('Add')}</Button>
                         </div>

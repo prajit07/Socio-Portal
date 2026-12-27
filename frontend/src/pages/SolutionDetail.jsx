@@ -82,10 +82,13 @@ export default function SolutionDetail() {
   // eslint-disable-next-line react/set-state-in-effect -- initial server data fetch
   useEffect(() => { if (!authLoading) fetchData(); }, [authLoading, fetchData]);
 
+  // The text is final once accepted. A reviewer can still take the approval back.
+  const locked = ['accepted', 'forwarded'].includes(solution?.status);
+
   const handleUpdate = async (e) => {
     e.preventDefault();
     try {
-      const d = {
+      const d = locked ? { status: editData.status } : {
         ...editData,
         tech_stack: typeof editData.tech_stack === 'string'
           ? editData.tech_stack.split(',').map((s) => s.trim()).filter(Boolean)
@@ -125,6 +128,7 @@ export default function SolutionDetail() {
   const canEdit = user && (solution?.author_id === user.id || ['admin', 'university_admin', 'faculty'].includes(user.role));
   // Authors submit; somebody else reviews. The server enforces the same rule.
   const isReviewer = canEdit && solution?.author_id !== user.id && ['admin', 'university_admin', 'faculty'].includes(user.role);
+  const canOpenEditor = canEdit && (!locked || (isReviewer && solution.status === 'accepted'));
   const statusOptions = [
     { value: 'draft', label: t('Draft') },
     { value: 'submitted', label: t('Submitted') },
@@ -178,12 +182,14 @@ export default function SolutionDetail() {
                     <Badge variant="outline">{roleLabels[solution.author?.role] || t('Unknown')}</Badge>
                   </div>
                 </div>
-                {canEdit && !editing && <Button onClick={() => setEditing(true)}>{t('Edit')}</Button>}
+                {canOpenEditor && !editing && <Button onClick={() => setEditing(true)}>{t('Edit')}</Button>}
               </div>
 
               <div className="p-6">
                 {editing ? (
                   <form onSubmit={handleUpdate} className="space-y-4">
+                    {locked && <Alert variant="info">{t('This proposal was accepted and can no longer be edited.')}</Alert>}
+                    <fieldset disabled={locked} className="space-y-4">
                     <div>
                       <label className="block text-sm font-semibold text-ink mb-1">{t('Title *')}</label>
                       <input value={editData.title} onChange={(e) => setEditData({ ...editData, title: e.target.value })} required className="w-full px-4 py-2.5 rounded-lg border border-line focus:border-primary focus:ring-2 focus:ring-primary/20 text-sm" />
@@ -196,12 +202,11 @@ export default function SolutionDetail() {
                       <label className="block text-sm font-semibold text-ink mb-1">{t('Approach')}</label>
                       <textarea value={editData.approach || ''} onChange={(e) => setEditData({ ...editData, approach: e.target.value })} rows={3} className="w-full px-4 py-2.5 rounded-lg border border-line focus:border-primary focus:ring-2 focus:ring-primary/20 text-sm" />
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div>
                       <div>
                         <label className="block text-sm font-semibold text-ink mb-1">{t('Tech Stack')}</label>
                         <input value={Array.isArray(editData.tech_stack) ? editData.tech_stack.join(', ') : editData.tech_stack || ''} onChange={(e) => setEditData({ ...editData, tech_stack: e.target.value })} className="w-full px-4 py-2.5 rounded-lg border border-line focus:border-primary focus:ring-2 focus:ring-primary/20 text-sm" placeholder={t('React, Python, FastAPI')} />
                       </div>
-                      <Select label={t('Status')} value={editData.status} onChange={(e) => setEditData({ ...editData, status: e.target.value })} options={statusOptions} />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
@@ -221,6 +226,8 @@ export default function SolutionDetail() {
                       <label className="block text-sm font-semibold text-ink mb-1">{t('Demo URL')}</label>
                       <input value={editData.demo_url || ''} onChange={(e) => setEditData({ ...editData, demo_url: e.target.value })} className="w-full px-4 py-2.5 rounded-lg border border-line focus:border-primary focus:ring-2 focus:ring-primary/20 text-sm" placeholder={t('https://...')} />
                     </div>
+                    </fieldset>
+                    <Select label={t('Status')} value={editData.status} onChange={(e) => setEditData({ ...editData, status: e.target.value })} options={statusOptions} />
                     <div className="flex justify-end gap-3">
                       <Button variant="secondary" type="button" onClick={() => setEditing(false)}>{t('Cancel')}</Button>
                       <Button type="submit">{t('Save Changes')}</Button>

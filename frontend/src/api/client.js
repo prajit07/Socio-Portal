@@ -119,6 +119,7 @@ export const universitiesApi = {
   selfLink: (id, data = {}) => api.post(`/universities/${id}/self-link`, data),
   addMember: (id, data) => api.post(`/universities/${id}/members`, data),
   members: (id) => api.get(`/universities/${id}/members`),
+  approveFaculty: (id, userId) => api.post(`/universities/${id}/faculty/${userId}/approve`),
   listStudents: (id) => api.get(`/universities/${id}/students`),
   addStudentsBulk: (id, data) => api.post(`/universities/${id}/students/bulk`, data),
   options: () => api.get('/universities/options'),
