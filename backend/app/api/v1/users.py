@@ -1,8 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
+from app.models.enums import RoleEnum
+from app.models.org import University, UniversityMember
 from app.models.user import User
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -15,8 +18,12 @@ def search_users(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Find platform users (students/faculty) by name or email so team leads can
-    invite collaborators. Solvers only — citizens/government are not searchable."""
+    """Find students and faculty to invite to a team, by name or full email address.
+
+    Emails are never returned, and part of an address matches nothing: otherwise
+    an address could be guessed letter by letter. The institute tells people with
+    the same name apart.
+    """
     if current_user.role.value not in ("student", "faculty", "university_admin", "admin"):
         raise HTTPException(status_code=403, detail="Only university members can search collaborators")
     q = q.strip()
@@ -25,18 +32,28 @@ def search_users(
     rows = (
         db.query(User)
         .filter(
-            User.role.in_(["student", "faculty"]),
-            (User.name.ilike(f"%{q}%")) | (User.email.ilike(f"%{q}%")),
+            User.role.in_([RoleEnum.STUDENT, RoleEnum.FACULTY]),
+            User.is_approved.is_(True),
+            User.name.icontains(q, autoescape=True) | (func.lower(User.email) == q.lower()),
         )
         .order_by(User.name)
         .limit(limit)
         .all()
     )
+    institutes: dict[str, str] = {}
+    memberships = (
+        db.query(UniversityMember.user_id, University.name)
+        .join(University, University.id == UniversityMember.university_id)
+        .filter(UniversityMember.user_id.in_([u.id for u in rows]))
+        .order_by(University.name)
+    )
+    for user_id, name in memberships:
+        institutes.setdefault(user_id, name)
     return [
         {
             "id": u.id,
             "name": u.name,
-            "email": u.email,
+            "institute": institutes.get(u.id),
             "role": u.role.value,
             "is_email_verified": u.is_email_verified,
         }
