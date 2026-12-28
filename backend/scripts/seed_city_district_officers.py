@@ -7,6 +7,8 @@ or run `python -m scripts.build_office_trees --apply`).
     python -m scripts.seed_city_district_officers                       # dry run, Tamil Nadu
     python -m scripts.seed_city_district_officers --state "Kerala" --apply
     python -m scripts.seed_city_district_officers --all-states --apply
+    python -m scripts.seed_city_district_officers --reset-password dev.mun.corporation.chennai@socio-dev.example.com
+        (a FAKE dev login whose password was lost: sets a new random one, written to the CSV only)
 """
 import argparse
 import csv
@@ -33,15 +35,45 @@ DESIGNATION = {"corporation": "Corporation Commissioner", "zone": "Zonal Officer
                "state": "State Head"}
 
 
+def reset_password(db, email: str) -> int:
+    """Only dev logins this script makes (dev.mun.* / dev.dis.* on the fake domain, flagged is_dev_seed)."""
+    if not (email.endswith("@" + EMAIL_DOMAIN) and email.startswith(("dev.mun.", "dev.dis."))):
+        print("Only the FAKE dev logins this script creates can be reset here.")
+        return 1
+    user = db.execute(select(User).where(User.email == email)).scalar_one_or_none()
+    officer = db.execute(select(Officer).where(Officer.user_id == user.id)).scalar_one_or_none() if user else None
+    if user is None or officer is None or not officer.is_dev_seed:
+        print("No such dev officer login.")
+        return 1
+    if not confirm(f"Set a new password for the FAKE login {email}?"):
+        return 1
+    password = secrets.token_urlsafe(9)
+    user.password_hash = hash_password(password)
+    db.commit()
+    office = db.get(DepartmentOffice, officer.office_id)
+    new_file = not os.path.exists(OUT_CSV)
+    with open(OUT_CSV, "a", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        if new_file:
+            w.writerow(["department", "level", "code", "office", "designation", "email", "password"])
+        w.writerow(["(reset)", office.level if office else "", office.code if office else "", office.name if office else "",
+                    officer.designation, email, password])
+    print(f"New password saved in {os.path.abspath(OUT_CSV)} (not shown here).")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--state", default="Tamil Nadu")
     ap.add_argument("--all-states", action="store_true")
     ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--reset-password", metavar="EMAIL", help="new password for one FAKE dev login made by this script")
     args = ap.parse_args()
     print(f"Database: {describe_database()}")
     db = SessionLocal()
     try:
+        if args.reset_password:
+            return reset_password(db, args.reset_password.strip().lower())
         states = db.execute(select(StateUT)).scalars().all()
         wanted = {s.id for s in states if args.all_states or s.name.lower() == args.state.lower()}
         if not wanted:

@@ -256,6 +256,36 @@ def route_problem(db: Session, problem: Problem, *, force: bool = False) -> Opti
     return a
 
 
+def adopt_waiting(db: Session, limit: int = 50) -> int:
+    """Complaints that reached an office before it had an officer login: give them to the office's
+    officer now that there is one, so the officer can accept them. Returns how many moved."""
+    # Logins made at the city levels before those levels had default permissions get them now
+    # (grant_defaults skips what an officer already holds).
+    for officer, office in db.execute(
+        select(Officer, DepartmentOffice).join(DepartmentOffice, DepartmentOffice.id == Officer.office_id)
+        .where(DepartmentOffice.level.in_(("corporation", "zone")))
+    ).all():
+        access_policy.grant_defaults(db, officer, office)
+    db.flush()
+    waiting = db.execute(
+        select(ComplaintAssignment).where(ComplaintAssignment.status == "PENDING_OFFICER_MAPPING",
+                                          ComplaintAssignment.office_id.is_not(None)).limit(limit)
+    ).scalars().all()
+    moved = 0
+    for a in waiting:
+        officer = primary_officer(db, a.office_id)
+        if officer is None:
+            continue
+        a.officer_id, a.status = officer.id, "ASSIGNED"
+        log_event(db, a, "officer_found", to_office=a.office_id, to_officer=officer.id,
+                  from_status="PENDING_OFFICER_MAPPING", to_status="ASSIGNED", note="the office now has an officer login")
+        problem, office = db.get(Problem, a.problem_id), db.get(DepartmentOffice, a.office_id)
+        if problem is not None and office is not None:
+            _notify_assignment(db, problem, a, officer, office)
+        moved += 1
+    return moved
+
+
 def _notify_assignment(db: Session, problem: Problem, a: ComplaintAssignment, officer: Officer, office: DepartmentOffice,
                        subject_prefix: str = "New Citizen Grievance Assigned") -> None:
     """In-app notice, plus an email to a verified address. No citizen contact details are included."""

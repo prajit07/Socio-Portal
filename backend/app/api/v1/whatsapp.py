@@ -451,4 +451,6 @@ def reroute_pending(_: bytes = Depends(verified_body), db: Session = Depends(get
         a = gr.route_problem(db, p, force=True)
         db.commit()
         moved += bool(a is not None and a.office_id)
-    return {"tried": len(rows), "routed": moved, **({"built": built} if built else {})}
+    adopted = gr.adopt_waiting(db)
+    db.commit()
+    return {"tried": len(rows), "routed": moved, "adopted": adopted, **({"built": built} if built else {})}

@@ -133,4 +133,21 @@ def test_hourly_reroute_picks_up_stuck_complaints(world, monkeypatch):
     assert "built" not in signed(world, "POST", "/whatsapp/maintenance/reroute-pending").json()  # only once
     world.db.expire_all()
     a = world.db.execute(select(ComplaintAssignment).where(ComplaintAssignment.problem_id == r.json()["id"])).scalar_one()
+    assert a.status == "PENDING_OFFICER_MAPPING"  # Chennai has no login yet
+
+    # A login for Chennai Corporation is made later: the hourly call hands the complaint to it.
+    local.o["CHN"] = world.db.get(DepartmentOffice, a.office_id)
+    commissioner = local.officer("CHN", "chennai_commissioner")
+    from app.models.gov_org import OfficerAccessGrant
+
+    world.db.query(OfficerAccessGrant).delete()  # as if made before the corporation level had permissions
+    world.db.commit()
+    out = signed(world, "POST", "/whatsapp/maintenance/reroute-pending").json()
+    assert out["adopted"] == 1
+    world.db.expire_all()
+    a = world.db.execute(select(ComplaintAssignment).where(ComplaintAssignment.problem_id == r.json()["id"])).scalar_one()
+    assert a.status == "ASSIGNED" and a.officer_id
+    commissioner("POST", f"/officer/grievances/{a.problem_id}/accept", 200)
+    world.db.expire_all()
+    a = world.db.execute(select(ComplaintAssignment).where(ComplaintAssignment.problem_id == r.json()["id"])).scalar_one()
     assert world.db.get(DepartmentOffice, a.office_id).name == "Chennai"
