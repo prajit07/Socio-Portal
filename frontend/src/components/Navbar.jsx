@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Globe, ChevronDown, Check, User, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
+import { useOfficer } from '../lib/useOfficer';
 
 const roleLabels = {
   citizen: 'Citizen',
@@ -44,6 +45,11 @@ const navItems = {
     { path: '/map', label: 'Map' },
   ],
 };
+
+const officerNav = [
+  { path: '/officer/dashboard', label: 'My Office' },
+  { path: '/officer/grievances', label: 'Grievances' },
+];
 
 // Guests only see totals on the landing page, so they have no problem links.
 const publicNavItems = [];
@@ -90,7 +96,8 @@ export default function Navbar() {
     };
   }, []);
 
-  const items = user ? navItems[user.role] || [] : publicNavItems;
+  const { officer } = useOfficer();
+  const items = user ? (user.role === 'government' && officer ? officerNav : navItems[user.role] || []) : publicNavItems;
 
   const languages = [
     { code: 'en', name: 'English' },
@@ -121,7 +128,7 @@ export default function Navbar() {
     .join('');
 
   return (
-    <nav className="sticky top-0 z-50 h-[76px] bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-[0_1px_8px_rgba(15,23,42,0.03)]">
+    <nav data-site-nav className="sticky top-0 z-50 h-[76px] bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-[0_1px_8px_rgba(15,23,42,0.03)]">
       <div className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-8">
           <Logo />

@@ -7,6 +7,7 @@
 
 Who can *see* a problem is decided in visibility.py; this only notifies.
 """
+from sqlalchemy import exists
 from sqlalchemy.orm import Session
 
 from app.models.enums import (
@@ -18,6 +19,7 @@ from app.models.enums import (
     RoleEnum,
     RoutingTypeEnum,
 )
+from app.models.gov_org import Officer
 from app.models.routing import Notification, RoutingLog
 from app.models.user import User
 
@@ -25,12 +27,11 @@ MAX_RECIPIENTS_PER_ROLE = 2000
 
 
 def _recipients(db: Session, role: RoleEnum):
-    return (
-        db.query(User.id, User.domain_tags)
-        .filter(User.role == role)
-        .limit(MAX_RECIPIENTS_PER_ROLE)
-        .all()
-    )
+    query = db.query(User.id, User.domain_tags).filter(User.role == role)
+    if role == RoleEnum.GOVERNMENT:
+        # Officers hear only about complaints assigned to their own offices, never a broadcast.
+        query = query.filter(~exists().where(Officer.user_id == User.id))
+    return query.limit(MAX_RECIPIENTS_PER_ROLE).all()
 
 
 def _audience_roles(problem) -> list[RoleEnum]:

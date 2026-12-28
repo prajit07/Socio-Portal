@@ -64,7 +64,7 @@ export default function ProblemsList() {
     <div className="min-h-screen bg-bg-soft">
       <Navbar />
       <main className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div className="gov-dup-title mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <div>
             <h1 className="text-2xl font-extrabold text-primary-navy">
               {t('Problem Explorer')}
@@ -112,32 +112,44 @@ export default function ProblemsList() {
         {loading ? (
           <ListSkeleton count={6} />
         ) : problems.length === 0 ? (
-          <Card className="text-center py-12 text-ink-soft">{t('No problems match your filters.')}</Card>
+          <Card className="text-center py-12 text-slate-500">{t('No problems match your filters.')}</Card>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {problems.map((p) => (
-              <Link key={p.id} to={`/problems/${p.id}`}>
-                <Card hover>
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-bold text-primary-navy line-clamp-2">{p.title}</h3>
-                    <StatusBadge status={p.status} route={p.route} size="sm" />
+              <Link key={p.id} to={`/problems/${p.id}`} className="group block h-full">
+                <div className="h-full rounded-3xl bg-white border border-slate-100 p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] hover:shadow-[0_12px_28px_rgba(43,98,246,0.09)] hover:border-blue-200/80 hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between">
+                  <div>
+                    <div className="flex flex-col items-start gap-2 mb-3">
+                      <StatusBadge status={p.status} route={p.route} size="sm" />
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                        {p.ai_category && (
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide rounded-full bg-[#EFF5FF] text-[#2B62F6] px-2.5 py-1">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#2B62F6]" />
+                            {t(p.ai_category)}
+                          </span>
+                        )}
+                        {p.source === 'government' && (
+                          <span className="inline-flex items-center text-[11px] font-semibold uppercase tracking-wide rounded-full bg-orange-50 text-[#EA580C] px-2.5 py-1">
+                            {t('Government post')}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <h3 className="text-[15px] font-bold text-slate-900 group-hover:text-[#2B62F6] transition-colors line-clamp-2 leading-snug">
+                      {p.title}
+                    </h3>
+                    <p className="text-xs leading-relaxed text-slate-500 mt-2 line-clamp-3">
+                      {p.description}
+                    </p>
                   </div>
-                  <p className="text-sm text-ink-soft mt-2 line-clamp-3">{p.description}</p>
-                  <div className="mt-3 flex items-center justify-between text-xs text-ink-muted">
-                    <span>{new Date(p.created_at).toLocaleDateString()} · {t('Teams: {{n}}', { n: p.team_count })}</span>
+
+                  <div className="mt-4 pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+                    <span>
+                      {new Date(p.created_at).toLocaleDateString()} · {t('Teams: {{n}}', { n: p.team_count })}
+                    </span>
                     {p.ai_priority && <PriorityBadge priority={p.ai_priority} size="sm" />}
                   </div>
-                  {p.source === 'government' && (
-                    <span className="mt-2 mr-2 inline-block text-[11px] font-semibold uppercase tracking-wide rounded-full bg-tag-warning/10 text-tag-warning px-2 py-0.5">
-                      {t('Government post')}
-                    </span>
-                  )}
-                  {p.ai_category && (
-                    <span className="mt-2 inline-block text-[11px] font-semibold uppercase tracking-wide rounded-full bg-tag-blue/10 text-tag-blue px-2 py-0.5">
-                      {t(p.ai_category)}
-                    </span>
-                  )}
-                </Card>
+                </div>
               </Link>
             ))}
           </div>

@@ -1,261 +1,226 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import Navbar from '../components/Navbar';
-import RouteReview from '../components/RouteReview';
-import { governmentApi } from '../api/client';
-import { Card, StatCard, StatusBadge, Alert, CardSkeleton, ListSkeleton } from '../components/ui';
-import { asData } from '../lib/utils';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, CartesianGrid } from 'recharts';
+import {
+  Layers, AlertCircle, CheckCircle2, TrendingUp, Handshake, FileText, GraduationCap, Factory, RefreshCw, ArrowUpRight,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import GovShell from '../components/gov/GovShell';
+import { Panel, Kpi, Pill, BarRow, Empty, Skeleton, chartTip } from '../components/gov/ui';
+import { CHART, LIME, INK } from '../components/gov/theme';
+import RouteReview from '../components/RouteReview';
+import { useAuth } from '../context/AuthContext';
+import { governmentApi } from '../api/client';
+import { Alert } from '../components/ui';
+import { asData } from '../lib/utils';
 
-const STATUS_COLORS = {
-  open: '#22C7F2',
-  validated: '#1E5EFF',
-  in_review: '#8B5CF6',
-  proposal_submitted: '#6366F1',
-  in_collaboration: '#06B6D4',
-  prototype: '#06B6D4',
-  pilot: '#1B9C68',
-  implementation: '#1B9C68',
-  implemented: '#8A94A6',
-  closed: '#8A94A6',
-  duplicate: '#D64550',
-  rejected: '#D64550',
+const STATUS_TONE = {
+  open: 'orange', validated: 'green', in_review: 'blue', proposal_submitted: 'yellow', in_collaboration: 'green',
+  prototype: 'blue', pilot: 'green', implementation: 'green', implemented: 'green', closed: 'violet', duplicate: 'rose', rejected: 'rose',
 };
+const FEATURE_TONES = ['bg-orange-100 text-orange-600', 'bg-yellow-100 text-yellow-700', 'bg-violet-100 text-violet-600'];
 
-const CATEGORY_COLORS = [
-  '#1E5EFF', '#22C7F2', '#1B9C68', '#F59E0B', '#D64550',
-  '#8B5CF6', '#EC4899', '#06B6D4', '#10B981', '#F97316',
-];
-
-const PREVIEW_COUNT = 6;
-
-async function fetchDashboardData() {
-  const [a, b] = await Promise.all([governmentApi.analytics(), governmentApi.leaderboards()]);
-  return { data: asData(a), boards: asData(b) };
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 }
 
 export default function GovernmentDashboard() {
+  const { user } = useAuth();
   const { t } = useTranslation();
+  const [tab, setTab] = useState('overview');
   const [data, setData] = useState(null);
   const [boards, setBoards] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
-  const [showAllUnis, setShowAllUnis] = useState(false);
-  const [showAllInds, setShowAllInds] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const { data: d, boards: b } = await fetchDashboardData();
-        if (!cancelled) {
-          setData(d);
-          setBoards(b);
-          setError('');
-        }
-      } catch (e) {
-        if (!cancelled) setError(e.response?.data?.detail || t('Failed to load analytics.'));
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, []);
-
-  const handleRefresh = async () => {
-    setRefreshing(true);
+  const load = useCallback(async () => {
+    setBusy(true);
     try {
-      const { data: d, boards: b } = await fetchDashboardData();
-      setData(d);
-      setBoards(b);
+      const [a, b] = await Promise.all([governmentApi.analytics(), governmentApi.leaderboards()]);
+      setData(asData(a));
+      setBoards(asData(b));
       setError('');
     } catch (e) {
       setError(e.response?.data?.detail || t('Failed to load analytics.'));
     } finally {
-      setRefreshing(false);
+      setBusy(false);
     }
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-bg-soft">
-        <Navbar />
-        <main className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-8">
-          <div className="h-8 w-64 bg-bg-soft rounded animate-pulse mb-2" />
-          <div className="h-4 w-80 bg-bg-soft rounded animate-pulse mb-6" />
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <CardSkeleton key={i} />
-            ))}
-          </div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-            <CardSkeleton />
-            <CardSkeleton />
-          </div>
-          <ListSkeleton count={2} />
-        </main>
-      </div>
-    );
-  }
+  }, [t]);
+  // eslint-disable-next-line react/set-state-in-effect -- initial server data fetch
+  useEffect(() => { load(); }, [load]);
 
   const k = data?.kpis || {};
-  const maxStatus = Math.max(1, ...(data?.by_status || []).map((x) => x.count));
-  const maxCat = Math.max(1, ...(data?.by_category || []).map((x) => x.count));
-
+  const cats = data?.by_category || [];
+  const statuses = data?.by_status || [];
+  const months = data?.monthly_trends || [];
   const universities = boards?.universities || [];
   const industries = boards?.industries || [];
-  const visibleUnis = showAllUnis ? universities : universities.slice(0, PREVIEW_COUNT);
-  const visibleInds = showAllInds ? industries : industries.slice(0, PREVIEW_COUNT);
+  const maxCat = Math.max(1, ...cats.map((c) => c.count));
+  const lastMonth = months.length - 1;
+
+  const tabs = [
+    { key: 'overview', label: t('Overview') },
+    { key: 'partners', label: t('Partners'), count: universities.length + industries.length || undefined },
+    { key: 'review', label: t('Route review') },
+  ];
 
   return (
-    <div className="min-h-screen bg-bg-soft">
-      <Navbar />
-      <main className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-          <div>
-            <h1 className="text-2xl font-extrabold text-primary-navy">{t('Government Dashboard')}</h1>
-            <p className="text-ink-soft mt-1">{t('Real-time oversight of all societal innovation activity.')}</p>
+    <GovShell
+      title={`${t(greeting())}, ${user?.name?.split(' ')[0] || t('Officer')} 👋`}
+      subtitle={t('Real-time national, state, and district oversight of societal innovation.')}
+      tabs={tabs} tab={tab} onTab={setTab}
+      actions={
+        <button onClick={load} disabled={busy} className="flex cursor-pointer items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-bold shadow-sm disabled:opacity-50">
+          <RefreshCw size={14} className={busy ? 'animate-spin' : ''} /> {busy ? t('Refreshing...') : t('Refresh')}
+        </button>
+      }
+    >
+      {error && <Alert variant="danger" className="mb-5">{error}</Alert>}
+      {!data && !error && (
+        <div className="grid gap-5 lg:grid-cols-3"><Skeleton className="h-28" /><Skeleton className="h-28" /><Skeleton className="h-28" /><Skeleton className="h-72 lg:col-span-2" /><Skeleton className="h-72" /></div>
+      )}
+
+      {data && tab === 'overview' && (
+        <div className="space-y-5">
+          <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+            <Kpi label={t('Total Problems')} value={k.total_problems || 0} sub={t('All reported')} Icon={Layers} tone="violet" />
+            <Kpi label={t('Open')} value={k.open || 0} sub={t('Active queue')} Icon={AlertCircle} tone="orange" />
+            <Kpi label={t('Resolved')} value={k.resolved || 0} sub={t('Verified impact')} Icon={CheckCircle2} tone="green" />
+            <Kpi label={t('Completion Rate')} value={`${k.completion_rate || 0}%`} sub={t('Resolution ratio')} Icon={TrendingUp} tone="yellow" />
           </div>
-          <div className="flex items-center gap-3">
-            <Link to="/gov/analytics" className="text-sm font-semibold text-primary hover:underline">{t('View Analytics →')}</Link>
-            <button
-              onClick={handleRefresh}
-              disabled={refreshing}
-              className="rounded-btn border border-line px-4 py-2 text-sm font-semibold text-ink-soft hover:bg-bg-soft transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {refreshing ? t('Refreshing...') : t('Refresh')}
-            </button>
+
+          <div className="grid gap-5 xl:grid-cols-3">
+            <div className="space-y-5 xl:col-span-2">
+              <div>
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="text-[15px] font-extrabold">{t('Top categories')}</h2>
+                  <Link to="/gov/analytics" className="text-xs font-bold text-slate-500 hover:text-[#1D2333]">{t('View all')}</Link>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  {cats.slice(0, 3).map((c, i) => (
+                    <div key={c.category} className="rounded-3xl bg-white p-5 shadow-[0_1px_3px_rgba(29,35,51,0.06)]">
+                      <span className={`flex h-10 w-10 items-center justify-center rounded-2xl text-sm font-extrabold ${FEATURE_TONES[i]}`}>{i + 1}</span>
+                      <div className="mt-3 truncate text-sm font-extrabold">{c.category}</div>
+                      <div className="mt-2 flex justify-between text-xs text-slate-500">
+                        <span>{t('Problems')}</span><span className="font-extrabold text-[#1D2333]">{c.count}</span>
+                      </div>
+                      <div className="flex justify-between text-xs text-slate-500">
+                        <span>{t('Share')}</span>
+                        <span className="font-extrabold text-[#1D2333]">{k.total_problems ? Math.round((c.count / k.total_problems) * 100) : 0}%</span>
+                      </div>
+                    </div>
+                  ))}
+                  {cats.length === 0 && <Panel className="sm:col-span-3"><Empty>{t('No category data available.')}</Empty></Panel>}
+                </div>
+              </div>
+
+              <Panel title={t('Monthly submissions')} action={<Pill tone="green">{months.reduce((s, m) => s + m.count, 0)} {t('Total')}</Pill>}>
+                {months.length === 0 ? <Empty>{t('No monthly trend data.')}</Empty> : (
+                  <ResponsiveContainer width="100%" height={250}>
+                    <BarChart data={months} barSize={26}>
+                      <CartesianGrid vertical={false} stroke="#EEF0F6" />
+                      <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#8A94A6' }} />
+                      <YAxis axisLine={false} tickLine={false} allowDecimals={false} tick={{ fontSize: 11, fill: '#8A94A6' }} width={30} />
+                      <Tooltip cursor={{ fill: '#F3F3F8' }} contentStyle={chartTip} />
+                      <Bar dataKey="count" radius={[10, 10, 10, 10]}>
+                        {months.map((_, i) => <Cell key={i} fill={i === lastMonth ? LIME : INK} />)}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </Panel>
+
+              <Panel title={t('Collaboration & partners')}>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {[
+                    [t('Active Collaborations'), k.active_collaborations, Handshake, 'bg-emerald-100 text-emerald-600'],
+                    [t('Proposals'), k.proposals, FileText, 'bg-orange-100 text-orange-600'],
+                    [t('Universities'), k.universities, GraduationCap, 'bg-violet-100 text-violet-600'],
+                    [t('Industries'), k.industries, Factory, 'bg-sky-100 text-sky-600'],
+                  ].map(([label, v, Icon, tone]) => (
+                    <div key={label} className="rounded-2xl bg-[#F6F6FB] p-4">
+                      <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${tone}`}><Icon size={17} /></span>
+                      <div className="mt-3 text-xl font-extrabold">{v || 0}</div>
+                      <div className="text-[11px] font-semibold text-slate-500">{label}</div>
+                    </div>
+                  ))}
+                </div>
+              </Panel>
+            </div>
+
+            <div className="space-y-5">
+              <div className="rounded-3xl p-6 text-white" style={{ backgroundColor: INK }}>
+                <div className="text-xs font-bold uppercase tracking-wide text-slate-400">{t('Impact snapshot')}</div>
+                <div className="mt-2 text-3xl font-extrabold" style={{ color: LIME }}>{(k.total_beneficiaries || 0).toLocaleString()}</div>
+                <div className="text-sm text-slate-300">{t('citizens benefited across')} {k.impact_reports || 0} {t('impact reports')}</div>
+                <Link to="/gov/impact-reports" className="mt-5 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold text-[#1D2333]" style={{ backgroundColor: LIME }}>
+                  {t('Open impact reports')} <ArrowUpRight size={14} />
+                </Link>
+              </div>
+
+              <Panel title={t('Status breakdown')} scroll={320}>
+                <div className="space-y-3">
+                  {statuses.map((s) => (
+                    <div key={s.status} className="flex items-center justify-between gap-3">
+                      <Pill tone={STATUS_TONE[s.status] || 'violet'}>{s.status.replace(/_/g, ' ')}</Pill>
+                      <span className="text-sm font-extrabold">{s.count}</span>
+                    </div>
+                  ))}
+                  {statuses.length === 0 && <Empty>{t('No status data available.')}</Empty>}
+                </div>
+              </Panel>
+
+              <Panel title={t('Category share')} scroll={300}>
+                <div className="space-y-3">
+                  {cats.map((c, i) => <BarRow key={c.category} label={c.category} value={c.count} max={maxCat} color={CHART[i % CHART.length]} />)}
+                </div>
+              </Panel>
+            </div>
           </div>
         </div>
+      )}
 
-        {error && <Alert variant="danger" className="mt-4">{error}</Alert>}
-
-        <RouteReview />
-
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 my-6">
-          <StatCard label={t('Total Problems')} value={k.total_problems || 0} accent="primary" />
-          <StatCard label={t('Open')} value={k.open || 0} accent="cyan" />
-          <StatCard label={t('Resolved')} value={k.resolved || 0} accent="success" />
-          <StatCard label={t('Active Collaborations')} value={k.active_collaborations || 0} accent="primary" />
-        </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <StatCard label={t('Proposals')} value={k.proposals || 0} accent="cyan" />
-          <StatCard label={t('Universities')} value={k.universities || 0} accent="success" />
-          <StatCard label={t('Industries')} value={k.industries || 0} accent="primary" />
-          <StatCard label={t('Completion Rate')} value={`${k.completion_rate || 0}%`} accent="success" />
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card>
-            <h2 className="font-bold text-primary-navy mb-4">{t('Status Breakdown')}</h2>
-            <div className="space-y-3">
-              {(data?.by_status || []).map((x) => (
-                <div key={x.status} className="flex items-center gap-3">
-                  <StatusBadge status={x.status} size="sm" className="w-36 shrink-0" />
-                  <div className="flex-1 h-2 rounded-full bg-bg-soft overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all"
-                      style={{
-                        width: `${(x.count / maxStatus) * 100}%`,
-                        backgroundColor: STATUS_COLORS[x.status] || '#8A94A6',
-                      }}
-                    />
-                  </div>
-                  <span className="text-sm font-semibold text-ink w-8 text-right">{x.count}</span>
-                </div>
-              ))}
-              {(!data?.by_status || data.by_status.length === 0) && (
-                <p className="text-ink-soft text-sm py-4 text-center">{t('No status data available.')}</p>
-              )}
-            </div>
-          </Card>
-
-          <Card>
-            <h2 className="font-bold text-primary-navy mb-4">{t('By Category')}</h2>
-            <div className="space-y-3">
-              {(data?.by_category || []).map((x, i) => (
-                <div key={x.category} className="flex items-center gap-3">
-                  <span className="w-36 text-sm font-semibold text-primary-navy truncate shrink-0">{x.category}</span>
-                  <div className="flex-1 h-2 rounded-full bg-bg-soft overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all"
-                      style={{
-                        width: `${(x.count / maxCat) * 100}%`,
-                        backgroundColor: CATEGORY_COLORS[i % CATEGORY_COLORS.length],
-                      }}
-                    />
-                  </div>
-                  <span className="text-sm font-semibold text-ink w-8 text-right">{x.count}</span>
-                </div>
-              ))}
-              {(!data?.by_category || data.by_category.length === 0) && (
-                <p className="text-ink-soft text-sm py-4 text-center">{t('No category data available.')}</p>
-              )}
-            </div>
-          </Card>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-          <Card>
-            <h2 className="font-bold text-primary-navy mb-4">{t('Top Universities')}</h2>
-            <div className="space-y-2">
-              {visibleUnis.map((u, i) => (
-                <div key={u.id} className="flex items-center justify-between border-b border-line pb-2 last:border-0">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-xs font-bold text-ink-muted w-5 shrink-0">{i + 1}.</span>
-                    <span className="font-semibold text-primary-navy truncate">{u.name}</span>
-                  </div>
-                  <span className="flex items-center gap-2 shrink-0">
-                    <span className="text-xs text-ink-muted">{t('{{count}} members', { count: u.member_count ?? 0 })}</span>
-                    {u.verified && <span className="text-xs text-tag-success font-semibold">{t('verified')}</span>}
+      {data && tab === 'partners' && (
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Panel title={t('Top Universities')} action={<Pill tone="violet">{universities.length} {t('Total')}</Pill>} scroll="calc(100vh - 280px)">
+            <ul className="space-y-2.5">
+              {universities.map((u, i) => (
+                <li key={u.id} className="flex items-center justify-between gap-3 rounded-2xl bg-[#F6F6FB] px-4 py-3">
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-100 text-[11px] font-extrabold text-violet-600">{i + 1}</span>
+                    <span className="truncate text-sm font-bold">{u.name}</span>
                   </span>
-                </div>
-              ))}
-              {universities.length === 0 && (
-                <p className="text-ink-soft text-sm py-4 text-center">{t('No universities yet.')}</p>
-              )}
-            </div>
-            {universities.length > PREVIEW_COUNT && (
-              <button
-                onClick={() => setShowAllUnis((v) => !v)}
-                className="mt-3 w-full rounded-btn border border-line-soft px-3 py-2 text-sm font-semibold text-primary hover:bg-bg-soft transition-colors"
-              >
-                {showAllUnis ? t('View Less') : t('View More ({{count}})', { count: universities.length - PREVIEW_COUNT })}
-              </button>
-            )}
-          </Card>
-
-          <Card>
-            <h2 className="font-bold text-primary-navy mb-4">{t('Top Industries')}</h2>
-            <div className="space-y-2">
-              {visibleInds.map((u, i) => (
-                <div key={u.id} className="flex items-center justify-between border-b border-line pb-2 last:border-0">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-xs font-bold text-ink-muted w-5 shrink-0">{i + 1}.</span>
-                    <span className="font-semibold text-primary-navy truncate">{u.name}</span>
-                  </div>
-                  <span className="flex items-center gap-2 shrink-0">
-                    <span className="text-xs text-ink-muted">{t('{{count}} collabs', { count: u.collaboration_count ?? 0 })}</span>
-                    {u.type && <span className="text-xs text-ink-muted">{u.type}</span>}
+                  <span className="flex shrink-0 items-center gap-2 text-xs text-slate-500">
+                    {t('{{count}} members', { count: u.member_count ?? 0 })}
+                    {u.verified && <Pill tone="green">{t('verified')}</Pill>}
                   </span>
-                </div>
+                </li>
               ))}
-              {industries.length === 0 && (
-                <p className="text-ink-soft text-sm py-4 text-center">{t('No industries yet.')}</p>
-              )}
-            </div>
-            {industries.length > PREVIEW_COUNT && (
-              <button
-                onClick={() => setShowAllInds((v) => !v)}
-                className="mt-3 w-full rounded-btn border border-line-soft px-3 py-2 text-sm font-semibold text-primary hover:bg-bg-soft transition-colors"
-              >
-                {showAllInds ? t('View Less') : t('View More ({{count}})', { count: industries.length - PREVIEW_COUNT })}
-              </button>
-            )}
-          </Card>
+              {universities.length === 0 && <Empty>{t('No universities yet.')}</Empty>}
+            </ul>
+          </Panel>
+          <Panel title={t('Top Industries')} action={<Pill tone="green">{industries.length} {t('Total')}</Pill>} scroll="calc(100vh - 280px)">
+            <ul className="space-y-2.5">
+              {industries.map((u, i) => (
+                <li key={u.id} className="flex items-center justify-between gap-3 rounded-2xl bg-[#F6F6FB] px-4 py-3">
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[11px] font-extrabold text-emerald-600">{i + 1}</span>
+                    <span className="truncate text-sm font-bold">{u.name}</span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-2 text-xs text-slate-500">
+                    {t('{{count}} collabs', { count: u.collaboration_count ?? 0 })}
+                    {u.type && <Pill tone="yellow">{u.type}</Pill>}
+                  </span>
+                </li>
+              ))}
+              {industries.length === 0 && <Empty>{t('No industries yet.')}</Empty>}
+            </ul>
+          </Panel>
         </div>
-      </main>
-    </div>
+      )}
+
+      {tab === 'review' && <RouteReview />}
+    </GovShell>
   );
 }

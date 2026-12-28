@@ -4,7 +4,8 @@ Every endpoint uses these filters, so the rules live in one place:
 
   students, faculty, university admins: innovation problems + government posts for students
   industry: government posts for industry
-  government: every problem, except citizen problems still being analysed
+  government: every problem, except citizen problems still being analysed; district / state
+              logins only the complaints located in their own district / state
   citizens: their own problems
   guests: nothing
 
@@ -27,6 +28,8 @@ from app.models.org import Industry, UniversityMember
 from app.models.problem import Problem, Solution
 from app.models.team import Team, TeamMember
 from app.models.user import User
+from app.services.access_policy import complaint_scope, is_officer_account
+from app.services.jurisdiction import scope_for
 
 UNIVERSITY_ROLES = (RoleEnum.STUDENT, RoleEnum.FACULTY, RoleEnum.UNIVERSITY_ADMIN)
 
@@ -53,9 +56,12 @@ def _government_post_for(audience: ProblemAudienceEnum):
     )
 
 
-def government_problems():
-    """Problems government can see. Also used for the government analytics."""
-    return and_(
+def government_problems(user: User | None = None):
+    """Problems government can see. Also used for the government analytics.
+
+    A district / state login (no officer record) sees citizen complaints only from its own area;
+    government posts stay visible to every government account."""
+    base = and_(
         Problem.deleted_at.is_(None),
         or_(
             _FROM_GOVERNMENT,
@@ -63,13 +69,20 @@ def government_problems():
             Problem.status != ProblemStatusEnum.PENDING_VALIDATION,
         ),
     )
+    scope = scope_for(user)
+    return base if scope is None else and_(base, or_(_FROM_GOVERNMENT, scope))
 
 
 def problem_filter(user: User | None):
     if user is None:
         return false()
     if user.role == RoleEnum.GOVERNMENT:
-        return government_problems()
+        # Accounts with an officer record see only complaints assigned inside their office tree.
+        # Other government accounts (district / state logins) keep the wider view for now.
+        return or_(
+            and_(~is_officer_account(user), government_problems(user)),
+            and_(is_officer_account(user), complaint_scope(user, "VIEW_COMPLAINT")),
+        )
     if user.role == RoleEnum.CITIZEN:
         return and_(Problem.deleted_at.is_(None), Problem.submitter_id == user.id)
     ready = and_(Problem.deleted_at.is_(None), Problem.status.not_in(HIDDEN_FROM_SOLVERS))
@@ -115,7 +128,7 @@ def team_insider_filter(user: User):
 
 def team_filter(user: User):
     if user.role == RoleEnum.GOVERNMENT:
-        return Team.problem_id.in_(select(Problem.id).where(government_problems()))
+        return Team.problem_id.in_(select(Problem.id).where(problem_filter(user)))
     if user.role == RoleEnum.INDUSTRY:
         return Team.id.in_(select(Solution.team_id).where(solution_filter(user)))
     return team_insider_filter(user)
@@ -155,7 +168,7 @@ def solution_filter(user: User):
         # Drafts are private to the team; government still sees the team's progress.
         return and_(
             Solution.status != SolutionStatusEnum.DRAFT,
-            Solution.problem_id.in_(select(Problem.id).where(government_problems())),
+            Solution.problem_id.in_(select(Problem.id).where(problem_filter(user))),
         )
     if user.role == RoleEnum.INDUSTRY:
         return and_(

@@ -78,3 +78,9 @@ a { color: inherit; text-decoration: none; }
 
 /* Leaflet map container needs an explicit height */
 .leaflet-container { height: 100%; width: 100%; border-radius: var(--radius-card); z-index: 0; }
+
+/* Shared pages shown inside the government frame: hide their own top bar and canvas padding. */
+.gov-embedded [data-site-nav] { display: none; }
+.gov-embedded > div { min-height: 0 !important; background: transparent !important; }
+.gov-embedded main { max-width: none !important; padding-left: 0 !important; padding-right: 0 !important; padding-top: 0 !important; margin: 0 !important; }
+.gov-embedded .gov-dup-title { display: none; }

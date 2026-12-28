@@ -4,3 +4,8 @@ __pycache__/
 .pytest_cache/
 .env
 *.db
+
+dev_officer_accounts.csv
+demo_accounts.csv
+dev_panchayat_accounts.csv
+dev_role_accounts.csv

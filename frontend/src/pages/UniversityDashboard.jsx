@@ -26,13 +26,14 @@ import {
   ArrowRight,
   LayoutDashboard,
   GraduationCap,
-  Plus,
-} from 'lucide-react';
+  Plus, BarChart3 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
 import { problemsApi, teamsApi, proposalsApi, universitiesApi, industriesApi } from '../api/client';
 import { Button, Card, StatusBadge, Alert, PageLoader, TextArea, Input, Select } from '../components/ui';
 import { useTranslation } from 'react-i18next';
+import { Panel as GPanel, Kpi as GKpi, BarRow as GBar, Empty as GEmpty } from '../components/gov/ui';
+import { CHART as GCHART, INK as GINK, LIME as GLIME } from '../components/gov/theme';
 
 const asData = (r) => (r && r.data !== undefined ? r.data : r);
 
@@ -369,6 +370,7 @@ export default function UniversityDashboard() {
 
   const tabs = [
     { id: 'overview', label: t('Dashboard'), icon: LayoutDashboard },
+    { id: 'insights', label: t('Insights'), icon: BarChart3 },
     { id: 'problems', label: t('Problem Feed'), icon: Compass },
     { id: 'teams', label: t('My Teams'), icon: Users },
     { id: 'proposals', label: t('My Proposals'), icon: FileText },
@@ -446,7 +448,9 @@ export default function UniversityDashboard() {
           </Alert>
         )}
 
-        {tab === 'overview' ? (
+        {tab === 'insights' ? (
+          <UniInsights problems={problems} teams={teams} proposals={proposals} students={students} role={user?.role} t={t} />
+        ) : tab === 'overview' ? (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 xl:items-start">
           {/* LEFT 9 COLS (independently scrollable in Dashboard tab) */}
           <div className="xl:col-span-9 space-y-5 xl:max-h-[calc(100vh-150px)] xl:overflow-y-auto no-scrollbar">
@@ -999,6 +1003,45 @@ export default function UniversityDashboard() {
         </section>
         )}
       </main>
+    </div>
+  );
+}
+
+
+/** Deeper numbers for the workspace, computed from what the dashboard already loaded. */
+function UniInsights({ problems, teams, proposals, students, role, t }) {
+  const tally = (rows, f) => rows.reduce((m, r) => { const k = f(r) || 'unknown'; m[k] = (m[k] || 0) + 1; return m; }, {});
+  const status = tally(proposals, (p) => p.status);
+  const cats = tally(problems, (p) => p.ai_category);
+  const months = tally(proposals, (p) => (p.created_at ? String(p.created_at).slice(0, 7) : null));
+  const sorted = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]);
+  const max = (o) => Math.max(1, ...Object.values(o));
+  const approved = proposals.filter((p) => ['accepted', 'forwarded'].includes(p.status)).length;
+  const rate = proposals.length ? Math.round((approved / proposals.length) * 100) : 0;
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <GKpi label={t('Problems you can work on')} value={problems.length} Icon={Compass} tone="violet" />
+        <GKpi label={t('Teams')} value={teams.length} Icon={Users} tone="blue" />
+        <GKpi label={t('Proposals')} value={proposals.length} sub={`${rate}% ${t('approved')}`} Icon={FileText} tone="green" />
+        {role === 'university_admin' ? <GKpi label={t('Students')} value={students.length} Icon={GraduationCap} tone="orange" /> : <GKpi label={t('Approved')} value={approved} Icon={ClipboardCheck} tone="orange" />}
+      </div>
+      <div className="grid gap-5 xl:grid-cols-3">
+        <div className="rounded-3xl p-6 text-white" style={{ backgroundColor: GINK }}>
+          <div className="text-xs font-bold uppercase tracking-wide text-slate-400">{t('Approval rate')}</div>
+          <div className="mt-2 text-5xl font-extrabold" style={{ color: GLIME }}>{rate}%</div>
+          <div className="mt-1 text-sm text-slate-300">{approved} {t('of')} {proposals.length} {t('proposals accepted or forwarded')}</div>
+        </div>
+        <GPanel title={t('Proposals by status')} scroll={260}>
+          <div className="space-y-3">{sorted(status).map(([k, n], i) => <GBar key={k} label={k.replace(/_/g, ' ')} value={n} max={max(status)} color={GCHART[i % GCHART.length]} />)}{proposals.length === 0 && <GEmpty>{t('No proposals yet.')}</GEmpty>}</div>
+        </GPanel>
+        <GPanel title={t('Proposals per month')} scroll={260}>
+          <div className="space-y-3">{Object.entries(months).sort().map(([k, n], i) => <GBar key={k} label={k} value={n} max={max(months)} color={GCHART[(i + 2) % GCHART.length]} />)}{proposals.length === 0 && <GEmpty>{t('No proposals yet.')}</GEmpty>}</div>
+        </GPanel>
+      </div>
+      <GPanel title={t('Problem feed by category')} scroll={360}>
+        <div className="grid gap-x-8 gap-y-3 md:grid-cols-2">{sorted(cats).map(([k, n], i) => <GBar key={k} label={k === 'unknown' ? 'Uncategorised' : k} value={n} max={max(cats)} color={GCHART[i % GCHART.length]} />)}{problems.length === 0 && <GEmpty>{t('Nothing yet.')}</GEmpty>}</div>
+      </GPanel>
     </div>
   );
 }

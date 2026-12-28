@@ -125,7 +125,7 @@ export default function TeamCreate() {
       <Navbar />
       <main className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8 py-8">
         <Link to="/university/dashboard" className="text-sm text-primary hover:underline">{t('← Back to dashboard')}</Link>
-        <h1 className="text-2xl font-extrabold text-primary-navy mt-3">{t('Form a Team')}</h1>
+        <h1 className="gov-dup-title text-2xl font-extrabold text-primary-navy mt-3">{t('Form a Team')}</h1>
         <p className="text-ink-soft mt-1 text-sm">{t('Assemble a team from your institute to solve a civic problem. You join as team lead.')}</p>
         {error && <Alert variant="danger" className="my-4">{error}</Alert>}
         {unis.length === 0 && user?.role === 'university_admin' && (

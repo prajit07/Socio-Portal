@@ -24,3 +24,8 @@ from app.models.collaboration import (  # noqa: F401
 )
 from app.models.engagement import Comment, Upvote, CitizenProfile, AuditLog  # noqa: F401
 from app.models.classification_feedback import ClassificationFeedback, ClassificationMetrics  # noqa: F401
+from app.models.jurisdiction import StateUT, District, GovernmentJurisdiction  # noqa: F401
+from app.models.gov_org import (  # noqa: F401
+    GovernmentDepartment, DepartmentOffice, Place, OfficeLocationRule, Officer,
+    OfficerAccessGrant, DepartmentCategoryRule, ComplaintAssignment, ComplaintAssignmentHistory,
+)

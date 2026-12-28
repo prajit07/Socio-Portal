@@ -44,7 +44,7 @@ export default function Notifications() {
       <main className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-2xl font-extrabold text-primary-navy">{t('Notifications')}</h1>
+            <h1 className="gov-dup-title text-2xl font-extrabold text-primary-navy">{t('Notifications')}</h1>
             <p className="text-ink-soft mt-1">{t('{{count}} unread', { count: unread })}</p>
           </div>
           {unread > 0 && <Button variant="secondary" size="sm" onClick={markAll}>{t('Mark all read')}</Button>}
@@ -57,20 +57,22 @@ export default function Notifications() {
           <div className="space-y-3">
             {items.map((n) => (
               <Card key={n.id} padding="sm" className={n.is_read ? 'opacity-70' : 'border-primary'}>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <span className={`mt-1 h-2 w-2 rounded-full ${n.is_read ? 'bg-line' : 'bg-primary'}`} />
-                    <div>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.is_read ? 'bg-line' : 'bg-primary'}`} />
+                    <div className="min-w-0">
                       <p className="text-sm text-ink">{n.message}</p>
                       <p className="text-xs text-ink-muted mt-1">{new Date(n.created_at).toLocaleString()}</p>
                     </div>
                   </div>
-                  {n.link && (
-                    <Link to={n.link} className="text-xs font-semibold text-primary hover:underline">{t('View')}</Link>
-                  )}
-                  {!n.is_read && (
-                    <button onClick={() => markRead(n.id)} className="text-xs font-semibold text-ink-muted hover:text-primary hover:underline">{t('Mark read')}</button>
-                  )}
+                  <div className="flex shrink-0 items-center gap-2 pl-5 sm:pl-0">
+                    {n.link && (
+                      <Link to={n.link} className="rounded-full bg-primary/10 px-4 py-1.5 text-xs font-semibold text-primary hover:bg-primary/20">{t('View')}</Link>
+                    )}
+                    {!n.is_read && (
+                      <button onClick={() => markRead(n.id)} className="rounded-full border border-line px-4 py-1.5 text-xs font-semibold text-ink-muted hover:text-primary hover:border-primary">{t('Mark read')}</button>
+                    )}
+                  </div>
                 </div>
               </Card>
             ))}

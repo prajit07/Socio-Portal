@@ -8,6 +8,7 @@ Embedding generation:
   - Uses Cloudflare Workers AI `@cf/baai/bge-small-en-v1.5` (384-dim) when configured.
   - Falls back to a simple TF-IDF-inspired vector when LLM is unavailable.
 """
+import hashlib
 import json
 import math
 import os
@@ -23,6 +24,12 @@ from app.models.enums import ProblemStatusEnum
 
 THRESHOLD = 0.6
 EMBEDDING_DIM = 384
+_STOPWORDS = frozenset(
+    "the and for are was were has have had been being not but with from that this these those there their they them "
+    "our your you its all any can will would should could near over under into onto out off per very more most some "
+    "such than then also just only too has does did who whom which what when where why how about after before again "
+    "since still every each both few other another one two three please need needs".split()
+)
 
 # Check pgvector availability at import time
 try:
@@ -74,10 +81,12 @@ def _cloudflare_embed(text: str) -> Optional[list[float]]:
 def _heuristic_embed(text: str) -> list[float]:
     """Deterministic TF-IDF-inspired 384-dim vector as fallback.
     Uses token hashing into fixed buckets with log-frequency weighting."""
-    tokens = _tokens(text)
+    # Skip filler words and hash the whole word: sharing "the", "and" or a 4-letter prefix
+    # must not make two unrelated complaints look alike when Cloudflare is unavailable.
+    tokens = {t for t in _tokens(text) if t not in _STOPWORDS and len(t) > 2}
     vec = [0.0] * EMBEDDING_DIM
     for tok in tokens:
-        h = int.from_bytes(tok.encode()[:4].ljust(4, b"\x00"), "big")
+        h = int.from_bytes(hashlib.md5(tok.encode()).digest()[:4], "big")
         idx = h % EMBEDDING_DIM
         # Simple log-frequency weighting
         vec[idx] += 1.0 + math.log(1 + len(tok))

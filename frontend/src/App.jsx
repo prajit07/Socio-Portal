@@ -5,6 +5,8 @@ import ProtectedRoute from './components/ProtectedRoute';
 import ErrorBoundary from './components/ErrorBoundary';
 import { PageLoader } from './components/ui';
 import { lazyPage } from './lib/lazyPage';
+import { useOfficer } from './lib/useOfficer';
+import GovFrame from './components/gov/GovFrame';
 
 // Route-level code splitting: each page loads on demand instead of
 // bloating the initial bundle (see vite.config.js manualChunks).
@@ -30,7 +32,23 @@ const CollaborationWorkspace = lazyPage(() => import('./pages/CollaborationWorks
 const Profile = lazyPage(() => import('./pages/Profile'));
 const ProfileSettings = lazyPage(() => import('./pages/ProfileSettings'));
 const SolutionDetail = lazyPage(() => import('./pages/SolutionDetail'));
+const OfficerDashboard = lazyPage(() => import('./pages/officer/OfficerDashboard'));
+const OfficerAnalytics = lazyPage(() => import('./pages/officer/OfficerAnalytics'));
+const OfficerTeam = lazyPage(() => import('./pages/officer/OfficerTeam'));
+const OfficerStaff = lazyPage(() => import('./pages/officer/OfficerStaff'));
+const OfficerGrievances = lazyPage(() => import('./pages/officer/OfficerGrievances'));
+const OfficerGrievanceDetail = lazyPage(() => import('./pages/officer/OfficerGrievanceDetail'));
 const NotFound = lazyPage(() => import('./pages/NotFound'));
+
+/** District/state logins get the all-complaints dashboard; officers go to their own office. */
+function GovHome() {
+  const { officer, loading } = useOfficer();
+  if (loading) return <PageLoader />;
+  if (!officer) return <GovernmentDashboard />;
+  // Analytics-only officers (the Chief Minister) have no complaint list to open.
+  const listable = officer.permissions?.includes('VIEW_COMPLAINT');
+  return <Navigate to={listable ? '/officer/dashboard' : '/officer/analytics'} replace />;
+}
 
 /** Shows page errors, and clears them when the user opens another page. */
 function PageErrors({ children }) {
@@ -53,32 +71,28 @@ function App() {
             path="/citizen/dashboard"
             element={
               <ProtectedRoute roles={['citizen']}>
-                <CitizenDashboard />
+                <GovFrame><CitizenDashboard /></GovFrame>
               </ProtectedRoute>
             }
           />
           <Route
             path="/citizen/submit-problem"
             element={
-              <ProtectedRoute roles={['citizen']}>
-                <SubmitProblem />
-              </ProtectedRoute>
+              <ProtectedRoute roles={['citizen']}><GovFrame><SubmitProblem /></GovFrame></ProtectedRoute>
             }
           />
 
           <Route
             path="/problems"
             element={
-              <ProtectedRoute>
-                <ProblemsList />
-              </ProtectedRoute>
+              <ProtectedRoute><GovFrame><ProblemsList /></GovFrame></ProtectedRoute>
             }
           />
           <Route
             path="/problems/:id"
             element={
               <ProtectedRoute>
-                <ProblemTrack />
+                <GovFrame><ProblemTrack /></GovFrame>
               </ProtectedRoute>
             }
           />
@@ -86,48 +100,48 @@ function App() {
             path="/problems/:problemId/solutions/:solutionId"
             element={
               <ProtectedRoute>
-                <SolutionDetail />
+                <GovFrame><SolutionDetail /></GovFrame>
               </ProtectedRoute>
             }
           />
           <Route
             path="/map"
             element={
-              <ProtectedRoute>
-                <MapView />
-              </ProtectedRoute>
+              <ProtectedRoute><GovFrame><MapView /></GovFrame></ProtectedRoute>
             }
           />
           <Route
             path="/problems/map"
             element={
               <ProtectedRoute>
-                <PublicMap />
+                <GovFrame><PublicMap /></GovFrame>
               </ProtectedRoute>
             }
           />
           <Route
             path="/notifications"
             element={
-              <ProtectedRoute>
-                <Notifications />
-              </ProtectedRoute>
+              <ProtectedRoute><GovFrame><Notifications /></GovFrame></ProtectedRoute>
             }
           />
           <Route
             path="/gov/dashboard"
             element={
               <ProtectedRoute roles={['government']}>
-                <GovernmentDashboard />
+                <GovHome />
               </ProtectedRoute>
             }
           />
+          <Route path="/officer/dashboard" element={<ProtectedRoute roles={['government']}><OfficerDashboard /></ProtectedRoute>} />
+          <Route path="/officer/analytics" element={<ProtectedRoute roles={['government']}><OfficerAnalytics /></ProtectedRoute>} />
+          <Route path="/officer/team" element={<ProtectedRoute roles={['government']}><OfficerTeam /></ProtectedRoute>} />
+          <Route path="/officer/staff" element={<ProtectedRoute roles={['government']}><OfficerStaff /></ProtectedRoute>} />
+          <Route path="/officer/grievances" element={<ProtectedRoute roles={['government']}><OfficerGrievances /></ProtectedRoute>} />
+          <Route path="/officer/grievances/:id" element={<ProtectedRoute roles={['government']}><OfficerGrievanceDetail /></ProtectedRoute>} />
           <Route
             path="/gov/post-problem"
             element={
-              <ProtectedRoute roles={['government']}>
-                <SubmitProblem />
-              </ProtectedRoute>
+              <ProtectedRoute roles={['government']}><GovFrame><SubmitProblem /></GovFrame></ProtectedRoute>
             }
           />
           <Route
@@ -151,7 +165,7 @@ function App() {
             path="/university/dashboard"
             element={
               <ProtectedRoute roles={['university_admin', 'student', 'faculty']}>
-                <UniversityDashboard />
+                <GovFrame><UniversityDashboard /></GovFrame>
               </ProtectedRoute>
             }
           />
@@ -159,7 +173,7 @@ function App() {
             path="/university/teams/new"
             element={
               <ProtectedRoute roles={['university_admin', 'student', 'faculty']}>
-                <TeamCreate />
+                <GovFrame><TeamCreate /></GovFrame>
               </ProtectedRoute>
             }
           />
@@ -167,7 +181,7 @@ function App() {
             path="/university/teams/:id"
             element={
               <ProtectedRoute roles={['university_admin', 'student', 'faculty']}>
-                <TeamWorkspace />
+                <GovFrame><TeamWorkspace /></GovFrame>
               </ProtectedRoute>
             }
           />
@@ -175,7 +189,7 @@ function App() {
             path="/university/proposals/new"
             element={
               <ProtectedRoute roles={['university_admin', 'student', 'faculty']}>
-                <ProposalEditor />
+                <GovFrame><ProposalEditor /></GovFrame>
               </ProtectedRoute>
             }
           />
@@ -183,7 +197,7 @@ function App() {
             path="/university/proposals/:id"
             element={
               <ProtectedRoute roles={['university_admin', 'student', 'faculty']}>
-                <ProposalEditor />
+                <GovFrame><ProposalEditor /></GovFrame>
               </ProtectedRoute>
             }
           />
@@ -192,7 +206,7 @@ function App() {
             path="/industry/dashboard"
             element={
               <ProtectedRoute roles={['industry']}>
-                <IndustryDashboard />
+                <GovFrame><IndustryDashboard /></GovFrame>
               </ProtectedRoute>
             }
           />
@@ -200,7 +214,7 @@ function App() {
             path="/industry/collaborations/:id"
             element={
               <ProtectedRoute roles={['industry']}>
-                <CollaborationWorkspace />
+                <GovFrame><CollaborationWorkspace /></GovFrame>
               </ProtectedRoute>
             }
           />
@@ -208,18 +222,14 @@ function App() {
           <Route
             path="/profile"
             element={
-              <ProtectedRoute>
-                <Profile />
-              </ProtectedRoute>
+              <ProtectedRoute><GovFrame><Profile /></GovFrame></ProtectedRoute>
             }
           />
 
           <Route
             path="/settings"
             element={
-              <ProtectedRoute>
-                <ProfileSettings />
-              </ProtectedRoute>
+              <ProtectedRoute><GovFrame><ProfileSettings /></GovFrame></ProtectedRoute>
             }
           />
 

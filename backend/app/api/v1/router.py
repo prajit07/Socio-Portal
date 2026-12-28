@@ -18,6 +18,8 @@ from app.api.v1 import (
     classification_feedback,
     users,
     whatsapp,
+    officer,
+    officer_team,
 )
 
 api_router = APIRouter()
@@ -38,3 +40,5 @@ api_router.include_router(geocoding.router)
 api_router.include_router(classification_feedback.router)
 api_router.include_router(users.router)
 api_router.include_router(whatsapp.router)
+api_router.include_router(officer.router)
+api_router.include_router(officer_team.router)
