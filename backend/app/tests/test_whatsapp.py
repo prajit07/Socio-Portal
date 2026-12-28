@@ -244,3 +244,55 @@ def test_analysis_opening_report_is_pushed(world, pushed):
     status = world.db.get(Problem, problem_id).status.value
     assert status != "pending_validation"  # the analysis ran and opened it
     assert pushed and pushed[-1]["problem_id"] == problem_id and pushed[-1]["status"] == status
+
+
+# ---- WhatsApp reports reach the local panchayat office -------------------------------
+
+
+def test_whatsapp_report_from_aravayal_goes_to_its_panchayat(world, monkeypatch):
+    from sqlalchemy import select
+
+    from app.models.gov_org import ComplaintAssignment, DepartmentOffice
+    from app.services import grievance_routing as gr
+    from app.tests.test_panchayat_scope import Local
+
+    monkeypatch.setattr(gr, "reverse_osm", lambda *a, **k: None)  # no network in tests
+    local = Local(world)
+    local._off(local.rural, "block", "DVK", "DEVAKOTTAI", local.o["Sivaganga"], local.d["Sivaganga"])
+    local._off(local.rural, "village", "ARV", "ARAVAYAL", local.o["DVK"], local.d["Sivaganga"])
+    world.db.commit()
+    president = local.officer("ARV", "aravayal_president")
+    other_village = local.officer("V2", "arasur_president")
+
+    r = report(world, title="No drinking water for a week", latitude=None, longitude=None,
+               description="The hand pump and the overhead tank have not supplied water for a week.",
+               address="Aravayal, Devakottai, Sivaganga, Near the temple")
+    assert r.status_code == 201, r.text
+    world.db.expire_all()
+    problem = world.db.get(Problem, r.json()["id"])
+    problem.ai_category = "water_sanitation"  # the AI's answer is not what this test is about
+    gr.route_problem(world.db, problem, force=True)
+    world.db.commit()
+
+    a = world.db.execute(select(ComplaintAssignment).where(ComplaintAssignment.problem_id == problem.id)).scalar_one()
+    assert world.db.get(DepartmentOffice, a.office_id).code == "ARV"
+    assert problem.id in {i["id"] for i in president("GET", "/officer/grievances", 200).json()["items"]}
+    assert problem.id not in {i["id"] for i in other_village("GET", "/officer/grievances", 200).json()["items"]}
+
+
+def test_places_walk_district_block_village(world):
+    from app.tests.test_panchayat_scope import Local
+
+    local = Local(world)
+    get = lambda q="": signed(world, "GET", "/whatsapp/places" + q).json()
+    assert {d["title"] for d in get()["districts"]} == {"Sivaganga", "Tiruvallur"}
+    siva = local.d["Sivaganga"].id
+    blocks = get(f"?district={siva}")["blocks"]
+    assert {b["title"] for b in blocks} == {"Kallakurichi Block", "Other Block"}
+    assert get(f"?district={local.d['Tiruvallur'].id}")["towns"] == [{"id": local.o["TP1"].id, "title": "Minjur"}]
+    b1 = next(b["id"] for b in blocks if b["title"] == "Kallakurichi Block")
+    assert get(f"?block={b1}")["villages"] == [{"id": local.o["V1"].id, "title": "Kudiyanallur"}]
+
+
+def test_places_need_signature(world):
+    assert world.client.get("/api/v1/whatsapp/places").status_code == 401
