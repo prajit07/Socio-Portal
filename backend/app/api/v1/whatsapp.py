@@ -34,7 +34,7 @@ from app.services.storage_service import save_file
 router = APIRouter(prefix="/whatsapp", tags=["whatsapp"])
 
 MAX_SKEW_SECONDS = 300
-MAX_PHOTO_BYTES = 5 * 1024 * 1024
+MAX_PHOTO_BYTES = 12 * 1024 * 1024  # full-size photos sent as a WhatsApp document (GPS kept)
 MAX_PHOTOS = 3
 ACCOUNT_DOMAIN = "whatsapp.invalid"  # reserved TLD: never a real mailbox
 
@@ -338,19 +338,60 @@ def _tell_officer(db: Session, a, message: str) -> None:
         create_notification(db, officer.user_id, message, NotificationTypeEnum.STATUS_UPDATED, a.problem_id)
 
 
+def geo_required(problem: Problem) -> bool:
+    """Does field staff's "work done" photo for this complaint have to prove where it was taken?"""
+    from app.services.grievance_routing import category_key
+
+    wanted = {c.strip().lower() for c in settings.GEO_PHOTO_CATEGORIES.split(",") if c.strip()}
+    return "*" in wanted or category_key(problem.ai_category) in wanted
+
+
+def distance_m(lat1: float, lng1: float, lat2: float, lng2: float) -> int:
+    import math
+
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    a = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lng2 - lng1) / 2) ** 2
+    return round(6_371_000 * 2 * math.asin(math.sqrt(a)))
+
+
+@router.get("/jobs/{problem_id}")
+def staff_job(problem_id: str, phone: str = Query(...), _: bytes = Depends(verified_body), db: Session = Depends(get_db)):
+    """What the bot needs before asking for the "work done" photo."""
+    _staff_assignment(db, problem_id, phone)
+    problem = db.get(Problem, problem_id)
+    return {"id": problem_id, "title": problem.title, "geo_required": geo_required(problem),
+            "max_meters": settings.GEO_PHOTO_MAX_METERS}
+
+
 @router.post("/jobs/{problem_id}/done")
 def staff_done(
     problem_id: str,
     phone: str = Query(...),
+    lat: Optional[float] = Query(default=None, ge=-90, le=90),
+    lng: Optional[float] = Query(default=None, ge=-180, le=180),
+    geo: Optional[str] = Query(default=None, pattern="^(location|exif)$"),  # where lat/lng came from
     body: bytes = Depends(verified_body),
     db: Session = Depends(get_db),
 ):
-    """The field staff member says the work is done, optionally with a photo (raw JPEG / PNG / WebP).
-    The officer still resolves the complaint: this only records the report and tells them."""
+    """The field staff member says the work is done, with a photo (raw JPEG / PNG / WebP) that is optional
+    unless the category needs a geo-verified photo (photo + where it was taken). The officer still resolves
+    the complaint: this only records the report and tells them."""
+    import json
+
     from app.services import grievance_routing as gr
 
     a, emp = _staff_assignment(db, problem_id, phone)
     problem = db.get(Problem, problem_id)
+    located = lat is not None and lng is not None and geo is not None
+    if geo_required(problem) and not (body and located):
+        raise HTTPException(status_code=422, detail={"code": "geo_needed",
+                                                     "message": "A photo with the place it was taken is needed"})
+    far = None
+    if located and problem.latitude is not None and problem.longitude is not None:
+        far = distance_m(lat, lng, problem.latitude, problem.longitude)
+        if far > settings.GEO_PHOTO_MAX_METERS:
+            raise HTTPException(status_code=422, detail={"code": "too_far", "distance_m": far,
+                                                         "max_m": settings.GEO_PHOTO_MAX_METERS})
     photo = None
     if body:
         if len(body) > MAX_PHOTO_BYTES:
@@ -359,13 +400,18 @@ def staff_done(
         if extension is None:
             raise HTTPException(status_code=415, detail="Only JPEG, PNG or WebP photos")
         photo = save_file(body, f"staff{extension}")
-        db.add(Evidence(problem_id=problem_id, type=EvidenceTypeEnum.IMAGE, file_url=photo, uploaded_by_id=None))
+        meta = json.dumps({"geo": {"lat": round(lat, 6), "lng": round(lng, 6), "source": geo, "distance_m": far}}) if located else None
+        db.add(Evidence(problem_id=problem_id, type=EvidenceTypeEnum.IMAGE, file_url=photo, uploaded_by_id=None, meta=meta))
         problem.evidence_urls = [*(problem.evidence_urls or []), photo]
-    gr.log_event(db, a, "staff_done", note=f"{emp.name} ({emp.employee_type}) reported the work done on WhatsApp"
-                 + (" with a photo" if photo else ""))
+    where = ""
+    if located and photo:
+        where = " with a geo-verified photo" + (f" ({far} m from the complaint)" if far is not None else "")
+    elif photo:
+        where = " with a photo"
+    gr.log_event(db, a, "staff_done", note=f"{emp.name} ({emp.employee_type}) reported the work done on WhatsApp{where}")
     _tell_officer(db, a, f"Field staff {emp.name} reported work done: {problem.title}")
     db.commit()
-    return {"ok": True, "photo": bool(photo)}
+    return {"ok": True, "photo": bool(photo), "distance_m": far}
 
 
 @router.post("/problems/{problem_id}/feedback")

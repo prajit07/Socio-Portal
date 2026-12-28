@@ -135,6 +135,12 @@ export default function OfficerGrievanceDetail() {
                           {e.from === 'reporter' && <span className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-bold text-sky-700">Before · reporter</span>}
                           {e.transcript ? ` — ${e.transcript}` : ''}
                           {e.removed && <span className="block text-xs text-slate-500">🗑️ Photo removed after the problem was resolved</span>}
+                          {e.geo && (
+                            <a className="block text-xs font-bold text-emerald-700 underline" target="_blank" rel="noreferrer"
+                               href={`https://maps.google.com/?q=${e.geo.lat},${e.geo.lng}`}>
+                              📍 Geo-verified{e.geo.distance_m != null ? ` · ${e.geo.distance_m} m from the complaint` : ''} ({e.geo.source === 'exif' ? 'GPS in photo' : 'current location'})
+                            </a>
+                          )}
                         </span>
                       </span>
                       {e.file_url && e.type !== 'image' && <a className="shrink-0 text-xs font-extrabold underline" href={fileUrl(e.file_url)} target="_blank" rel="noreferrer">Open</a>}

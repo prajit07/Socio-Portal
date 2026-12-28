@@ -360,6 +360,7 @@ def job(world, pushed, monkeypatch):
     sweeper = OfficeEmployee(office_id=local.o["V1"].id, department_id=local.rural.id, name="Murugan",
                              employee_type="Sweeper", phone="+91 91234 00000")
     world.db.add(sweeper)
+    world.db.get(Problem, problem_id).ai_category = "health"  # a category with no geo-photo rule (see _roads_job)
     world.db.commit()
     pushed.clear()
 
@@ -409,7 +410,7 @@ def test_staff_reports_done_with_photo(world, pushed, job):
     assert signed(world, "POST", path + "919999999999", JPEG).status_code == 404  # not their job
     r = signed(world, "POST", path + STAFF, JPEG, headers={"Content-Type": "image/jpeg"})
     assert r.status_code == 200, r.text
-    assert r.json() == {"ok": True, "photo": True}
+    assert r.json() == {"ok": True, "photo": True, "distance_m": None}
     assert "staff_done" in _events(world, job.id)
     assert len(world.db.get(Problem, job.id).evidence_urls) == 1
     assert _assignment(world, job.id).status == "ASSIGNED"  # the officer still decides
@@ -419,7 +420,7 @@ def test_staff_reports_done_with_photo(world, pushed, job):
 
 def test_staff_done_without_photo_and_refused_after_resolve(world, pushed, job):
     job.president("POST", f"/officer/grievances/{job.id}/assign-staff", 200, json={"employee_id": job.sweeper_id})
-    assert signed(world, "POST", f"/whatsapp/jobs/{job.id}/done?phone={STAFF}").json() == {"ok": True, "photo": False}
+    assert signed(world, "POST", f"/whatsapp/jobs/{job.id}/done?phone={STAFF}").json() == {"ok": True, "photo": False, "distance_m": None}
     job.president("POST", f"/officer/grievances/{job.id}/accept", 200)
     job.president("POST", f"/officer/grievances/{job.id}/resolve", 200, json={"note": "Cleaned"})
     assert signed(world, "POST", f"/whatsapp/jobs/{job.id}/done?phone={STAFF}").status_code == 409
@@ -632,3 +633,50 @@ def test_map_points_endpoint_is_signed(world, monkeypatch):
     monkeypatch.setattr(map_point, "locate", lambda address, pause=1.0: None)
     assert world.client.post("/api/v1/whatsapp/maintenance/map-points").status_code == 401
     assert signed(world, "POST", "/whatsapp/maintenance/map-points").json() == {"placed": 0}
+
+
+# ---- geo-verified "work done" photos (rule C) ----------------------------------------
+
+
+def _roads_job(world, job, lat=9.98, lng=78.81):
+    p = world.db.get(Problem, job.id)
+    p.ai_category, p.latitude, p.longitude = "transportation", lat, lng
+    world.db.commit()
+    job.president("POST", f"/officer/grievances/{job.id}/assign-staff", 200, json={"employee_id": job.sweeper_id})
+
+
+def test_job_info_says_when_a_geo_photo_is_needed(world, pushed, job):
+    job.president("POST", f"/officer/grievances/{job.id}/assign-staff", 200, json={"employee_id": job.sweeper_id})
+    assert signed(world, "GET", f"/whatsapp/jobs/{job.id}?phone={STAFF}").json()["geo_required"] is False
+    _roads_job(world, job)
+    info = signed(world, "GET", f"/whatsapp/jobs/{job.id}?phone={STAFF}").json()
+    assert info["geo_required"] is True and info["max_meters"] == 1000
+    assert signed(world, "GET", f"/whatsapp/jobs/{job.id}?phone=919000000000").status_code == 404
+
+
+def test_roads_job_needs_photo_and_place(world, pushed, job):
+    _roads_job(world, job)
+    r = signed(world, "POST", f"/whatsapp/jobs/{job.id}/done?phone={STAFF}")
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "geo_needed"  # no skipping
+    r = signed(world, "POST", f"/whatsapp/jobs/{job.id}/done?phone={STAFF}", JPEG)
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "geo_needed"  # photo without a place
+    r = signed(world, "POST", f"/whatsapp/jobs/{job.id}/done?phone={STAFF}&lat=10.10&lng=78.81&geo=location", JPEG)
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "too_far" and r.json()["detail"]["distance_m"] > 10000
+    assert "staff_done" not in _events(world, job.id)
+
+    r = signed(world, "POST", f"/whatsapp/jobs/{job.id}/done?phone={STAFF}&lat=9.981&lng=78.811&geo=exif", JPEG)
+    assert r.status_code == 200 and 0 < r.json()["distance_m"] < 200
+    ev = job.president("GET", f"/officer/grievances/{job.id}", 200).json()["evidence"]
+    staff = next(e for e in ev if e["from"] == "staff")
+    assert staff["geo"]["source"] == "exif" and staff["geo"]["distance_m"] == r.json()["distance_m"]
+
+
+def test_other_jobs_keep_the_optional_photo(world, pushed, job):
+    job.president("POST", f"/officer/grievances/{job.id}/assign-staff", 200, json={"employee_id": job.sweeper_id})
+    assert signed(world, "POST", f"/whatsapp/jobs/{job.id}/done?phone={STAFF}").status_code == 200  # skip still fine
+
+
+def test_complaint_without_a_map_point_accepts_any_place(world, pushed, job):
+    _roads_job(world, job, lat=None, lng=None)
+    r = signed(world, "POST", f"/whatsapp/jobs/{job.id}/done?phone={STAFF}&lat=13.0&lng=80.2&geo=location", JPEG)
+    assert r.status_code == 200 and r.json()["distance_m"] is None

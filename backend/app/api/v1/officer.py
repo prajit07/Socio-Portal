@@ -62,6 +62,17 @@ def _row(p: Problem, a: ComplaintAssignment, o: Optional[DepartmentOffice], user
     }
 
 
+def _geo_of(meta) -> Optional[dict]:
+    """Where a geo-verified field staff photo was taken (stored as JSON in evidence.meta)."""
+    import json
+
+    try:
+        geo = json.loads(meta).get("geo") if meta and str(meta).startswith("{") else None
+    except (ValueError, AttributeError):
+        return None
+    return geo if isinstance(geo, dict) else None
+
+
 def work_done_at(db: Session, problem_ids: list) -> dict:
     """problem id -> when field staff last reported the work done on WhatsApp, if nobody sent
     staff again or reopened it since. The officer still checks and resolves."""
@@ -210,6 +221,7 @@ def get_grievance(problem_id: str, db: Session = Depends(get_db), user: User = D
         out["evidence"] = [
             {"id": e.id, "type": e.type.value, "file_url": e.file_url, "transcript": text_for(user, e.transcript),
              "removed": e.file_url is None and str(e.meta or "").startswith("photo removed"),
+             "geo": _geo_of(e.meta),
              # Field staff photos (WhatsApp "work done") have no uploader; the reporter's have their account.
              "from": "staff" if e.uploaded_by_id is None else ("reporter" if e.uploaded_by_id == p.submitter_id else "official"),
              "created_at": e.created_at.isoformat() if e.created_at else None}

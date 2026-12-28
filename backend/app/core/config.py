@@ -115,6 +115,10 @@ class Settings(BaseSettings):
     WHATSAPP_BOT_SECRET: str = ""
     # Where status changes of WhatsApp reports are pushed, so the reporter gets a message.
     WHATSAPP_BOT_URL: str = "https://whatsapp-bot.dilipvenkat2006.workers.dev"
+    # Field staff "work done" photos must prove where they were taken (photo + current location, or a
+    # photo sent as a document with GPS) for these complaint categories; "*" = all, "" = none.
+    GEO_PHOTO_CATEGORIES: str = "transportation,water_sanitation,waste_management,energy_environment,public_safety,housing_urban"
+    GEO_PHOTO_MAX_METERS: int = 1000  # how far from the complaint's map point the photo may be
 
     @property
     def ai_enabled(self) -> bool:
