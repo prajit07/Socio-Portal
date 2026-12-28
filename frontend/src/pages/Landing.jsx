@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Hero from '../components/ui/Hero';
+import WhatsAppReport from '../components/WhatsAppReport';
 import { Card, Button, Badge } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
@@ -75,6 +76,9 @@ export default function Landing() {
           { label: t('Resolved'), value: total('resolved_problems') },
         ]}
       />
+
+      {/* Local people can report without an account */}
+      <WhatsAppReport />
 
       {/* How it works */}
       <section className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-20">

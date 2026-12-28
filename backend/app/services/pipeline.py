@@ -34,6 +34,7 @@ from app.core.config import settings
 from app.services import ai_categorization, duplicate_detection, route_classifier, routing_engine
 from app.services.privacy import has_contact_details
 from app.services.duplicate_detection import generate_embedding, _PGVECTOR_AVAILABLE
+from app.services import whatsapp_notify
 
 logger = logging.getLogger("pipeline")
 
@@ -70,6 +71,8 @@ def _open_problem(db: Session, problem: Problem, status: ProblemStatusEnum) -> b
         .update({Problem.status: status}, synchronize_session=False)
     )
     db.refresh(problem, ["status"])
+    if opened:
+        whatsapp_notify.mark(db, problem)  # bulk UPDATE skips the ORM listener
     return bool(opened)
 
 

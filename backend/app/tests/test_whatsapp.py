@@ -139,3 +139,160 @@ def test_list_own_problems(world):
     rows = signed(world, "GET", f"/whatsapp/problems?phone={PHONE}").json()
     assert [p["title"] for p in rows] == [REPORT["title"]]
     assert signed(world, "GET", "/whatsapp/problems?phone=911111111111").json() == []
+
+
+# ---------- status changes pushed to the bot ----------
+
+@pytest.fixture()
+def pushed(monkeypatch):
+    """Payloads the backend would push to the bot, sent at once instead of on a thread."""
+    from app.services import whatsapp_notify
+
+    sent = []
+
+    class NowThread:
+        def __init__(self, target, args, daemon):
+            self.run = lambda: target(*args)
+
+        def start(self):
+            self.run()
+
+    monkeypatch.setattr(whatsapp_notify.threading, "Thread", NowThread)
+    monkeypatch.setattr(whatsapp_notify, "push", lambda payload: sent.append(payload) or True)
+    return sent
+
+
+def _whatsapp_problem(world, pushed):
+    problem_id = report(world).json()["id"]
+    world.db.expire_all()
+    pushed.clear()  # whatever the analysis did on creation
+    return world.db.get(Problem, problem_id)
+
+
+def test_status_change_pushed_to_reporter(world, pushed):
+    from app.models.enums import ProblemStatusEnum
+
+    problem = _whatsapp_problem(world, pushed)
+    problem.status = ProblemStatusEnum.IN_REVIEW
+    world.db.commit()
+    assert pushed == [{"phone": PHONE, "problem_id": problem.id, "title": problem.title, "status": "in_review"}]
+
+
+def test_other_changes_not_pushed(world, pushed):
+    problem = _whatsapp_problem(world, pushed)
+    problem.title = "A new title for the drain"
+    world.db.commit()
+    assert pushed == []
+
+
+def test_website_accounts_not_pushed(world, pushed):
+    from app.models.enums import ProblemStatusEnum
+
+    problem = _whatsapp_problem(world, pushed)
+    world.db.get(User, problem.submitter_id).email = "ravi@example.com"
+    world.db.commit()
+    problem.status = ProblemStatusEnum.IN_REVIEW
+    world.db.commit()
+    assert pushed == []
+
+
+def test_rolled_back_change_not_pushed(world, pushed):
+    from app.models.enums import ProblemStatusEnum
+
+    problem = _whatsapp_problem(world, pushed)
+    problem.status = ProblemStatusEnum.CLOSED
+    world.db.flush()
+    world.db.rollback()
+    world.db.commit()
+    assert pushed == []
+
+
+def test_no_push_without_secret(world, pushed, monkeypatch):
+    from app.models.enums import ProblemStatusEnum
+
+    problem = _whatsapp_problem(world, pushed)
+    monkeypatch.setattr(settings, "WHATSAPP_BOT_SECRET", "")
+    problem.status = ProblemStatusEnum.IN_REVIEW
+    world.db.commit()
+    assert pushed == []
+
+
+def test_push_is_signed(monkeypatch):
+    import httpx
+
+    from app.services import whatsapp_notify
+
+    seen = {}
+
+    def fake_post(url, content, headers, timeout):
+        seen.update(url=url, body=content, headers=headers)
+        return httpx.Response(200)
+
+    monkeypatch.setattr(whatsapp_notify.httpx, "post", fake_post)
+    payload = {"phone": PHONE, "problem_id": "prob_x", "title": "Drain", "status": "open"}
+    assert whatsapp_notify.push(payload)
+    assert seen["url"] == settings.WHATSAPP_BOT_URL.rstrip("/") + "/notify"
+    assert json.loads(seen["body"]) == payload
+    ts = seen["headers"]["X-Bot-Timestamp"]
+    mac = hmac.new(SECRET.encode(), f"{ts}.POST./notify.".encode() + seen["body"], hashlib.sha256).hexdigest()
+    assert seen["headers"]["X-Bot-Signature"] == "sha256=" + mac
+
+
+def test_analysis_opening_report_is_pushed(world, pushed):
+    problem_id = report(world).json()["id"]
+    world.db.expire_all()
+    status = world.db.get(Problem, problem_id).status.value
+    assert status != "pending_validation"  # the analysis ran and opened it
+    assert pushed and pushed[-1]["problem_id"] == problem_id and pushed[-1]["status"] == status
+
+
+# ---- WhatsApp reports reach the local panchayat office -------------------------------
+
+
+def test_whatsapp_report_from_aravayal_goes_to_its_panchayat(world, monkeypatch):
+    from sqlalchemy import select
+
+    from app.models.gov_org import ComplaintAssignment, DepartmentOffice
+    from app.services import grievance_routing as gr
+    from app.tests.test_panchayat_scope import Local
+
+    monkeypatch.setattr(gr, "reverse_osm", lambda *a, **k: None)  # no network in tests
+    local = Local(world)
+    local._off(local.rural, "block", "DVK", "DEVAKOTTAI", local.o["Sivaganga"], local.d["Sivaganga"])
+    local._off(local.rural, "village", "ARV", "ARAVAYAL", local.o["DVK"], local.d["Sivaganga"])
+    world.db.commit()
+    president = local.officer("ARV", "aravayal_president")
+    other_village = local.officer("V2", "arasur_president")
+
+    r = report(world, title="No drinking water for a week", latitude=None, longitude=None,
+               description="The hand pump and the overhead tank have not supplied water for a week.",
+               address="Aravayal, Devakottai, Sivaganga, Near the temple")
+    assert r.status_code == 201, r.text
+    world.db.expire_all()
+    problem = world.db.get(Problem, r.json()["id"])
+    problem.ai_category = "water_sanitation"  # the AI's answer is not what this test is about
+    gr.route_problem(world.db, problem, force=True)
+    world.db.commit()
+
+    a = world.db.execute(select(ComplaintAssignment).where(ComplaintAssignment.problem_id == problem.id)).scalar_one()
+    assert world.db.get(DepartmentOffice, a.office_id).code == "ARV"
+    assert problem.id in {i["id"] for i in president("GET", "/officer/grievances", 200).json()["items"]}
+    assert problem.id not in {i["id"] for i in other_village("GET", "/officer/grievances", 200).json()["items"]}
+
+
+def test_places_walk_district_block_village(world):
+    from app.tests.test_panchayat_scope import Local
+
+    local = Local(world)
+    get = lambda q="": signed(world, "GET", "/whatsapp/places" + q).json()
+    assert {d["title"] for d in get()["districts"]} == {"Sivaganga", "Tiruvallur"}
+    siva = local.d["Sivaganga"].id
+    blocks = get(f"?district={siva}")["blocks"]
+    assert {b["title"] for b in blocks} == {"Kallakurichi Block", "Other Block"}
+    assert get(f"?district={local.d['Tiruvallur'].id}")["towns"] == [{"id": local.o["TP1"].id, "title": "Minjur"}]
+    b1 = next(b["id"] for b in blocks if b["title"] == "Kallakurichi Block")
+    assert get(f"?block={b1}")["villages"] == [{"id": local.o["V1"].id, "title": "Kudiyanallur"}]
+
+
+def test_places_need_signature(world):
+    assert world.client.get("/api/v1/whatsapp/places").status_code == 401

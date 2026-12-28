@@ -212,3 +212,61 @@ def list_problems(
         .all()
     )
     return [WhatsAppProblemSummary.model_validate(p, from_attributes=True) for p in problems]
+
+
+# ---- places for the WhatsApp report form ----------------------------------------------
+# The form offers district -> block or town panchayat -> village panchayat, taken from the
+# panchayat office trees, so the place a citizen picks always names a real office.
+
+MAX_PLACES = 200  # a WhatsApp dropdown holds at most 200 options
+
+
+class PlaceOut(BaseModel):
+    id: str
+    title: str
+
+
+class PlacesOut(BaseModel):
+    districts: List[PlaceOut] = []
+    blocks: List[PlaceOut] = []
+    towns: List[PlaceOut] = []
+    villages: List[PlaceOut] = []
+
+
+@router.get("/places", response_model=PlacesOut)
+def list_places(
+    district: Optional[str] = Query(default=None, max_length=20),
+    block: Optional[str] = Query(default=None, max_length=20),
+    _: bytes = Depends(verified_body),
+    db: Session = Depends(get_db),
+):
+    """No filter: districts. district=<id>: its blocks and town panchayats. block=<office id>: its villages."""
+    from app.models.gov_org import DepartmentOffice, GovernmentDepartment
+    from app.models.jurisdiction import District
+
+    def offices(dept_code: str, level: str, **where):
+        q = (
+            db.query(DepartmentOffice)
+            .join(GovernmentDepartment, GovernmentDepartment.id == DepartmentOffice.department_id)
+            .filter(GovernmentDepartment.code == dept_code, DepartmentOffice.level == level,
+                    DepartmentOffice.active.is_(True))
+        )
+        for column, value in where.items():
+            q = q.filter(getattr(DepartmentOffice, column) == value)
+        return [PlaceOut(id=o.id, title=o.name.title()[:80])
+                for o in q.order_by(DepartmentOffice.name).limit(MAX_PLACES)]
+
+    if block:
+        return PlacesOut(villages=offices("PANCHAYAT", "village", parent_id=block))
+    if district:
+        return PlacesOut(blocks=offices("PANCHAYAT", "block", district_id=district),
+                         towns=offices("TOWN_PANCHAYAT", "town_panchayat", district_id=district))
+    ids = {
+        o.district_id for o in db.query(DepartmentOffice.district_id)
+        .join(GovernmentDepartment, GovernmentDepartment.id == DepartmentOffice.department_id)
+        .filter(GovernmentDepartment.code.in_(("PANCHAYAT", "TOWN_PANCHAYAT")),
+                DepartmentOffice.level.in_(("block", "town_panchayat")), DepartmentOffice.active.is_(True))
+        .distinct()
+    }
+    rows = db.query(District).filter(District.id.in_(ids)).order_by(District.name).limit(MAX_PLACES).all() if ids else []
+    return PlacesOut(districts=[PlaceOut(id=d.id, title=d.name[:80]) for d in rows])

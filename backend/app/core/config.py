@@ -113,6 +113,8 @@ class Settings(BaseSettings):
     # WhatsApp bot: shared secret (32+ chars) that signs the bot's requests to
     # /api/v1/whatsapp. Leave empty to turn those endpoints off.
     WHATSAPP_BOT_SECRET: str = ""
+    # Where status changes of WhatsApp reports are pushed, so the reporter gets a message.
+    WHATSAPP_BOT_URL: str = "https://whatsapp-bot.dilipvenkat2006.workers.dev"
 
     @property
     def ai_enabled(self) -> bool:

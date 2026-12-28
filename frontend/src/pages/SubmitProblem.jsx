@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import LocationPicker from '../components/LocationPicker';
+import WhatsAppReport from '../components/WhatsAppReport';
 import { useAuth } from '../context/AuthContext';
 import { problemsApi, aiApi } from '../api/client';
 import { transcribeAudio } from '../lib/puterSpeech';
@@ -270,6 +271,8 @@ export default function SubmitProblem() {
             ))}
           </div>
         </div>
+
+        {!isGovernment && step === 0 && <div className="mb-4"><WhatsAppReport compact /></div>}
 
         {error && <Alert variant="danger" className="mb-4">{error}</Alert>}
 
