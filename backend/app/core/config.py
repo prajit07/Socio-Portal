@@ -50,6 +50,12 @@ class Settings(BaseSettings):
     ROUTE_MIN_CONFIDENCE: float = 0.70
     ROUTE_TIMEOUT: float = 10.0  # seconds
 
+    # Grievance SLA: hours allowed before the assigned office is overdue, by priority.
+    SLA_HOURS_CRITICAL: int = 4
+    SLA_HOURS_HIGH: int = 24
+    SLA_HOURS_MEDIUM: int = 72
+    SLA_HOURS_LOW: int = 168
+
     # Phase 2: LoRA fine-tune inference (Cloudflare BYO LoRA or Modal fallback).
     # Disabled unless fully set. Shadow mode runs LoRA alongside the baseline and
     # logs disagreements without changing user-visible results.

@@ -15,7 +15,7 @@ export const Input = forwardRef(function Input(
       <input
         ref={ref}
         id={inputId}
-        className={`w-full px-4 py-2.5 rounded-btn border border-line bg-white text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors ${
+        className={`w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-[#F8F8FC] text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors ${
           error ? 'border-tag-danger' : ''
         }`}
         {...props}
@@ -42,7 +42,7 @@ export const TextArea = forwardRef(function TextArea(
         ref={ref}
         id={inputId}
         rows={rows}
-        className={`w-full px-4 py-2.5 rounded-btn border border-line bg-white text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors resize-y ${
+        className={`w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-[#F8F8FC] text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors resize-y ${
           error ? 'border-tag-danger' : ''
         }`}
         {...props}

@@ -6,6 +6,10 @@ import { problemsApi, industriesApi, collaborationsApi } from '../api/client';
 import { Button, Card, Input, Select, StatusBadge, Alert, PageLoader } from '../components/ui';
 import DomainMultiSelect from '../components/DomainMultiSelect';
 import { useTranslation } from 'react-i18next';
+import { Briefcase, Handshake, Lightbulb, Target } from 'lucide-react';
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
+import { Panel, Kpi, Tabs, BarRow, Empty } from '../components/gov/ui';
+import { CHART, INK, LIME } from '../components/gov/theme';
 
 const asData = (r) => (r && r.data !== undefined ? r.data : r);
 const INDUSTRY_TYPES = [
@@ -27,7 +31,7 @@ export default function IndustryDashboard() {
   const [collaborations, setCollaborations] = useState([]);
   const [problems, setProblems] = useState([]);
   const [tags, setTags] = useState([]);
-  const [tab, setTab] = useState('proposals');
+  const [tab, setTab] = useState('overview');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -110,6 +114,8 @@ export default function IndustryDashboard() {
   if (loading) return <PageLoader />;
 
   const tabs = [
+    { id: 'overview', label: t('Overview') },
+    { id: 'insights', label: t('Insights') },
     { id: 'proposals', label: t('Posted Proposals') },
     { id: 'collab', label: t('My Collaborations') },
     { id: 'feed', label: t('Government Posts') },
@@ -121,26 +127,21 @@ export default function IndustryDashboard() {
       <Navbar />
       <main className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-6">
-          <h1 className="text-2xl font-extrabold text-primary-navy">{t('Industry Portal')}</h1>
+          <h1 className="gov-dup-title text-2xl font-extrabold text-primary-navy">{t("Industry Portal")}</h1>
           <p className="text-ink-soft mt-1">{t('Discover civic solutions and co-fund impact.')}</p>
         </div>
 
         {error && <Alert variant="danger" className="mb-6">{error}</Alert>}
 
-        <div className="flex flex-wrap gap-2 mb-6">
-          {tabs.map((tb) => (
-            <button
-              key={tb.id}
-              onClick={() => setTab(tb.id)}
-              className={`px-4 py-2 rounded-btn text-sm font-semibold transition ${tab === tb.id ? 'bg-primary text-white' : 'bg-white text-ink-soft border border-line'}`}
-            >
-              {tb.label}
-              {tb.id === 'collab' && collaborations.length > 0 && (
-                <span className="ml-2 rounded-full bg-tag-blue text-white text-xs px-2 py-0.5">{collaborations.length}</span>
-              )}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          className="mb-6"
+          tabs={tabs.map((tb) => ({ key: tb.id, label: tb.label, count: tb.id === 'collab' && collaborations.length ? collaborations.length : undefined }))}
+          tab={tab} onTab={setTab}
+        />
+
+        {(tab === 'overview' || tab === 'insights') && (
+          <IndustryInsights mode={tab} industry={industry} proposals={proposals} collaborations={collaborations} problems={problems} tags={tags} setTab={setTab} t={t} />
+        )}
 
         {tab === 'proposals' && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -246,6 +247,86 @@ export default function IndustryDashboard() {
           </div>
         )}
       </main>
+    </div>
+  );
+}
+
+
+/** Minimal overview and a deeper insights view, both computed from what the portal already loaded. */
+function IndustryInsights({ mode, industry, proposals, collaborations, problems, tags, setTab, t }) {
+  const count = (rows, key) => rows.reduce((m, r) => { const k = r[key] || 'unknown'; m[k] = (m[k] || 0) + 1; return m; }, {});
+  const stages = count(collaborations, 'stage');
+  const categories = count(problems, 'ai_category');
+  const proposalStatus = count(proposals, 'status');
+  const matching = problems.filter((p) => tags.some((tg) => (p.ai_category || '').toLowerCase().includes(String(tg).toLowerCase().split(' ')[0])));
+  const months = {};
+  collaborations.forEach((c) => { if (c.created_at) { const m = String(c.created_at).slice(0, 7); months[m] = (months[m] || 0) + 1; } });
+  const monthly = Object.entries(months).sort().map(([month, n]) => ({ month, count: n }));
+  const entries = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]);
+  const maxOf = (o) => Math.max(1, ...Object.values(o));
+  const active = collaborations.filter((c) => !['completed', 'closed', 'rejected'].includes(c.stage)).length;
+
+  return (
+    <div className="space-y-5">
+      {!industry && <div className="rounded-3xl bg-white p-6 text-sm text-slate-600">{t('Create your industry profile in the Profile tab to start collaborating.')}</div>}
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <Kpi label={t('Proposals open to you')} value={proposals.length} Icon={Lightbulb} tone="violet" />
+        <Kpi label={t('Collaborations')} value={collaborations.length} sub={`${active} ${t('active')}`} Icon={Handshake} tone="green" />
+        <Kpi label={t('Government posts')} value={problems.length} Icon={Briefcase} tone="orange" />
+        <Kpi label={t('Match your domains')} value={matching.length} Icon={Target} tone="blue" />
+      </div>
+
+      {mode === 'overview' && (
+        <div className="grid gap-5 xl:grid-cols-3">
+          <div className="rounded-3xl p-6 text-white xl:col-span-1" style={{ backgroundColor: INK }}>
+            <div className="text-xs font-bold uppercase tracking-wide text-slate-400">{t('Your focus')}</div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {tags.length ? tags.map((tg) => <span key={tg} className="rounded-full px-3 py-1 text-xs font-bold text-[#1D2333]" style={{ backgroundColor: LIME }}>{tg}</span>) : <span className="text-sm text-slate-300">{t('No domains selected yet.')}</span>}
+            </div>
+            <button type="button" onClick={() => setTab('profile')} className="mt-5 cursor-pointer text-xs font-bold text-slate-300 underline">{t('Edit domains')}</button>
+          </div>
+          <Panel title={t('Latest proposals')} className="xl:col-span-2" scroll={300}>
+            <div className="space-y-2.5">
+              {proposals.slice(0, 8).map((pr) => (
+                <button key={pr.id} type="button" onClick={() => setTab('proposals')} className="flex w-full cursor-pointer items-center justify-between rounded-2xl bg-[#F6F6FB] px-4 py-3 text-left hover:bg-[#EDEDF7]">
+                  <span className="truncate text-sm font-bold">{pr.title}</span>
+                  <span className="ml-3 shrink-0 text-[11px] font-semibold text-slate-500">{pr.status}</span>
+                </button>
+              ))}
+              {proposals.length === 0 && <Empty>{t('No proposals have been shared with industry yet.')}</Empty>}
+            </div>
+          </Panel>
+        </div>
+      )}
+
+      {mode === 'insights' && (
+        <div className="grid gap-5 xl:grid-cols-2">
+          <Panel title={t('Collaborations over time')}>
+            {monthly.length === 0 ? <Empty>{t('No collaborations yet.')}</Empty> : (
+              <div className="h-64">
+                <ResponsiveContainer>
+                  <AreaChart data={monthly}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                    <Tooltip />
+                    <Area type="monotone" dataKey="count" stroke={INK} fill={LIME} fillOpacity={0.6} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </Panel>
+          <Panel title={t('Collaboration stages')} scroll={300}>
+            <div className="space-y-3">{entries(stages).map(([k, n], i) => <BarRow key={k} label={k.replace(/_/g, ' ')} value={n} max={maxOf(stages)} color={CHART[i % CHART.length]} />)}{collaborations.length === 0 && <Empty>{t('Nothing yet.')}</Empty>}</div>
+          </Panel>
+          <Panel title={t('Government posts by category')} scroll={320}>
+            <div className="space-y-3">{entries(categories).map(([k, n], i) => <BarRow key={k} label={k === 'unknown' ? 'Uncategorised' : k} value={n} max={maxOf(categories)} color={CHART[i % CHART.length]} />)}{problems.length === 0 && <Empty>{t('Nothing yet.')}</Empty>}</div>
+          </Panel>
+          <Panel title={t('Proposals by status')} scroll={320}>
+            <div className="space-y-3">{entries(proposalStatus).map(([k, n], i) => <BarRow key={k} label={k.replace(/_/g, ' ')} value={n} max={maxOf(proposalStatus)} color={CHART[(i + 3) % CHART.length]} />)}{proposals.length === 0 && <Empty>{t('Nothing yet.')}</Empty>}</div>
+          </Panel>
+        </div>
+      )}
     </div>
   );
 }

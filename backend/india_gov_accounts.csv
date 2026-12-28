@@ -1,0 +1,828 @@
+level,state_ut,district,email,password
+india,India,-,india.gov@socioportal.in,Test@1234
+state,Andhra Pradesh,-,state.andhra_pradesh@socioportal.in,Test@1234
+district,Andhra Pradesh,Alluri Sitharama Raju,dist.andhra_pradesh.alluri_sitharama_raju@socioportal.in,Test@1234
+district,Andhra Pradesh,Anakapalli,dist.andhra_pradesh.anakapalli@socioportal.in,Test@1234
+district,Andhra Pradesh,Ananthapuramu,dist.andhra_pradesh.ananthapuramu@socioportal.in,Test@1234
+district,Andhra Pradesh,Annamayya,dist.andhra_pradesh.annamayya@socioportal.in,Test@1234
+district,Andhra Pradesh,Bapatla,dist.andhra_pradesh.bapatla@socioportal.in,Test@1234
+district,Andhra Pradesh,Chittoor,dist.andhra_pradesh.chittoor@socioportal.in,Test@1234
+district,Andhra Pradesh,Dr. B.R. Ambedkar Konaseema,dist.andhra_pradesh.dr_b_r_ambedkar_konaseema@socioportal.in,Test@1234
+district,Andhra Pradesh,East Godavari,dist.andhra_pradesh.east_godavari@socioportal.in,Test@1234
+district,Andhra Pradesh,Eluru,dist.andhra_pradesh.eluru@socioportal.in,Test@1234
+district,Andhra Pradesh,Guntur,dist.andhra_pradesh.guntur@socioportal.in,Test@1234
+district,Andhra Pradesh,Kakinada,dist.andhra_pradesh.kakinada@socioportal.in,Test@1234
+district,Andhra Pradesh,Krishna,dist.andhra_pradesh.krishna@socioportal.in,Test@1234
+district,Andhra Pradesh,Kurnool,dist.andhra_pradesh.kurnool@socioportal.in,Test@1234
+district,Andhra Pradesh,Markapuram,dist.andhra_pradesh.markapuram@socioportal.in,Test@1234
+district,Andhra Pradesh,Nandyal,dist.andhra_pradesh.nandyal@socioportal.in,Test@1234
+district,Andhra Pradesh,NTR,dist.andhra_pradesh.ntr@socioportal.in,Test@1234
+district,Andhra Pradesh,Palnadu,dist.andhra_pradesh.palnadu@socioportal.in,Test@1234
+district,Andhra Pradesh,Parvathipuram Manyam,dist.andhra_pradesh.parvathipuram_manyam@socioportal.in,Test@1234
+district,Andhra Pradesh,Polavaram,dist.andhra_pradesh.polavaram@socioportal.in,Test@1234
+district,Andhra Pradesh,Prakasam,dist.andhra_pradesh.prakasam@socioportal.in,Test@1234
+district,Andhra Pradesh,Sri Potti Sriramulu Nellore,dist.andhra_pradesh.sri_potti_sriramulu_nellore@socioportal.in,Test@1234
+district,Andhra Pradesh,Sri Sathya Sai,dist.andhra_pradesh.sri_sathya_sai@socioportal.in,Test@1234
+district,Andhra Pradesh,Srikakulam,dist.andhra_pradesh.srikakulam@socioportal.in,Test@1234
+district,Andhra Pradesh,Tirupati,dist.andhra_pradesh.tirupati@socioportal.in,Test@1234
+district,Andhra Pradesh,Visakhapatnam,dist.andhra_pradesh.visakhapatnam@socioportal.in,Test@1234
+district,Andhra Pradesh,Vizianagaram,dist.andhra_pradesh.vizianagaram@socioportal.in,Test@1234
+district,Andhra Pradesh,West Godavari,dist.andhra_pradesh.west_godavari@socioportal.in,Test@1234
+district,Andhra Pradesh,YSR Kadapa,dist.andhra_pradesh.ysr_kadapa@socioportal.in,Test@1234
+state,Arunachal Pradesh,-,state.arunachal_pradesh@socioportal.in,Test@1234
+district,Arunachal Pradesh,Anjaw,dist.arunachal_pradesh.anjaw@socioportal.in,Test@1234
+district,Arunachal Pradesh,Bichom,dist.arunachal_pradesh.bichom@socioportal.in,Test@1234
+district,Arunachal Pradesh,Changlang,dist.arunachal_pradesh.changlang@socioportal.in,Test@1234
+district,Arunachal Pradesh,Dibang Valley,dist.arunachal_pradesh.dibang_valley@socioportal.in,Test@1234
+district,Arunachal Pradesh,East Kameng,dist.arunachal_pradesh.east_kameng@socioportal.in,Test@1234
+district,Arunachal Pradesh,East Siang,dist.arunachal_pradesh.east_siang@socioportal.in,Test@1234
+district,Arunachal Pradesh,Kamle,dist.arunachal_pradesh.kamle@socioportal.in,Test@1234
+district,Arunachal Pradesh,Keyi Panyor,dist.arunachal_pradesh.keyi_panyor@socioportal.in,Test@1234
+district,Arunachal Pradesh,Kra Daadi,dist.arunachal_pradesh.kra_daadi@socioportal.in,Test@1234
+district,Arunachal Pradesh,Kurung Kumey,dist.arunachal_pradesh.kurung_kumey@socioportal.in,Test@1234
+district,Arunachal Pradesh,Leparada,dist.arunachal_pradesh.leparada@socioportal.in,Test@1234
+district,Arunachal Pradesh,Lohit,dist.arunachal_pradesh.lohit@socioportal.in,Test@1234
+district,Arunachal Pradesh,Longding,dist.arunachal_pradesh.longding@socioportal.in,Test@1234
+district,Arunachal Pradesh,Lower Dibang Valley,dist.arunachal_pradesh.lower_dibang_valley@socioportal.in,Test@1234
+district,Arunachal Pradesh,Lower Siang,dist.arunachal_pradesh.lower_siang@socioportal.in,Test@1234
+district,Arunachal Pradesh,Lower Subansiri,dist.arunachal_pradesh.lower_subansiri@socioportal.in,Test@1234
+district,Arunachal Pradesh,Namsai,dist.arunachal_pradesh.namsai@socioportal.in,Test@1234
+district,Arunachal Pradesh,Pakke Kessang,dist.arunachal_pradesh.pakke_kessang@socioportal.in,Test@1234
+district,Arunachal Pradesh,Papum Pare,dist.arunachal_pradesh.papum_pare@socioportal.in,Test@1234
+district,Arunachal Pradesh,Shi Yomi,dist.arunachal_pradesh.shi_yomi@socioportal.in,Test@1234
+district,Arunachal Pradesh,Siang,dist.arunachal_pradesh.siang@socioportal.in,Test@1234
+district,Arunachal Pradesh,Tawang,dist.arunachal_pradesh.tawang@socioportal.in,Test@1234
+district,Arunachal Pradesh,Tirap,dist.arunachal_pradesh.tirap@socioportal.in,Test@1234
+district,Arunachal Pradesh,Upper Siang,dist.arunachal_pradesh.upper_siang@socioportal.in,Test@1234
+district,Arunachal Pradesh,Upper Subansiri,dist.arunachal_pradesh.upper_subansiri@socioportal.in,Test@1234
+district,Arunachal Pradesh,West Kameng,dist.arunachal_pradesh.west_kameng@socioportal.in,Test@1234
+district,Arunachal Pradesh,West Siang,dist.arunachal_pradesh.west_siang@socioportal.in,Test@1234
+state,Assam,-,state.assam@socioportal.in,Test@1234
+district,Assam,Bajali,dist.assam.bajali@socioportal.in,Test@1234
+district,Assam,Baksa,dist.assam.baksa@socioportal.in,Test@1234
+district,Assam,Barpeta,dist.assam.barpeta@socioportal.in,Test@1234
+district,Assam,Biswanath,dist.assam.biswanath@socioportal.in,Test@1234
+district,Assam,Bongaigaon,dist.assam.bongaigaon@socioportal.in,Test@1234
+district,Assam,Cachar,dist.assam.cachar@socioportal.in,Test@1234
+district,Assam,Charaideo,dist.assam.charaideo@socioportal.in,Test@1234
+district,Assam,Chirang,dist.assam.chirang@socioportal.in,Test@1234
+district,Assam,Darrang,dist.assam.darrang@socioportal.in,Test@1234
+district,Assam,Dhemaji,dist.assam.dhemaji@socioportal.in,Test@1234
+district,Assam,Dhubri,dist.assam.dhubri@socioportal.in,Test@1234
+district,Assam,Dibrugarh,dist.assam.dibrugarh@socioportal.in,Test@1234
+district,Assam,Dima Hasao,dist.assam.dima_hasao@socioportal.in,Test@1234
+district,Assam,Goalpara,dist.assam.goalpara@socioportal.in,Test@1234
+district,Assam,Golaghat,dist.assam.golaghat@socioportal.in,Test@1234
+district,Assam,Hailakandi,dist.assam.hailakandi@socioportal.in,Test@1234
+district,Assam,Hojai,dist.assam.hojai@socioportal.in,Test@1234
+district,Assam,Jorhat,dist.assam.jorhat@socioportal.in,Test@1234
+district,Assam,Kamrup,dist.assam.kamrup@socioportal.in,Test@1234
+district,Assam,Kamrup Metropolitan,dist.assam.kamrup_metropolitan@socioportal.in,Test@1234
+district,Assam,Karbi Anglong,dist.assam.karbi_anglong@socioportal.in,Test@1234
+district,Assam,Kokrajhar,dist.assam.kokrajhar@socioportal.in,Test@1234
+district,Assam,Lakhimpur,dist.assam.lakhimpur@socioportal.in,Test@1234
+district,Assam,Majuli,dist.assam.majuli@socioportal.in,Test@1234
+district,Assam,Morigaon,dist.assam.morigaon@socioportal.in,Test@1234
+district,Assam,Nagaon,dist.assam.nagaon@socioportal.in,Test@1234
+district,Assam,Nalbari,dist.assam.nalbari@socioportal.in,Test@1234
+district,Assam,Sivasagar,dist.assam.sivasagar@socioportal.in,Test@1234
+district,Assam,Sonitpur,dist.assam.sonitpur@socioportal.in,Test@1234
+district,Assam,South Salmara-Mankachar,dist.assam.south_salmara_mankachar@socioportal.in,Test@1234
+district,Assam,Sribhumi,dist.assam.sribhumi@socioportal.in,Test@1234
+district,Assam,Tamulpur,dist.assam.tamulpur@socioportal.in,Test@1234
+district,Assam,Tinsukia,dist.assam.tinsukia@socioportal.in,Test@1234
+district,Assam,Udalguri,dist.assam.udalguri@socioportal.in,Test@1234
+district,Assam,West Karbi Anglong,dist.assam.west_karbi_anglong@socioportal.in,Test@1234
+state,Bihar,-,state.bihar@socioportal.in,Test@1234
+district,Bihar,Araria,dist.bihar.araria@socioportal.in,Test@1234
+district,Bihar,Arwal,dist.bihar.arwal@socioportal.in,Test@1234
+district,Bihar,Aurangabad,dist.bihar.aurangabad@socioportal.in,Test@1234
+district,Bihar,Banka,dist.bihar.banka@socioportal.in,Test@1234
+district,Bihar,Begusarai,dist.bihar.begusarai@socioportal.in,Test@1234
+district,Bihar,Bhagalpur,dist.bihar.bhagalpur@socioportal.in,Test@1234
+district,Bihar,Bhojpur,dist.bihar.bhojpur@socioportal.in,Test@1234
+district,Bihar,Buxar,dist.bihar.buxar@socioportal.in,Test@1234
+district,Bihar,Darbhanga,dist.bihar.darbhanga@socioportal.in,Test@1234
+district,Bihar,Gaya (Gayaji),dist.bihar.gaya_gayaji@socioportal.in,Test@1234
+district,Bihar,Gopalganj,dist.bihar.gopalganj@socioportal.in,Test@1234
+district,Bihar,Jamui,dist.bihar.jamui@socioportal.in,Test@1234
+district,Bihar,Jehanabad,dist.bihar.jehanabad@socioportal.in,Test@1234
+district,Bihar,Kaimur (Bhabua),dist.bihar.kaimur_bhabua@socioportal.in,Test@1234
+district,Bihar,Katihar,dist.bihar.katihar@socioportal.in,Test@1234
+district,Bihar,Khagaria,dist.bihar.khagaria@socioportal.in,Test@1234
+district,Bihar,Kishanganj,dist.bihar.kishanganj@socioportal.in,Test@1234
+district,Bihar,Lakhisarai,dist.bihar.lakhisarai@socioportal.in,Test@1234
+district,Bihar,Madhepura,dist.bihar.madhepura@socioportal.in,Test@1234
+district,Bihar,Madhubani,dist.bihar.madhubani@socioportal.in,Test@1234
+district,Bihar,Munger,dist.bihar.munger@socioportal.in,Test@1234
+district,Bihar,Muzaffarpur,dist.bihar.muzaffarpur@socioportal.in,Test@1234
+district,Bihar,Nalanda,dist.bihar.nalanda@socioportal.in,Test@1234
+district,Bihar,Nawada,dist.bihar.nawada@socioportal.in,Test@1234
+district,Bihar,Pashchim Champaran,dist.bihar.pashchim_champaran@socioportal.in,Test@1234
+district,Bihar,Patna,dist.bihar.patna@socioportal.in,Test@1234
+district,Bihar,Purbi Champaran,dist.bihar.purbi_champaran@socioportal.in,Test@1234
+district,Bihar,Purnia,dist.bihar.purnia@socioportal.in,Test@1234
+district,Bihar,Rohtas,dist.bihar.rohtas@socioportal.in,Test@1234
+district,Bihar,Saharsa,dist.bihar.saharsa@socioportal.in,Test@1234
+district,Bihar,Samastipur,dist.bihar.samastipur@socioportal.in,Test@1234
+district,Bihar,Saran,dist.bihar.saran@socioportal.in,Test@1234
+district,Bihar,Sheikhpura,dist.bihar.sheikhpura@socioportal.in,Test@1234
+district,Bihar,Sheohar,dist.bihar.sheohar@socioportal.in,Test@1234
+district,Bihar,Sitamarhi,dist.bihar.sitamarhi@socioportal.in,Test@1234
+district,Bihar,Siwan,dist.bihar.siwan@socioportal.in,Test@1234
+district,Bihar,Supaul,dist.bihar.supaul@socioportal.in,Test@1234
+district,Bihar,Vaishali,dist.bihar.vaishali@socioportal.in,Test@1234
+state,Chhattisgarh,-,state.chhattisgarh@socioportal.in,Test@1234
+district,Chhattisgarh,Balod,dist.chhattisgarh.balod@socioportal.in,Test@1234
+district,Chhattisgarh,Balodabazar-Bhatapara,dist.chhattisgarh.balodabazar_bhatapara@socioportal.in,Test@1234
+district,Chhattisgarh,Balrampur-Ramanujganj,dist.chhattisgarh.balrampur_ramanujganj@socioportal.in,Test@1234
+district,Chhattisgarh,Bastar,dist.chhattisgarh.bastar@socioportal.in,Test@1234
+district,Chhattisgarh,Bemetara,dist.chhattisgarh.bemetara@socioportal.in,Test@1234
+district,Chhattisgarh,Bijapur,dist.chhattisgarh.bijapur@socioportal.in,Test@1234
+district,Chhattisgarh,Bilaspur,dist.chhattisgarh.bilaspur@socioportal.in,Test@1234
+district,Chhattisgarh,Dakshin Bastar Dantewada,dist.chhattisgarh.dakshin_bastar_dantewada@socioportal.in,Test@1234
+district,Chhattisgarh,Dhamtari,dist.chhattisgarh.dhamtari@socioportal.in,Test@1234
+district,Chhattisgarh,Durg,dist.chhattisgarh.durg@socioportal.in,Test@1234
+district,Chhattisgarh,Gariyaband,dist.chhattisgarh.gariyaband@socioportal.in,Test@1234
+district,Chhattisgarh,Gaurela-Pendra-Marwahi,dist.chhattisgarh.gaurela_pendra_marwahi@socioportal.in,Test@1234
+district,Chhattisgarh,Janjgir-Champa,dist.chhattisgarh.janjgir_champa@socioportal.in,Test@1234
+district,Chhattisgarh,Jashpur,dist.chhattisgarh.jashpur@socioportal.in,Test@1234
+district,Chhattisgarh,Kabeerdham,dist.chhattisgarh.kabeerdham@socioportal.in,Test@1234
+district,Chhattisgarh,Khairagarh-Chhuikhadan-Gandai,dist.chhattisgarh.khairagarh_chhuikhadan_gandai@socioportal.in,Test@1234
+district,Chhattisgarh,Kondagaon,dist.chhattisgarh.kondagaon@socioportal.in,Test@1234
+district,Chhattisgarh,Korba,dist.chhattisgarh.korba@socioportal.in,Test@1234
+district,Chhattisgarh,Korea,dist.chhattisgarh.korea@socioportal.in,Test@1234
+district,Chhattisgarh,Mahasamund,dist.chhattisgarh.mahasamund@socioportal.in,Test@1234
+district,Chhattisgarh,Manendragarh-Chirmiri-Bharatpur (M C B),dist.chhattisgarh.manendragarh_chirmiri_bharatpur_m_c_b@socioportal.in,Test@1234
+district,Chhattisgarh,Mohla-Manpur-Ambagarh Chouki,dist.chhattisgarh.mohla_manpur_ambagarh_chouki@socioportal.in,Test@1234
+district,Chhattisgarh,Mungeli,dist.chhattisgarh.mungeli@socioportal.in,Test@1234
+district,Chhattisgarh,Narayanpur,dist.chhattisgarh.narayanpur@socioportal.in,Test@1234
+district,Chhattisgarh,Raigarh,dist.chhattisgarh.raigarh@socioportal.in,Test@1234
+district,Chhattisgarh,Raipur,dist.chhattisgarh.raipur@socioportal.in,Test@1234
+district,Chhattisgarh,Rajnandgaon,dist.chhattisgarh.rajnandgaon@socioportal.in,Test@1234
+district,Chhattisgarh,Sakti,dist.chhattisgarh.sakti@socioportal.in,Test@1234
+district,Chhattisgarh,Sarangarh-Bilaigarh,dist.chhattisgarh.sarangarh_bilaigarh@socioportal.in,Test@1234
+district,Chhattisgarh,Sukma,dist.chhattisgarh.sukma@socioportal.in,Test@1234
+district,Chhattisgarh,Surajpur,dist.chhattisgarh.surajpur@socioportal.in,Test@1234
+district,Chhattisgarh,Surguja,dist.chhattisgarh.surguja@socioportal.in,Test@1234
+district,Chhattisgarh,Uttar Bastar Kanker,dist.chhattisgarh.uttar_bastar_kanker@socioportal.in,Test@1234
+state,Goa,-,state.goa@socioportal.in,Test@1234
+district,Goa,Kushavati,dist.goa.kushavati@socioportal.in,Test@1234
+district,Goa,North Goa,dist.goa.north_goa@socioportal.in,Test@1234
+district,Goa,South Goa,dist.goa.south_goa@socioportal.in,Test@1234
+state,Gujarat,-,state.gujarat@socioportal.in,Test@1234
+district,Gujarat,Ahmedabad,dist.gujarat.ahmedabad@socioportal.in,Test@1234
+district,Gujarat,Amreli,dist.gujarat.amreli@socioportal.in,Test@1234
+district,Gujarat,Anand,dist.gujarat.anand@socioportal.in,Test@1234
+district,Gujarat,Arvalli,dist.gujarat.arvalli@socioportal.in,Test@1234
+district,Gujarat,Banas Kantha,dist.gujarat.banas_kantha@socioportal.in,Test@1234
+district,Gujarat,Bharuch,dist.gujarat.bharuch@socioportal.in,Test@1234
+district,Gujarat,Bhavnagar,dist.gujarat.bhavnagar@socioportal.in,Test@1234
+district,Gujarat,Botad,dist.gujarat.botad@socioportal.in,Test@1234
+district,Gujarat,Chhotaudepur,dist.gujarat.chhotaudepur@socioportal.in,Test@1234
+district,Gujarat,Dahod,dist.gujarat.dahod@socioportal.in,Test@1234
+district,Gujarat,Dangs,dist.gujarat.dangs@socioportal.in,Test@1234
+district,Gujarat,Devbhumi Dwarka,dist.gujarat.devbhumi_dwarka@socioportal.in,Test@1234
+district,Gujarat,Gandhinagar,dist.gujarat.gandhinagar@socioportal.in,Test@1234
+district,Gujarat,Gir Somnath,dist.gujarat.gir_somnath@socioportal.in,Test@1234
+district,Gujarat,Jamnagar,dist.gujarat.jamnagar@socioportal.in,Test@1234
+district,Gujarat,Junagadh,dist.gujarat.junagadh@socioportal.in,Test@1234
+district,Gujarat,Kachchh,dist.gujarat.kachchh@socioportal.in,Test@1234
+district,Gujarat,Kheda,dist.gujarat.kheda@socioportal.in,Test@1234
+district,Gujarat,Mahesana,dist.gujarat.mahesana@socioportal.in,Test@1234
+district,Gujarat,Mahisagar,dist.gujarat.mahisagar@socioportal.in,Test@1234
+district,Gujarat,Morbi,dist.gujarat.morbi@socioportal.in,Test@1234
+district,Gujarat,Narmada,dist.gujarat.narmada@socioportal.in,Test@1234
+district,Gujarat,Navsari,dist.gujarat.navsari@socioportal.in,Test@1234
+district,Gujarat,Panch Mahals,dist.gujarat.panch_mahals@socioportal.in,Test@1234
+district,Gujarat,Patan,dist.gujarat.patan@socioportal.in,Test@1234
+district,Gujarat,Porbandar,dist.gujarat.porbandar@socioportal.in,Test@1234
+district,Gujarat,Rajkot,dist.gujarat.rajkot@socioportal.in,Test@1234
+district,Gujarat,Sabar Kantha,dist.gujarat.sabar_kantha@socioportal.in,Test@1234
+district,Gujarat,Surat,dist.gujarat.surat@socioportal.in,Test@1234
+district,Gujarat,Surendranagar,dist.gujarat.surendranagar@socioportal.in,Test@1234
+district,Gujarat,Tapi,dist.gujarat.tapi@socioportal.in,Test@1234
+district,Gujarat,Vadodara,dist.gujarat.vadodara@socioportal.in,Test@1234
+district,Gujarat,Valsad,dist.gujarat.valsad@socioportal.in,Test@1234
+district,Gujarat,Vav-Tharad,dist.gujarat.vav_tharad@socioportal.in,Test@1234
+state,Haryana,-,state.haryana@socioportal.in,Test@1234
+district,Haryana,Ambala,dist.haryana.ambala@socioportal.in,Test@1234
+district,Haryana,Bhiwani,dist.haryana.bhiwani@socioportal.in,Test@1234
+district,Haryana,Charkhi Dadri,dist.haryana.charkhi_dadri@socioportal.in,Test@1234
+district,Haryana,Faridabad,dist.haryana.faridabad@socioportal.in,Test@1234
+district,Haryana,Fatehabad,dist.haryana.fatehabad@socioportal.in,Test@1234
+district,Haryana,Gurugram,dist.haryana.gurugram@socioportal.in,Test@1234
+district,Haryana,Hansi,dist.haryana.hansi@socioportal.in,Test@1234
+district,Haryana,Hisar,dist.haryana.hisar@socioportal.in,Test@1234
+district,Haryana,Jhajjar,dist.haryana.jhajjar@socioportal.in,Test@1234
+district,Haryana,Jind,dist.haryana.jind@socioportal.in,Test@1234
+district,Haryana,Kaithal,dist.haryana.kaithal@socioportal.in,Test@1234
+district,Haryana,Karnal,dist.haryana.karnal@socioportal.in,Test@1234
+district,Haryana,Kurukshetra,dist.haryana.kurukshetra@socioportal.in,Test@1234
+district,Haryana,Mahendragarh,dist.haryana.mahendragarh@socioportal.in,Test@1234
+district,Haryana,Nuh,dist.haryana.nuh@socioportal.in,Test@1234
+district,Haryana,Palwal,dist.haryana.palwal@socioportal.in,Test@1234
+district,Haryana,Panchkula,dist.haryana.panchkula@socioportal.in,Test@1234
+district,Haryana,Panipat,dist.haryana.panipat@socioportal.in,Test@1234
+district,Haryana,Rewari,dist.haryana.rewari@socioportal.in,Test@1234
+district,Haryana,Rohtak,dist.haryana.rohtak@socioportal.in,Test@1234
+district,Haryana,Sirsa,dist.haryana.sirsa@socioportal.in,Test@1234
+district,Haryana,Sonipat,dist.haryana.sonipat@socioportal.in,Test@1234
+district,Haryana,Yamunanagar,dist.haryana.yamunanagar@socioportal.in,Test@1234
+state,Himachal Pradesh,-,state.himachal_pradesh@socioportal.in,Test@1234
+district,Himachal Pradesh,Bilaspur,dist.himachal_pradesh.bilaspur@socioportal.in,Test@1234
+district,Himachal Pradesh,Chamba,dist.himachal_pradesh.chamba@socioportal.in,Test@1234
+district,Himachal Pradesh,Hamirpur,dist.himachal_pradesh.hamirpur@socioportal.in,Test@1234
+district,Himachal Pradesh,Kangra,dist.himachal_pradesh.kangra@socioportal.in,Test@1234
+district,Himachal Pradesh,Kinnaur,dist.himachal_pradesh.kinnaur@socioportal.in,Test@1234
+district,Himachal Pradesh,Kullu,dist.himachal_pradesh.kullu@socioportal.in,Test@1234
+district,Himachal Pradesh,Lahaul and Spiti,dist.himachal_pradesh.lahaul_and_spiti@socioportal.in,Test@1234
+district,Himachal Pradesh,Mandi,dist.himachal_pradesh.mandi@socioportal.in,Test@1234
+district,Himachal Pradesh,Shimla,dist.himachal_pradesh.shimla@socioportal.in,Test@1234
+district,Himachal Pradesh,Sirmaur,dist.himachal_pradesh.sirmaur@socioportal.in,Test@1234
+district,Himachal Pradesh,Solan,dist.himachal_pradesh.solan@socioportal.in,Test@1234
+district,Himachal Pradesh,Una,dist.himachal_pradesh.una@socioportal.in,Test@1234
+state,Jharkhand,-,state.jharkhand@socioportal.in,Test@1234
+district,Jharkhand,Bokaro,dist.jharkhand.bokaro@socioportal.in,Test@1234
+district,Jharkhand,Chatra,dist.jharkhand.chatra@socioportal.in,Test@1234
+district,Jharkhand,Deoghar,dist.jharkhand.deoghar@socioportal.in,Test@1234
+district,Jharkhand,Dhanbad,dist.jharkhand.dhanbad@socioportal.in,Test@1234
+district,Jharkhand,Dumka,dist.jharkhand.dumka@socioportal.in,Test@1234
+district,Jharkhand,East Singhbhum,dist.jharkhand.east_singhbhum@socioportal.in,Test@1234
+district,Jharkhand,Garhwa,dist.jharkhand.garhwa@socioportal.in,Test@1234
+district,Jharkhand,Giridih,dist.jharkhand.giridih@socioportal.in,Test@1234
+district,Jharkhand,Godda,dist.jharkhand.godda@socioportal.in,Test@1234
+district,Jharkhand,Gumla,dist.jharkhand.gumla@socioportal.in,Test@1234
+district,Jharkhand,Hazaribagh,dist.jharkhand.hazaribagh@socioportal.in,Test@1234
+district,Jharkhand,Jamtara,dist.jharkhand.jamtara@socioportal.in,Test@1234
+district,Jharkhand,Khunti,dist.jharkhand.khunti@socioportal.in,Test@1234
+district,Jharkhand,Koderma,dist.jharkhand.koderma@socioportal.in,Test@1234
+district,Jharkhand,Latehar,dist.jharkhand.latehar@socioportal.in,Test@1234
+district,Jharkhand,Lohardaga,dist.jharkhand.lohardaga@socioportal.in,Test@1234
+district,Jharkhand,Pakur,dist.jharkhand.pakur@socioportal.in,Test@1234
+district,Jharkhand,Palamu,dist.jharkhand.palamu@socioportal.in,Test@1234
+district,Jharkhand,Ramgarh,dist.jharkhand.ramgarh@socioportal.in,Test@1234
+district,Jharkhand,Ranchi,dist.jharkhand.ranchi@socioportal.in,Test@1234
+district,Jharkhand,Sahebganj,dist.jharkhand.sahebganj@socioportal.in,Test@1234
+district,Jharkhand,Saraikela Kharsawan,dist.jharkhand.saraikela_kharsawan@socioportal.in,Test@1234
+district,Jharkhand,Simdega,dist.jharkhand.simdega@socioportal.in,Test@1234
+district,Jharkhand,West Singhbhum,dist.jharkhand.west_singhbhum@socioportal.in,Test@1234
+state,Karnataka,-,state.karnataka@socioportal.in,Test@1234
+district,Karnataka,Bagalkote,dist.karnataka.bagalkote@socioportal.in,Test@1234
+district,Karnataka,Ballari,dist.karnataka.ballari@socioportal.in,Test@1234
+district,Karnataka,Belagavi,dist.karnataka.belagavi@socioportal.in,Test@1234
+district,Karnataka,Bengaluru Rural,dist.karnataka.bengaluru_rural@socioportal.in,Test@1234
+district,Karnataka,Bengaluru South,dist.karnataka.bengaluru_south@socioportal.in,Test@1234
+district,Karnataka,Bengaluru Urban,dist.karnataka.bengaluru_urban@socioportal.in,Test@1234
+district,Karnataka,Bidar,dist.karnataka.bidar@socioportal.in,Test@1234
+district,Karnataka,Chamarajanagar,dist.karnataka.chamarajanagar@socioportal.in,Test@1234
+district,Karnataka,Chikkaballapura,dist.karnataka.chikkaballapura@socioportal.in,Test@1234
+district,Karnataka,Chikkamagaluru,dist.karnataka.chikkamagaluru@socioportal.in,Test@1234
+district,Karnataka,Chitradurga,dist.karnataka.chitradurga@socioportal.in,Test@1234
+district,Karnataka,Dakshina Kannada,dist.karnataka.dakshina_kannada@socioportal.in,Test@1234
+district,Karnataka,Davanagere,dist.karnataka.davanagere@socioportal.in,Test@1234
+district,Karnataka,Dharwad,dist.karnataka.dharwad@socioportal.in,Test@1234
+district,Karnataka,Gadag,dist.karnataka.gadag@socioportal.in,Test@1234
+district,Karnataka,Hassan,dist.karnataka.hassan@socioportal.in,Test@1234
+district,Karnataka,Haveri,dist.karnataka.haveri@socioportal.in,Test@1234
+district,Karnataka,Kalaburagi,dist.karnataka.kalaburagi@socioportal.in,Test@1234
+district,Karnataka,Kodagu,dist.karnataka.kodagu@socioportal.in,Test@1234
+district,Karnataka,Kolar,dist.karnataka.kolar@socioportal.in,Test@1234
+district,Karnataka,Koppal,dist.karnataka.koppal@socioportal.in,Test@1234
+district,Karnataka,Mandya,dist.karnataka.mandya@socioportal.in,Test@1234
+district,Karnataka,Mysuru,dist.karnataka.mysuru@socioportal.in,Test@1234
+district,Karnataka,Raichur,dist.karnataka.raichur@socioportal.in,Test@1234
+district,Karnataka,Shivamogga,dist.karnataka.shivamogga@socioportal.in,Test@1234
+district,Karnataka,Tumakuru,dist.karnataka.tumakuru@socioportal.in,Test@1234
+district,Karnataka,Udupi,dist.karnataka.udupi@socioportal.in,Test@1234
+district,Karnataka,Uttara Kannada,dist.karnataka.uttara_kannada@socioportal.in,Test@1234
+district,Karnataka,Vijayanagara,dist.karnataka.vijayanagara@socioportal.in,Test@1234
+district,Karnataka,Vijayapura,dist.karnataka.vijayapura@socioportal.in,Test@1234
+district,Karnataka,Yadgir,dist.karnataka.yadgir@socioportal.in,Test@1234
+state,Kerala,-,state.kerala@socioportal.in,Test@1234
+district,Kerala,Alappuzha,dist.kerala.alappuzha@socioportal.in,Test@1234
+district,Kerala,Ernakulam,dist.kerala.ernakulam@socioportal.in,Test@1234
+district,Kerala,Idukki,dist.kerala.idukki@socioportal.in,Test@1234
+district,Kerala,Kannur,dist.kerala.kannur@socioportal.in,Test@1234
+district,Kerala,Kasaragod,dist.kerala.kasaragod@socioportal.in,Test@1234
+district,Kerala,Kollam,dist.kerala.kollam@socioportal.in,Test@1234
+district,Kerala,Kottayam,dist.kerala.kottayam@socioportal.in,Test@1234
+district,Kerala,Kozhikode,dist.kerala.kozhikode@socioportal.in,Test@1234
+district,Kerala,Malappuram,dist.kerala.malappuram@socioportal.in,Test@1234
+district,Kerala,Palakkad,dist.kerala.palakkad@socioportal.in,Test@1234
+district,Kerala,Pathanamthitta,dist.kerala.pathanamthitta@socioportal.in,Test@1234
+district,Kerala,Thiruvananthapuram,dist.kerala.thiruvananthapuram@socioportal.in,Test@1234
+district,Kerala,Thrissur,dist.kerala.thrissur@socioportal.in,Test@1234
+district,Kerala,Wayanad,dist.kerala.wayanad@socioportal.in,Test@1234
+state,Madhya Pradesh,-,state.madhya_pradesh@socioportal.in,Test@1234
+district,Madhya Pradesh,Agar-Malwa,dist.madhya_pradesh.agar_malwa@socioportal.in,Test@1234
+district,Madhya Pradesh,Alirajpur,dist.madhya_pradesh.alirajpur@socioportal.in,Test@1234
+district,Madhya Pradesh,Anuppur,dist.madhya_pradesh.anuppur@socioportal.in,Test@1234
+district,Madhya Pradesh,Ashoknagar,dist.madhya_pradesh.ashoknagar@socioportal.in,Test@1234
+district,Madhya Pradesh,Balaghat,dist.madhya_pradesh.balaghat@socioportal.in,Test@1234
+district,Madhya Pradesh,Barwani,dist.madhya_pradesh.barwani@socioportal.in,Test@1234
+district,Madhya Pradesh,Betul,dist.madhya_pradesh.betul@socioportal.in,Test@1234
+district,Madhya Pradesh,Bhind,dist.madhya_pradesh.bhind@socioportal.in,Test@1234
+district,Madhya Pradesh,Bhopal,dist.madhya_pradesh.bhopal@socioportal.in,Test@1234
+district,Madhya Pradesh,Burhanpur,dist.madhya_pradesh.burhanpur@socioportal.in,Test@1234
+district,Madhya Pradesh,Chhatarpur,dist.madhya_pradesh.chhatarpur@socioportal.in,Test@1234
+district,Madhya Pradesh,Chhindwara,dist.madhya_pradesh.chhindwara@socioportal.in,Test@1234
+district,Madhya Pradesh,Damoh,dist.madhya_pradesh.damoh@socioportal.in,Test@1234
+district,Madhya Pradesh,Datia,dist.madhya_pradesh.datia@socioportal.in,Test@1234
+district,Madhya Pradesh,Dewas,dist.madhya_pradesh.dewas@socioportal.in,Test@1234
+district,Madhya Pradesh,Dhar,dist.madhya_pradesh.dhar@socioportal.in,Test@1234
+district,Madhya Pradesh,Dindori,dist.madhya_pradesh.dindori@socioportal.in,Test@1234
+district,Madhya Pradesh,Guna,dist.madhya_pradesh.guna@socioportal.in,Test@1234
+district,Madhya Pradesh,Gwalior,dist.madhya_pradesh.gwalior@socioportal.in,Test@1234
+district,Madhya Pradesh,Harda,dist.madhya_pradesh.harda@socioportal.in,Test@1234
+district,Madhya Pradesh,Indore,dist.madhya_pradesh.indore@socioportal.in,Test@1234
+district,Madhya Pradesh,Jabalpur,dist.madhya_pradesh.jabalpur@socioportal.in,Test@1234
+district,Madhya Pradesh,Jhabua,dist.madhya_pradesh.jhabua@socioportal.in,Test@1234
+district,Madhya Pradesh,Katni,dist.madhya_pradesh.katni@socioportal.in,Test@1234
+district,Madhya Pradesh,Khandwa,dist.madhya_pradesh.khandwa@socioportal.in,Test@1234
+district,Madhya Pradesh,Khargone,dist.madhya_pradesh.khargone@socioportal.in,Test@1234
+district,Madhya Pradesh,Maihar,dist.madhya_pradesh.maihar@socioportal.in,Test@1234
+district,Madhya Pradesh,Mandla,dist.madhya_pradesh.mandla@socioportal.in,Test@1234
+district,Madhya Pradesh,Mandsaur,dist.madhya_pradesh.mandsaur@socioportal.in,Test@1234
+district,Madhya Pradesh,Mauganj,dist.madhya_pradesh.mauganj@socioportal.in,Test@1234
+district,Madhya Pradesh,Morena,dist.madhya_pradesh.morena@socioportal.in,Test@1234
+district,Madhya Pradesh,Narmadapuram,dist.madhya_pradesh.narmadapuram@socioportal.in,Test@1234
+district,Madhya Pradesh,Narsinghpur,dist.madhya_pradesh.narsinghpur@socioportal.in,Test@1234
+district,Madhya Pradesh,Neemuch,dist.madhya_pradesh.neemuch@socioportal.in,Test@1234
+district,Madhya Pradesh,Niwari,dist.madhya_pradesh.niwari@socioportal.in,Test@1234
+district,Madhya Pradesh,Pandhurna,dist.madhya_pradesh.pandhurna@socioportal.in,Test@1234
+district,Madhya Pradesh,Panna,dist.madhya_pradesh.panna@socioportal.in,Test@1234
+district,Madhya Pradesh,Raisen,dist.madhya_pradesh.raisen@socioportal.in,Test@1234
+district,Madhya Pradesh,Rajgarh,dist.madhya_pradesh.rajgarh@socioportal.in,Test@1234
+district,Madhya Pradesh,Ratlam,dist.madhya_pradesh.ratlam@socioportal.in,Test@1234
+district,Madhya Pradesh,Rewa,dist.madhya_pradesh.rewa@socioportal.in,Test@1234
+district,Madhya Pradesh,Sagar,dist.madhya_pradesh.sagar@socioportal.in,Test@1234
+district,Madhya Pradesh,Satna,dist.madhya_pradesh.satna@socioportal.in,Test@1234
+district,Madhya Pradesh,Sehore,dist.madhya_pradesh.sehore@socioportal.in,Test@1234
+district,Madhya Pradesh,Seoni,dist.madhya_pradesh.seoni@socioportal.in,Test@1234
+district,Madhya Pradesh,Shahdol,dist.madhya_pradesh.shahdol@socioportal.in,Test@1234
+district,Madhya Pradesh,Shajapur,dist.madhya_pradesh.shajapur@socioportal.in,Test@1234
+district,Madhya Pradesh,Sheopur,dist.madhya_pradesh.sheopur@socioportal.in,Test@1234
+district,Madhya Pradesh,Shivpuri,dist.madhya_pradesh.shivpuri@socioportal.in,Test@1234
+district,Madhya Pradesh,Sidhi,dist.madhya_pradesh.sidhi@socioportal.in,Test@1234
+district,Madhya Pradesh,Singrauli,dist.madhya_pradesh.singrauli@socioportal.in,Test@1234
+district,Madhya Pradesh,Tikamgarh,dist.madhya_pradesh.tikamgarh@socioportal.in,Test@1234
+district,Madhya Pradesh,Ujjain,dist.madhya_pradesh.ujjain@socioportal.in,Test@1234
+district,Madhya Pradesh,Umaria,dist.madhya_pradesh.umaria@socioportal.in,Test@1234
+district,Madhya Pradesh,Vidisha,dist.madhya_pradesh.vidisha@socioportal.in,Test@1234
+state,Maharashtra,-,state.maharashtra@socioportal.in,Test@1234
+district,Maharashtra,Ahilyanagar,dist.maharashtra.ahilyanagar@socioportal.in,Test@1234
+district,Maharashtra,Akola,dist.maharashtra.akola@socioportal.in,Test@1234
+district,Maharashtra,Amravati,dist.maharashtra.amravati@socioportal.in,Test@1234
+district,Maharashtra,Beed,dist.maharashtra.beed@socioportal.in,Test@1234
+district,Maharashtra,Bhandara,dist.maharashtra.bhandara@socioportal.in,Test@1234
+district,Maharashtra,Buldhana,dist.maharashtra.buldhana@socioportal.in,Test@1234
+district,Maharashtra,Chandrapur,dist.maharashtra.chandrapur@socioportal.in,Test@1234
+district,Maharashtra,Chhatrapati Sambhajinagar,dist.maharashtra.chhatrapati_sambhajinagar@socioportal.in,Test@1234
+district,Maharashtra,Dharashiv,dist.maharashtra.dharashiv@socioportal.in,Test@1234
+district,Maharashtra,Dhule,dist.maharashtra.dhule@socioportal.in,Test@1234
+district,Maharashtra,Gadchiroli,dist.maharashtra.gadchiroli@socioportal.in,Test@1234
+district,Maharashtra,Gondia,dist.maharashtra.gondia@socioportal.in,Test@1234
+district,Maharashtra,Hingoli,dist.maharashtra.hingoli@socioportal.in,Test@1234
+district,Maharashtra,Jalgaon,dist.maharashtra.jalgaon@socioportal.in,Test@1234
+district,Maharashtra,Jalna,dist.maharashtra.jalna@socioportal.in,Test@1234
+district,Maharashtra,Kolhapur,dist.maharashtra.kolhapur@socioportal.in,Test@1234
+district,Maharashtra,Latur,dist.maharashtra.latur@socioportal.in,Test@1234
+district,Maharashtra,Mumbai City,dist.maharashtra.mumbai_city@socioportal.in,Test@1234
+district,Maharashtra,Mumbai Suburban,dist.maharashtra.mumbai_suburban@socioportal.in,Test@1234
+district,Maharashtra,Nagpur,dist.maharashtra.nagpur@socioportal.in,Test@1234
+district,Maharashtra,Nanded,dist.maharashtra.nanded@socioportal.in,Test@1234
+district,Maharashtra,Nandurbar,dist.maharashtra.nandurbar@socioportal.in,Test@1234
+district,Maharashtra,Nashik,dist.maharashtra.nashik@socioportal.in,Test@1234
+district,Maharashtra,Palghar,dist.maharashtra.palghar@socioportal.in,Test@1234
+district,Maharashtra,Parbhani,dist.maharashtra.parbhani@socioportal.in,Test@1234
+district,Maharashtra,Pune,dist.maharashtra.pune@socioportal.in,Test@1234
+district,Maharashtra,Raigad,dist.maharashtra.raigad@socioportal.in,Test@1234
+district,Maharashtra,Ratnagiri,dist.maharashtra.ratnagiri@socioportal.in,Test@1234
+district,Maharashtra,Sangli,dist.maharashtra.sangli@socioportal.in,Test@1234
+district,Maharashtra,Satara,dist.maharashtra.satara@socioportal.in,Test@1234
+district,Maharashtra,Sindhudurg,dist.maharashtra.sindhudurg@socioportal.in,Test@1234
+district,Maharashtra,Solapur,dist.maharashtra.solapur@socioportal.in,Test@1234
+district,Maharashtra,Thane,dist.maharashtra.thane@socioportal.in,Test@1234
+district,Maharashtra,Wardha,dist.maharashtra.wardha@socioportal.in,Test@1234
+district,Maharashtra,Washim,dist.maharashtra.washim@socioportal.in,Test@1234
+district,Maharashtra,Yavatmal,dist.maharashtra.yavatmal@socioportal.in,Test@1234
+state,Manipur,-,state.manipur@socioportal.in,Test@1234
+district,Manipur,Bishnupur,dist.manipur.bishnupur@socioportal.in,Test@1234
+district,Manipur,Chandel,dist.manipur.chandel@socioportal.in,Test@1234
+district,Manipur,Churachandpur,dist.manipur.churachandpur@socioportal.in,Test@1234
+district,Manipur,Imphal East,dist.manipur.imphal_east@socioportal.in,Test@1234
+district,Manipur,Imphal West,dist.manipur.imphal_west@socioportal.in,Test@1234
+district,Manipur,Jiribam,dist.manipur.jiribam@socioportal.in,Test@1234
+district,Manipur,Kakching,dist.manipur.kakching@socioportal.in,Test@1234
+district,Manipur,Kamjong,dist.manipur.kamjong@socioportal.in,Test@1234
+district,Manipur,Kangpokpi,dist.manipur.kangpokpi@socioportal.in,Test@1234
+district,Manipur,Noney,dist.manipur.noney@socioportal.in,Test@1234
+district,Manipur,Pherzawl,dist.manipur.pherzawl@socioportal.in,Test@1234
+district,Manipur,Senapati,dist.manipur.senapati@socioportal.in,Test@1234
+district,Manipur,Tamenglong,dist.manipur.tamenglong@socioportal.in,Test@1234
+district,Manipur,Tengnoupal,dist.manipur.tengnoupal@socioportal.in,Test@1234
+district,Manipur,Thoubal,dist.manipur.thoubal@socioportal.in,Test@1234
+district,Manipur,Ukhrul,dist.manipur.ukhrul@socioportal.in,Test@1234
+state,Meghalaya,-,state.meghalaya@socioportal.in,Test@1234
+district,Meghalaya,East Garo Hills,dist.meghalaya.east_garo_hills@socioportal.in,Test@1234
+district,Meghalaya,East Jaintia Hills,dist.meghalaya.east_jaintia_hills@socioportal.in,Test@1234
+district,Meghalaya,East Khasi Hills,dist.meghalaya.east_khasi_hills@socioportal.in,Test@1234
+district,Meghalaya,Eastern West Khasi Hills,dist.meghalaya.eastern_west_khasi_hills@socioportal.in,Test@1234
+district,Meghalaya,North Garo Hills,dist.meghalaya.north_garo_hills@socioportal.in,Test@1234
+district,Meghalaya,Ri Bhoi,dist.meghalaya.ri_bhoi@socioportal.in,Test@1234
+district,Meghalaya,South Garo Hills,dist.meghalaya.south_garo_hills@socioportal.in,Test@1234
+district,Meghalaya,South West Garo Hills,dist.meghalaya.south_west_garo_hills@socioportal.in,Test@1234
+district,Meghalaya,South West Khasi Hills,dist.meghalaya.south_west_khasi_hills@socioportal.in,Test@1234
+district,Meghalaya,West Garo Hills,dist.meghalaya.west_garo_hills@socioportal.in,Test@1234
+district,Meghalaya,West Jaintia Hills,dist.meghalaya.west_jaintia_hills@socioportal.in,Test@1234
+district,Meghalaya,West Khasi Hills,dist.meghalaya.west_khasi_hills@socioportal.in,Test@1234
+state,Mizoram,-,state.mizoram@socioportal.in,Test@1234
+district,Mizoram,Aizawl,dist.mizoram.aizawl@socioportal.in,Test@1234
+district,Mizoram,Champhai,dist.mizoram.champhai@socioportal.in,Test@1234
+district,Mizoram,Hnahthial,dist.mizoram.hnahthial@socioportal.in,Test@1234
+district,Mizoram,Khawzawl,dist.mizoram.khawzawl@socioportal.in,Test@1234
+district,Mizoram,Kolasib,dist.mizoram.kolasib@socioportal.in,Test@1234
+district,Mizoram,Lawngtlai,dist.mizoram.lawngtlai@socioportal.in,Test@1234
+district,Mizoram,Lunglei,dist.mizoram.lunglei@socioportal.in,Test@1234
+district,Mizoram,Mamit,dist.mizoram.mamit@socioportal.in,Test@1234
+district,Mizoram,Saitual,dist.mizoram.saitual@socioportal.in,Test@1234
+district,Mizoram,Serchhip,dist.mizoram.serchhip@socioportal.in,Test@1234
+district,Mizoram,Siaha,dist.mizoram.siaha@socioportal.in,Test@1234
+state,Nagaland,-,state.nagaland@socioportal.in,Test@1234
+district,Nagaland,Chumoukedima,dist.nagaland.chumoukedima@socioportal.in,Test@1234
+district,Nagaland,Dimapur,dist.nagaland.dimapur@socioportal.in,Test@1234
+district,Nagaland,Kiphire,dist.nagaland.kiphire@socioportal.in,Test@1234
+district,Nagaland,Kohima,dist.nagaland.kohima@socioportal.in,Test@1234
+district,Nagaland,Longleng,dist.nagaland.longleng@socioportal.in,Test@1234
+district,Nagaland,Meluri,dist.nagaland.meluri@socioportal.in,Test@1234
+district,Nagaland,Mokokchung,dist.nagaland.mokokchung@socioportal.in,Test@1234
+district,Nagaland,Mon,dist.nagaland.mon@socioportal.in,Test@1234
+district,Nagaland,Niuland,dist.nagaland.niuland@socioportal.in,Test@1234
+district,Nagaland,Noklak,dist.nagaland.noklak@socioportal.in,Test@1234
+district,Nagaland,Peren,dist.nagaland.peren@socioportal.in,Test@1234
+district,Nagaland,Phek,dist.nagaland.phek@socioportal.in,Test@1234
+district,Nagaland,Shamator,dist.nagaland.shamator@socioportal.in,Test@1234
+district,Nagaland,Tseminyu,dist.nagaland.tseminyu@socioportal.in,Test@1234
+district,Nagaland,Tuensang,dist.nagaland.tuensang@socioportal.in,Test@1234
+district,Nagaland,Wokha,dist.nagaland.wokha@socioportal.in,Test@1234
+district,Nagaland,Zunheboto,dist.nagaland.zunheboto@socioportal.in,Test@1234
+state,Odisha,-,state.odisha@socioportal.in,Test@1234
+district,Odisha,Angul (Anugola),dist.odisha.angul_anugola@socioportal.in,Test@1234
+district,Odisha,Balangir,dist.odisha.balangir@socioportal.in,Test@1234
+district,Odisha,Balasore (Baleshwar),dist.odisha.balasore_baleshwar@socioportal.in,Test@1234
+district,Odisha,Bargarh (Baragada),dist.odisha.bargarh_baragada@socioportal.in,Test@1234
+district,Odisha,Bhadrak,dist.odisha.bhadrak@socioportal.in,Test@1234
+district,Odisha,Boudh,dist.odisha.boudh@socioportal.in,Test@1234
+district,Odisha,Cuttack (Kataka),dist.odisha.cuttack_kataka@socioportal.in,Test@1234
+district,Odisha,Deogarh (Debagada),dist.odisha.deogarh_debagada@socioportal.in,Test@1234
+district,Odisha,Dhenkanal,dist.odisha.dhenkanal@socioportal.in,Test@1234
+district,Odisha,Gajapati,dist.odisha.gajapati@socioportal.in,Test@1234
+district,Odisha,Ganjam,dist.odisha.ganjam@socioportal.in,Test@1234
+district,Odisha,Jagatsinghpur,dist.odisha.jagatsinghpur@socioportal.in,Test@1234
+district,Odisha,Jajpur,dist.odisha.jajpur@socioportal.in,Test@1234
+district,Odisha,Jharsuguda,dist.odisha.jharsuguda@socioportal.in,Test@1234
+district,Odisha,Kalahandi,dist.odisha.kalahandi@socioportal.in,Test@1234
+district,Odisha,Kandhamala,dist.odisha.kandhamala@socioportal.in,Test@1234
+district,Odisha,Kendrapada,dist.odisha.kendrapada@socioportal.in,Test@1234
+district,Odisha,Kendujhar (Keonjhar),dist.odisha.kendujhar_keonjhar@socioportal.in,Test@1234
+district,Odisha,Khordha,dist.odisha.khordha@socioportal.in,Test@1234
+district,Odisha,Koraput,dist.odisha.koraput@socioportal.in,Test@1234
+district,Odisha,Malkangiri,dist.odisha.malkangiri@socioportal.in,Test@1234
+district,Odisha,Mayurbhanj,dist.odisha.mayurbhanj@socioportal.in,Test@1234
+district,Odisha,Nabarangpur,dist.odisha.nabarangpur@socioportal.in,Test@1234
+district,Odisha,Nayagarh,dist.odisha.nayagarh@socioportal.in,Test@1234
+district,Odisha,Nuapada,dist.odisha.nuapada@socioportal.in,Test@1234
+district,Odisha,Puri,dist.odisha.puri@socioportal.in,Test@1234
+district,Odisha,Rayagada,dist.odisha.rayagada@socioportal.in,Test@1234
+district,Odisha,Sambalpur,dist.odisha.sambalpur@socioportal.in,Test@1234
+district,Odisha,Subarnapur,dist.odisha.subarnapur@socioportal.in,Test@1234
+district,Odisha,Sundargarh,dist.odisha.sundargarh@socioportal.in,Test@1234
+state,Punjab,-,state.punjab@socioportal.in,Test@1234
+district,Punjab,Amritsar,dist.punjab.amritsar@socioportal.in,Test@1234
+district,Punjab,Barnala,dist.punjab.barnala@socioportal.in,Test@1234
+district,Punjab,Bathinda,dist.punjab.bathinda@socioportal.in,Test@1234
+district,Punjab,Faridkot,dist.punjab.faridkot@socioportal.in,Test@1234
+district,Punjab,Fatehgarh Sahib,dist.punjab.fatehgarh_sahib@socioportal.in,Test@1234
+district,Punjab,Fazilka,dist.punjab.fazilka@socioportal.in,Test@1234
+district,Punjab,Ferozepur,dist.punjab.ferozepur@socioportal.in,Test@1234
+district,Punjab,Gurdaspur,dist.punjab.gurdaspur@socioportal.in,Test@1234
+district,Punjab,Hoshiarpur,dist.punjab.hoshiarpur@socioportal.in,Test@1234
+district,Punjab,Jalandhar,dist.punjab.jalandhar@socioportal.in,Test@1234
+district,Punjab,Kapurthala,dist.punjab.kapurthala@socioportal.in,Test@1234
+district,Punjab,Ludhiana,dist.punjab.ludhiana@socioportal.in,Test@1234
+district,Punjab,Malerkotla,dist.punjab.malerkotla@socioportal.in,Test@1234
+district,Punjab,Mansa,dist.punjab.mansa@socioportal.in,Test@1234
+district,Punjab,Moga,dist.punjab.moga@socioportal.in,Test@1234
+district,Punjab,Pathankot,dist.punjab.pathankot@socioportal.in,Test@1234
+district,Punjab,Patiala,dist.punjab.patiala@socioportal.in,Test@1234
+district,Punjab,Rupnagar,dist.punjab.rupnagar@socioportal.in,Test@1234
+district,Punjab,Sahibzada Ajit Singh Nagar,dist.punjab.sahibzada_ajit_singh_nagar@socioportal.in,Test@1234
+district,Punjab,Sangrur,dist.punjab.sangrur@socioportal.in,Test@1234
+district,Punjab,Shahid Bhagat Singh Nagar,dist.punjab.shahid_bhagat_singh_nagar@socioportal.in,Test@1234
+district,Punjab,Sri Muktsar Sahib,dist.punjab.sri_muktsar_sahib@socioportal.in,Test@1234
+district,Punjab,Tarn Taran,dist.punjab.tarn_taran@socioportal.in,Test@1234
+state,Rajasthan,-,state.rajasthan@socioportal.in,Test@1234
+district,Rajasthan,Ajmer,dist.rajasthan.ajmer@socioportal.in,Test@1234
+district,Rajasthan,Alwar,dist.rajasthan.alwar@socioportal.in,Test@1234
+district,Rajasthan,Balotra,dist.rajasthan.balotra@socioportal.in,Test@1234
+district,Rajasthan,Banswara,dist.rajasthan.banswara@socioportal.in,Test@1234
+district,Rajasthan,Baran,dist.rajasthan.baran@socioportal.in,Test@1234
+district,Rajasthan,Barmer,dist.rajasthan.barmer@socioportal.in,Test@1234
+district,Rajasthan,Beawar,dist.rajasthan.beawar@socioportal.in,Test@1234
+district,Rajasthan,Bharatpur,dist.rajasthan.bharatpur@socioportal.in,Test@1234
+district,Rajasthan,Bhilwara,dist.rajasthan.bhilwara@socioportal.in,Test@1234
+district,Rajasthan,Bikaner,dist.rajasthan.bikaner@socioportal.in,Test@1234
+district,Rajasthan,Bundi,dist.rajasthan.bundi@socioportal.in,Test@1234
+district,Rajasthan,Chittorgarh,dist.rajasthan.chittorgarh@socioportal.in,Test@1234
+district,Rajasthan,Churu,dist.rajasthan.churu@socioportal.in,Test@1234
+district,Rajasthan,Dausa,dist.rajasthan.dausa@socioportal.in,Test@1234
+district,Rajasthan,Deeg,dist.rajasthan.deeg@socioportal.in,Test@1234
+district,Rajasthan,Dholpur,dist.rajasthan.dholpur@socioportal.in,Test@1234
+district,Rajasthan,Didwana-Kuchaman,dist.rajasthan.didwana_kuchaman@socioportal.in,Test@1234
+district,Rajasthan,Dungarpur,dist.rajasthan.dungarpur@socioportal.in,Test@1234
+district,Rajasthan,Ganganagar,dist.rajasthan.ganganagar@socioportal.in,Test@1234
+district,Rajasthan,Hanumangarh,dist.rajasthan.hanumangarh@socioportal.in,Test@1234
+district,Rajasthan,Jaipur,dist.rajasthan.jaipur@socioportal.in,Test@1234
+district,Rajasthan,Jaisalmer,dist.rajasthan.jaisalmer@socioportal.in,Test@1234
+district,Rajasthan,Jalore,dist.rajasthan.jalore@socioportal.in,Test@1234
+district,Rajasthan,Jhalawar,dist.rajasthan.jhalawar@socioportal.in,Test@1234
+district,Rajasthan,Jhunjhunu,dist.rajasthan.jhunjhunu@socioportal.in,Test@1234
+district,Rajasthan,Jodhpur,dist.rajasthan.jodhpur@socioportal.in,Test@1234
+district,Rajasthan,Karauli,dist.rajasthan.karauli@socioportal.in,Test@1234
+district,Rajasthan,Khairthal-Tijara,dist.rajasthan.khairthal_tijara@socioportal.in,Test@1234
+district,Rajasthan,Kota,dist.rajasthan.kota@socioportal.in,Test@1234
+district,Rajasthan,Kotputli-Behror,dist.rajasthan.kotputli_behror@socioportal.in,Test@1234
+district,Rajasthan,Nagaur,dist.rajasthan.nagaur@socioportal.in,Test@1234
+district,Rajasthan,Pali,dist.rajasthan.pali@socioportal.in,Test@1234
+district,Rajasthan,Phalodi,dist.rajasthan.phalodi@socioportal.in,Test@1234
+district,Rajasthan,Pratapgarh,dist.rajasthan.pratapgarh@socioportal.in,Test@1234
+district,Rajasthan,Rajsamand,dist.rajasthan.rajsamand@socioportal.in,Test@1234
+district,Rajasthan,Salumbar,dist.rajasthan.salumbar@socioportal.in,Test@1234
+district,Rajasthan,Sawai Madhopur,dist.rajasthan.sawai_madhopur@socioportal.in,Test@1234
+district,Rajasthan,Sikar,dist.rajasthan.sikar@socioportal.in,Test@1234
+district,Rajasthan,Sirohi,dist.rajasthan.sirohi@socioportal.in,Test@1234
+district,Rajasthan,Tonk,dist.rajasthan.tonk@socioportal.in,Test@1234
+district,Rajasthan,Udaipur,dist.rajasthan.udaipur@socioportal.in,Test@1234
+state,Sikkim,-,state.sikkim@socioportal.in,Test@1234
+district,Sikkim,Gangtok,dist.sikkim.gangtok@socioportal.in,Test@1234
+district,Sikkim,Gyalshing,dist.sikkim.gyalshing@socioportal.in,Test@1234
+district,Sikkim,Mangan,dist.sikkim.mangan@socioportal.in,Test@1234
+district,Sikkim,Namchi,dist.sikkim.namchi@socioportal.in,Test@1234
+district,Sikkim,Pakyong,dist.sikkim.pakyong@socioportal.in,Test@1234
+district,Sikkim,Soreng,dist.sikkim.soreng@socioportal.in,Test@1234
+state,Tamil Nadu,-,state.tamil_nadu@socioportal.in,Test@1234
+district,Tamil Nadu,Ariyalur,dist.tamil_nadu.ariyalur@socioportal.in,Test@1234
+district,Tamil Nadu,Chengalpattu,dist.tamil_nadu.chengalpattu@socioportal.in,Test@1234
+district,Tamil Nadu,Chennai,dist.tamil_nadu.chennai@socioportal.in,Test@1234
+district,Tamil Nadu,Coimbatore,dist.tamil_nadu.coimbatore@socioportal.in,Test@1234
+district,Tamil Nadu,Cuddalore,dist.tamil_nadu.cuddalore@socioportal.in,Test@1234
+district,Tamil Nadu,Dharmapuri,dist.tamil_nadu.dharmapuri@socioportal.in,Test@1234
+district,Tamil Nadu,Dindigul,dist.tamil_nadu.dindigul@socioportal.in,Test@1234
+district,Tamil Nadu,Erode,dist.tamil_nadu.erode@socioportal.in,Test@1234
+district,Tamil Nadu,Kallakurichi,dist.tamil_nadu.kallakurichi@socioportal.in,Test@1234
+district,Tamil Nadu,Kancheepuram,dist.tamil_nadu.kancheepuram@socioportal.in,Test@1234
+district,Tamil Nadu,Kanniyakumari,dist.tamil_nadu.kanniyakumari@socioportal.in,Test@1234
+district,Tamil Nadu,Karur,dist.tamil_nadu.karur@socioportal.in,Test@1234
+district,Tamil Nadu,Krishnagiri,dist.tamil_nadu.krishnagiri@socioportal.in,Test@1234
+district,Tamil Nadu,Madurai,dist.tamil_nadu.madurai@socioportal.in,Test@1234
+district,Tamil Nadu,Mayiladuthurai,dist.tamil_nadu.mayiladuthurai@socioportal.in,Test@1234
+district,Tamil Nadu,Nagapattinam,dist.tamil_nadu.nagapattinam@socioportal.in,Test@1234
+district,Tamil Nadu,Namakkal,dist.tamil_nadu.namakkal@socioportal.in,Test@1234
+district,Tamil Nadu,Perambalur,dist.tamil_nadu.perambalur@socioportal.in,Test@1234
+district,Tamil Nadu,Pudukkottai,dist.tamil_nadu.pudukkottai@socioportal.in,Test@1234
+district,Tamil Nadu,Ramanathapuram,dist.tamil_nadu.ramanathapuram@socioportal.in,Test@1234
+district,Tamil Nadu,Ranipet,dist.tamil_nadu.ranipet@socioportal.in,Test@1234
+district,Tamil Nadu,Salem,dist.tamil_nadu.salem@socioportal.in,Test@1234
+district,Tamil Nadu,Sivaganga,dist.tamil_nadu.sivaganga@socioportal.in,Test@1234
+district,Tamil Nadu,Tenkasi,dist.tamil_nadu.tenkasi@socioportal.in,Test@1234
+district,Tamil Nadu,Thanjavur,dist.tamil_nadu.thanjavur@socioportal.in,Test@1234
+district,Tamil Nadu,The Nilgiris,dist.tamil_nadu.the_nilgiris@socioportal.in,Test@1234
+district,Tamil Nadu,Theni,dist.tamil_nadu.theni@socioportal.in,Test@1234
+district,Tamil Nadu,Thoothukudi,dist.tamil_nadu.thoothukudi@socioportal.in,Test@1234
+district,Tamil Nadu,Tiruchirappalli,dist.tamil_nadu.tiruchirappalli@socioportal.in,Test@1234
+district,Tamil Nadu,Tirunelveli,dist.tamil_nadu.tirunelveli@socioportal.in,Test@1234
+district,Tamil Nadu,Tirupathur,dist.tamil_nadu.tirupathur@socioportal.in,Test@1234
+district,Tamil Nadu,Tiruppur,dist.tamil_nadu.tiruppur@socioportal.in,Test@1234
+district,Tamil Nadu,Tiruvallur,dist.tamil_nadu.tiruvallur@socioportal.in,Test@1234
+district,Tamil Nadu,Tiruvannamalai,dist.tamil_nadu.tiruvannamalai@socioportal.in,Test@1234
+district,Tamil Nadu,Tiruvarur,dist.tamil_nadu.tiruvarur@socioportal.in,Test@1234
+district,Tamil Nadu,Vellore,dist.tamil_nadu.vellore@socioportal.in,Test@1234
+district,Tamil Nadu,Viluppuram,dist.tamil_nadu.viluppuram@socioportal.in,Test@1234
+district,Tamil Nadu,Virudhunagar,dist.tamil_nadu.virudhunagar@socioportal.in,Test@1234
+state,Telangana,-,state.telangana@socioportal.in,Test@1234
+district,Telangana,Adilabad,dist.telangana.adilabad@socioportal.in,Test@1234
+district,Telangana,Bhadradri Kothagudem,dist.telangana.bhadradri_kothagudem@socioportal.in,Test@1234
+district,Telangana,Hanumakonda,dist.telangana.hanumakonda@socioportal.in,Test@1234
+district,Telangana,Hyderabad,dist.telangana.hyderabad@socioportal.in,Test@1234
+district,Telangana,Jagtial,dist.telangana.jagtial@socioportal.in,Test@1234
+district,Telangana,Jangaon,dist.telangana.jangaon@socioportal.in,Test@1234
+district,Telangana,Jayashankar Bhupalpally,dist.telangana.jayashankar_bhupalpally@socioportal.in,Test@1234
+district,Telangana,Jogulamba Gadwal,dist.telangana.jogulamba_gadwal@socioportal.in,Test@1234
+district,Telangana,Kamareddy,dist.telangana.kamareddy@socioportal.in,Test@1234
+district,Telangana,Karimnagar,dist.telangana.karimnagar@socioportal.in,Test@1234
+district,Telangana,Khammam,dist.telangana.khammam@socioportal.in,Test@1234
+district,Telangana,Kumuram Bheem Asifabad,dist.telangana.kumuram_bheem_asifabad@socioportal.in,Test@1234
+district,Telangana,Mahabubabad,dist.telangana.mahabubabad@socioportal.in,Test@1234
+district,Telangana,Mahabubnagar,dist.telangana.mahabubnagar@socioportal.in,Test@1234
+district,Telangana,Mancherial,dist.telangana.mancherial@socioportal.in,Test@1234
+district,Telangana,Medak,dist.telangana.medak@socioportal.in,Test@1234
+district,Telangana,Medchal Malkajgiri,dist.telangana.medchal_malkajgiri@socioportal.in,Test@1234
+district,Telangana,Mulugu,dist.telangana.mulugu@socioportal.in,Test@1234
+district,Telangana,Nagarkurnool,dist.telangana.nagarkurnool@socioportal.in,Test@1234
+district,Telangana,Nalgonda,dist.telangana.nalgonda@socioportal.in,Test@1234
+district,Telangana,Narayanpet,dist.telangana.narayanpet@socioportal.in,Test@1234
+district,Telangana,Nirmal,dist.telangana.nirmal@socioportal.in,Test@1234
+district,Telangana,Nizamabad,dist.telangana.nizamabad@socioportal.in,Test@1234
+district,Telangana,Peddapalli,dist.telangana.peddapalli@socioportal.in,Test@1234
+district,Telangana,Rajanna Sircilla,dist.telangana.rajanna_sircilla@socioportal.in,Test@1234
+district,Telangana,Ranga Reddy,dist.telangana.ranga_reddy@socioportal.in,Test@1234
+district,Telangana,Sangareddy,dist.telangana.sangareddy@socioportal.in,Test@1234
+district,Telangana,Siddipet,dist.telangana.siddipet@socioportal.in,Test@1234
+district,Telangana,Suryapet,dist.telangana.suryapet@socioportal.in,Test@1234
+district,Telangana,Vikarabad,dist.telangana.vikarabad@socioportal.in,Test@1234
+district,Telangana,Wanaparthy,dist.telangana.wanaparthy@socioportal.in,Test@1234
+district,Telangana,Warangal,dist.telangana.warangal@socioportal.in,Test@1234
+district,Telangana,Yadadri Bhuvanagiri,dist.telangana.yadadri_bhuvanagiri@socioportal.in,Test@1234
+state,Tripura,-,state.tripura@socioportal.in,Test@1234
+district,Tripura,Dhalai,dist.tripura.dhalai@socioportal.in,Test@1234
+district,Tripura,Gomati,dist.tripura.gomati@socioportal.in,Test@1234
+district,Tripura,Khowai,dist.tripura.khowai@socioportal.in,Test@1234
+district,Tripura,North Tripura,dist.tripura.north_tripura@socioportal.in,Test@1234
+district,Tripura,Sepahijala,dist.tripura.sepahijala@socioportal.in,Test@1234
+district,Tripura,South Tripura,dist.tripura.south_tripura@socioportal.in,Test@1234
+district,Tripura,Unakoti,dist.tripura.unakoti@socioportal.in,Test@1234
+district,Tripura,West Tripura,dist.tripura.west_tripura@socioportal.in,Test@1234
+state,Uttar Pradesh,-,state.uttar_pradesh@socioportal.in,Test@1234
+district,Uttar Pradesh,Agra,dist.uttar_pradesh.agra@socioportal.in,Test@1234
+district,Uttar Pradesh,Aligarh,dist.uttar_pradesh.aligarh@socioportal.in,Test@1234
+district,Uttar Pradesh,Ambedkar Nagar,dist.uttar_pradesh.ambedkar_nagar@socioportal.in,Test@1234
+district,Uttar Pradesh,Amethi,dist.uttar_pradesh.amethi@socioportal.in,Test@1234
+district,Uttar Pradesh,Amroha,dist.uttar_pradesh.amroha@socioportal.in,Test@1234
+district,Uttar Pradesh,Auraiya,dist.uttar_pradesh.auraiya@socioportal.in,Test@1234
+district,Uttar Pradesh,Ayodhya,dist.uttar_pradesh.ayodhya@socioportal.in,Test@1234
+district,Uttar Pradesh,Azamgarh,dist.uttar_pradesh.azamgarh@socioportal.in,Test@1234
+district,Uttar Pradesh,Baghpat,dist.uttar_pradesh.baghpat@socioportal.in,Test@1234
+district,Uttar Pradesh,Bahraich,dist.uttar_pradesh.bahraich@socioportal.in,Test@1234
+district,Uttar Pradesh,Ballia,dist.uttar_pradesh.ballia@socioportal.in,Test@1234
+district,Uttar Pradesh,Balrampur,dist.uttar_pradesh.balrampur@socioportal.in,Test@1234
+district,Uttar Pradesh,Banda,dist.uttar_pradesh.banda@socioportal.in,Test@1234
+district,Uttar Pradesh,Barabanki,dist.uttar_pradesh.barabanki@socioportal.in,Test@1234
+district,Uttar Pradesh,Bareilly,dist.uttar_pradesh.bareilly@socioportal.in,Test@1234
+district,Uttar Pradesh,Basti,dist.uttar_pradesh.basti@socioportal.in,Test@1234
+district,Uttar Pradesh,Bhadohi,dist.uttar_pradesh.bhadohi@socioportal.in,Test@1234
+district,Uttar Pradesh,Bijnor,dist.uttar_pradesh.bijnor@socioportal.in,Test@1234
+district,Uttar Pradesh,Budaun,dist.uttar_pradesh.budaun@socioportal.in,Test@1234
+district,Uttar Pradesh,Bulandshahr,dist.uttar_pradesh.bulandshahr@socioportal.in,Test@1234
+district,Uttar Pradesh,Chandauli,dist.uttar_pradesh.chandauli@socioportal.in,Test@1234
+district,Uttar Pradesh,Chitrakoot,dist.uttar_pradesh.chitrakoot@socioportal.in,Test@1234
+district,Uttar Pradesh,Deoria,dist.uttar_pradesh.deoria@socioportal.in,Test@1234
+district,Uttar Pradesh,Etah,dist.uttar_pradesh.etah@socioportal.in,Test@1234
+district,Uttar Pradesh,Etawah,dist.uttar_pradesh.etawah@socioportal.in,Test@1234
+district,Uttar Pradesh,Farrukhabad,dist.uttar_pradesh.farrukhabad@socioportal.in,Test@1234
+district,Uttar Pradesh,Fatehpur,dist.uttar_pradesh.fatehpur@socioportal.in,Test@1234
+district,Uttar Pradesh,Firozabad,dist.uttar_pradesh.firozabad@socioportal.in,Test@1234
+district,Uttar Pradesh,Gautam Buddha Nagar,dist.uttar_pradesh.gautam_buddha_nagar@socioportal.in,Test@1234
+district,Uttar Pradesh,Ghaziabad,dist.uttar_pradesh.ghaziabad@socioportal.in,Test@1234
+district,Uttar Pradesh,Ghazipur,dist.uttar_pradesh.ghazipur@socioportal.in,Test@1234
+district,Uttar Pradesh,Gonda,dist.uttar_pradesh.gonda@socioportal.in,Test@1234
+district,Uttar Pradesh,Gorakhpur,dist.uttar_pradesh.gorakhpur@socioportal.in,Test@1234
+district,Uttar Pradesh,Hamirpur,dist.uttar_pradesh.hamirpur@socioportal.in,Test@1234
+district,Uttar Pradesh,Hapur,dist.uttar_pradesh.hapur@socioportal.in,Test@1234
+district,Uttar Pradesh,Hardoi,dist.uttar_pradesh.hardoi@socioportal.in,Test@1234
+district,Uttar Pradesh,Hathras,dist.uttar_pradesh.hathras@socioportal.in,Test@1234
+district,Uttar Pradesh,Jalaun,dist.uttar_pradesh.jalaun@socioportal.in,Test@1234
+district,Uttar Pradesh,Jaunpur,dist.uttar_pradesh.jaunpur@socioportal.in,Test@1234
+district,Uttar Pradesh,Jhansi,dist.uttar_pradesh.jhansi@socioportal.in,Test@1234
+district,Uttar Pradesh,Kannauj,dist.uttar_pradesh.kannauj@socioportal.in,Test@1234
+district,Uttar Pradesh,Kanpur Dehat,dist.uttar_pradesh.kanpur_dehat@socioportal.in,Test@1234
+district,Uttar Pradesh,Kanpur Nagar,dist.uttar_pradesh.kanpur_nagar@socioportal.in,Test@1234
+district,Uttar Pradesh,Kasganj,dist.uttar_pradesh.kasganj@socioportal.in,Test@1234
+district,Uttar Pradesh,Kaushambi,dist.uttar_pradesh.kaushambi@socioportal.in,Test@1234
+district,Uttar Pradesh,Kushinagar,dist.uttar_pradesh.kushinagar@socioportal.in,Test@1234
+district,Uttar Pradesh,Lakhimpur Kheri,dist.uttar_pradesh.lakhimpur_kheri@socioportal.in,Test@1234
+district,Uttar Pradesh,Lalitpur,dist.uttar_pradesh.lalitpur@socioportal.in,Test@1234
+district,Uttar Pradesh,Lucknow,dist.uttar_pradesh.lucknow@socioportal.in,Test@1234
+district,Uttar Pradesh,Maharajganj,dist.uttar_pradesh.maharajganj@socioportal.in,Test@1234
+district,Uttar Pradesh,Mahoba,dist.uttar_pradesh.mahoba@socioportal.in,Test@1234
+district,Uttar Pradesh,Mainpuri,dist.uttar_pradesh.mainpuri@socioportal.in,Test@1234
+district,Uttar Pradesh,Mathura,dist.uttar_pradesh.mathura@socioportal.in,Test@1234
+district,Uttar Pradesh,Mau,dist.uttar_pradesh.mau@socioportal.in,Test@1234
+district,Uttar Pradesh,Meerut,dist.uttar_pradesh.meerut@socioportal.in,Test@1234
+district,Uttar Pradesh,Mirzapur,dist.uttar_pradesh.mirzapur@socioportal.in,Test@1234
+district,Uttar Pradesh,Moradabad,dist.uttar_pradesh.moradabad@socioportal.in,Test@1234
+district,Uttar Pradesh,Muzaffarnagar,dist.uttar_pradesh.muzaffarnagar@socioportal.in,Test@1234
+district,Uttar Pradesh,Pilibhit,dist.uttar_pradesh.pilibhit@socioportal.in,Test@1234
+district,Uttar Pradesh,Pratapgarh,dist.uttar_pradesh.pratapgarh@socioportal.in,Test@1234
+district,Uttar Pradesh,Prayagraj,dist.uttar_pradesh.prayagraj@socioportal.in,Test@1234
+district,Uttar Pradesh,Rae Bareli,dist.uttar_pradesh.rae_bareli@socioportal.in,Test@1234
+district,Uttar Pradesh,Rampur,dist.uttar_pradesh.rampur@socioportal.in,Test@1234
+district,Uttar Pradesh,Saharanpur,dist.uttar_pradesh.saharanpur@socioportal.in,Test@1234
+district,Uttar Pradesh,Sambhal,dist.uttar_pradesh.sambhal@socioportal.in,Test@1234
+district,Uttar Pradesh,Sant Kabir Nagar,dist.uttar_pradesh.sant_kabir_nagar@socioportal.in,Test@1234
+district,Uttar Pradesh,Shahjahanpur,dist.uttar_pradesh.shahjahanpur@socioportal.in,Test@1234
+district,Uttar Pradesh,Shamli,dist.uttar_pradesh.shamli@socioportal.in,Test@1234
+district,Uttar Pradesh,Shravasti,dist.uttar_pradesh.shravasti@socioportal.in,Test@1234
+district,Uttar Pradesh,Siddharthnagar,dist.uttar_pradesh.siddharthnagar@socioportal.in,Test@1234
+district,Uttar Pradesh,Sitapur,dist.uttar_pradesh.sitapur@socioportal.in,Test@1234
+district,Uttar Pradesh,Sonbhadra,dist.uttar_pradesh.sonbhadra@socioportal.in,Test@1234
+district,Uttar Pradesh,Sultanpur,dist.uttar_pradesh.sultanpur@socioportal.in,Test@1234
+district,Uttar Pradesh,Unnao,dist.uttar_pradesh.unnao@socioportal.in,Test@1234
+district,Uttar Pradesh,Varanasi,dist.uttar_pradesh.varanasi@socioportal.in,Test@1234
+state,Uttarakhand,-,state.uttarakhand@socioportal.in,Test@1234
+district,Uttarakhand,Almora,dist.uttarakhand.almora@socioportal.in,Test@1234
+district,Uttarakhand,Bageshwar,dist.uttarakhand.bageshwar@socioportal.in,Test@1234
+district,Uttarakhand,Chamoli,dist.uttarakhand.chamoli@socioportal.in,Test@1234
+district,Uttarakhand,Champawat,dist.uttarakhand.champawat@socioportal.in,Test@1234
+district,Uttarakhand,Dehradun,dist.uttarakhand.dehradun@socioportal.in,Test@1234
+district,Uttarakhand,Haridwar,dist.uttarakhand.haridwar@socioportal.in,Test@1234
+district,Uttarakhand,Nainital,dist.uttarakhand.nainital@socioportal.in,Test@1234
+district,Uttarakhand,Pauri Garhwal,dist.uttarakhand.pauri_garhwal@socioportal.in,Test@1234
+district,Uttarakhand,Pithoragarh,dist.uttarakhand.pithoragarh@socioportal.in,Test@1234
+district,Uttarakhand,Rudraprayag,dist.uttarakhand.rudraprayag@socioportal.in,Test@1234
+district,Uttarakhand,Tehri Garhwal,dist.uttarakhand.tehri_garhwal@socioportal.in,Test@1234
+district,Uttarakhand,Udham Singh Nagar,dist.uttarakhand.udham_singh_nagar@socioportal.in,Test@1234
+district,Uttarakhand,Uttarkashi,dist.uttarakhand.uttarkashi@socioportal.in,Test@1234
+state,West Bengal,-,state.west_bengal@socioportal.in,Test@1234
+district,West Bengal,Alipurduar,dist.west_bengal.alipurduar@socioportal.in,Test@1234
+district,West Bengal,Bankura,dist.west_bengal.bankura@socioportal.in,Test@1234
+district,West Bengal,Birbhum,dist.west_bengal.birbhum@socioportal.in,Test@1234
+district,West Bengal,Cooch Behar,dist.west_bengal.cooch_behar@socioportal.in,Test@1234
+district,West Bengal,Dakshin Dinajpur,dist.west_bengal.dakshin_dinajpur@socioportal.in,Test@1234
+district,West Bengal,Darjeeling,dist.west_bengal.darjeeling@socioportal.in,Test@1234
+district,West Bengal,Hooghly,dist.west_bengal.hooghly@socioportal.in,Test@1234
+district,West Bengal,Howrah,dist.west_bengal.howrah@socioportal.in,Test@1234
+district,West Bengal,Jalpaiguri,dist.west_bengal.jalpaiguri@socioportal.in,Test@1234
+district,West Bengal,Jhargram,dist.west_bengal.jhargram@socioportal.in,Test@1234
+district,West Bengal,Kalimpong,dist.west_bengal.kalimpong@socioportal.in,Test@1234
+district,West Bengal,Kolkata,dist.west_bengal.kolkata@socioportal.in,Test@1234
+district,West Bengal,Malda,dist.west_bengal.malda@socioportal.in,Test@1234
+district,West Bengal,Murshidabad,dist.west_bengal.murshidabad@socioportal.in,Test@1234
+district,West Bengal,Nadia,dist.west_bengal.nadia@socioportal.in,Test@1234
+district,West Bengal,North 24 Parganas,dist.west_bengal.north_24_parganas@socioportal.in,Test@1234
+district,West Bengal,Paschim Bardhaman,dist.west_bengal.paschim_bardhaman@socioportal.in,Test@1234
+district,West Bengal,Paschim Medinipur,dist.west_bengal.paschim_medinipur@socioportal.in,Test@1234
+district,West Bengal,Purba Bardhaman,dist.west_bengal.purba_bardhaman@socioportal.in,Test@1234
+district,West Bengal,Purba Medinipur,dist.west_bengal.purba_medinipur@socioportal.in,Test@1234
+district,West Bengal,Purulia,dist.west_bengal.purulia@socioportal.in,Test@1234
+district,West Bengal,South 24 Parganas,dist.west_bengal.south_24_parganas@socioportal.in,Test@1234
+district,West Bengal,Uttar Dinajpur,dist.west_bengal.uttar_dinajpur@socioportal.in,Test@1234
+ut,Andaman and Nicobar Islands,-,state.andaman_and_nicobar_islands@socioportal.in,Test@1234
+district,Andaman and Nicobar Islands,Nicobar,dist.andaman_and_nicobar_islands.nicobar@socioportal.in,Test@1234
+district,Andaman and Nicobar Islands,North and Middle Andaman,dist.andaman_and_nicobar_islands.north_and_middle_andaman@socioportal.in,Test@1234
+district,Andaman and Nicobar Islands,South Andaman,dist.andaman_and_nicobar_islands.south_andaman@socioportal.in,Test@1234
+ut,Chandigarh,-,state.chandigarh@socioportal.in,Test@1234
+district,Chandigarh,Chandigarh,dist.chandigarh.chandigarh@socioportal.in,Test@1234
+ut,Dadra & Nagar Haveli / Daman & Diu,-,state.dadra_nagar_haveli_daman_diu@socioportal.in,Test@1234
+district,Dadra & Nagar Haveli / Daman & Diu,Dadra and Nagar Haveli,dist.dadra_nagar_haveli_daman_diu.dadra_and_nagar_haveli@socioportal.in,Test@1234
+district,Dadra & Nagar Haveli / Daman & Diu,Daman,dist.dadra_nagar_haveli_daman_diu.daman@socioportal.in,Test@1234
+district,Dadra & Nagar Haveli / Daman & Diu,Diu,dist.dadra_nagar_haveli_daman_diu.diu@socioportal.in,Test@1234
+ut,Delhi,-,state.delhi@socioportal.in,Test@1234
+district,Delhi,Central,dist.delhi.central@socioportal.in,Test@1234
+district,Delhi,Central North,dist.delhi.central_north@socioportal.in,Test@1234
+district,Delhi,East,dist.delhi.east@socioportal.in,Test@1234
+district,Delhi,New Delhi,dist.delhi.new_delhi@socioportal.in,Test@1234
+district,Delhi,North,dist.delhi.north@socioportal.in,Test@1234
+district,Delhi,North East,dist.delhi.north_east@socioportal.in,Test@1234
+district,Delhi,North West,dist.delhi.north_west@socioportal.in,Test@1234
+district,Delhi,Old Delhi,dist.delhi.old_delhi@socioportal.in,Test@1234
+district,Delhi,Outer North,dist.delhi.outer_north@socioportal.in,Test@1234
+district,Delhi,South,dist.delhi.south@socioportal.in,Test@1234
+district,Delhi,South East,dist.delhi.south_east@socioportal.in,Test@1234
+district,Delhi,South West,dist.delhi.south_west@socioportal.in,Test@1234
+district,Delhi,West,dist.delhi.west@socioportal.in,Test@1234
+ut,Jammu and Kashmir,-,state.jammu_and_kashmir@socioportal.in,Test@1234
+district,Jammu and Kashmir,Anantnag,dist.jammu_and_kashmir.anantnag@socioportal.in,Test@1234
+district,Jammu and Kashmir,Bandipora,dist.jammu_and_kashmir.bandipora@socioportal.in,Test@1234
+district,Jammu and Kashmir,Baramulla,dist.jammu_and_kashmir.baramulla@socioportal.in,Test@1234
+district,Jammu and Kashmir,Budgam,dist.jammu_and_kashmir.budgam@socioportal.in,Test@1234
+district,Jammu and Kashmir,Doda,dist.jammu_and_kashmir.doda@socioportal.in,Test@1234
+district,Jammu and Kashmir,Ganderbal,dist.jammu_and_kashmir.ganderbal@socioportal.in,Test@1234
+district,Jammu and Kashmir,Jammu,dist.jammu_and_kashmir.jammu@socioportal.in,Test@1234
+district,Jammu and Kashmir,Kathua,dist.jammu_and_kashmir.kathua@socioportal.in,Test@1234
+district,Jammu and Kashmir,Kishtwar,dist.jammu_and_kashmir.kishtwar@socioportal.in,Test@1234
+district,Jammu and Kashmir,Kulgam,dist.jammu_and_kashmir.kulgam@socioportal.in,Test@1234
+district,Jammu and Kashmir,Kupwara,dist.jammu_and_kashmir.kupwara@socioportal.in,Test@1234
+district,Jammu and Kashmir,Poonch,dist.jammu_and_kashmir.poonch@socioportal.in,Test@1234
+district,Jammu and Kashmir,Pulwama,dist.jammu_and_kashmir.pulwama@socioportal.in,Test@1234
+district,Jammu and Kashmir,Rajouri,dist.jammu_and_kashmir.rajouri@socioportal.in,Test@1234
+district,Jammu and Kashmir,Ramban,dist.jammu_and_kashmir.ramban@socioportal.in,Test@1234
+district,Jammu and Kashmir,Reasi,dist.jammu_and_kashmir.reasi@socioportal.in,Test@1234
+district,Jammu and Kashmir,Samba,dist.jammu_and_kashmir.samba@socioportal.in,Test@1234
+district,Jammu and Kashmir,Shopian,dist.jammu_and_kashmir.shopian@socioportal.in,Test@1234
+district,Jammu and Kashmir,Srinagar,dist.jammu_and_kashmir.srinagar@socioportal.in,Test@1234
+district,Jammu and Kashmir,Udhampur,dist.jammu_and_kashmir.udhampur@socioportal.in,Test@1234
+ut,Ladakh,-,state.ladakh@socioportal.in,Test@1234
+district,Ladakh,Changthang,dist.ladakh.changthang@socioportal.in,Test@1234
+district,Ladakh,Drass,dist.ladakh.drass@socioportal.in,Test@1234
+district,Ladakh,Kargil,dist.ladakh.kargil@socioportal.in,Test@1234
+district,Ladakh,Leh,dist.ladakh.leh@socioportal.in,Test@1234
+district,Ladakh,Nubra,dist.ladakh.nubra@socioportal.in,Test@1234
+district,Ladakh,Sankoo,dist.ladakh.sankoo@socioportal.in,Test@1234
+district,Ladakh,Sham,dist.ladakh.sham@socioportal.in,Test@1234
+district,Ladakh,Zanskar,dist.ladakh.zanskar@socioportal.in,Test@1234
+ut,Lakshadweep,-,state.lakshadweep@socioportal.in,Test@1234
+district,Lakshadweep,Lakshadweep,dist.lakshadweep.lakshadweep@socioportal.in,Test@1234
+ut,Puducherry,-,state.puducherry@socioportal.in,Test@1234
+district,Puducherry,Karaikal,dist.puducherry.karaikal@socioportal.in,Test@1234
+district,Puducherry,Puducherry,dist.puducherry.puducherry@socioportal.in,Test@1234

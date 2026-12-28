@@ -194,6 +194,28 @@ export const governmentApi = {
   impactReports: () => api.get('/government/impact-reports'),
 };
 
+// Officer portal: complaints inside the officer's own office tree
+export const officerApi = {
+  me: () => api.get('/officer/me'),
+  dashboard: () => api.get('/officer/dashboard'),
+  analytics: () => api.get('/officer/analytics'),
+  staffOptions: (id) => api.get(`/officer/grievances/${id}/staff-options`),
+  assignStaff: (id, body) => api.post(`/officer/grievances/${id}/assign-staff`, body),
+  teamSummary: () => api.get('/officer/team/summary'),
+  teamOffices: (params) => api.get('/officer/team/offices', { params }),
+  teamOfficers: (params) => api.get('/officer/team/officers', { params }),
+  createOfficer: (body) => api.post('/officer/team/officers', body),
+  updateOfficer: (id, body) => api.patch(`/officer/team/officers/${id}`, body),
+  resetOfficerPassword: (id) => api.post(`/officer/team/officers/${id}/reset-password`),
+  employeeTypes: () => api.get('/officer/employee-types'),
+  employees: (params) => api.get('/officer/employees', { params }),
+  createEmployee: (body) => api.post('/officer/employees', body),
+  updateEmployee: (id, body) => api.patch(`/officer/employees/${id}`, body),
+  list: (params) => api.get('/officer/grievances', { params }),
+  get: (id) => api.get(`/officer/grievances/${id}`),
+  act: (id, action, body = {}) => api.post(`/officer/grievances/${id}/${action}`, body),
+};
+
 // Phase 7 — Admin
 // Engagement — comments + upvotes
 export const engagementApi = {

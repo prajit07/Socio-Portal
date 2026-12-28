@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status as http_status
 from sqlalchemy.orm import Session
-from sqlalchemy import func, extract, case
+from sqlalchemy import func, extract, case, true
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
@@ -14,6 +14,9 @@ from app.models.org import University, Industry, UniversityMember
 from app.models.collaboration import Collaboration, SocialImpactReport, IPRecord
 from app.models.evidence import Evidence
 from app.models.routing import RoutingLog
+from app.services.access_policy import has_officer_record
+from app.models.jurisdiction import District, StateUT
+from app.services.jurisdiction import get_jurisdiction, scope_key
 from app.services.visibility import government_problems
 
 router = APIRouter(prefix="/government", tags=["government"])
@@ -26,9 +29,12 @@ _aggregate_cache: dict[str, tuple[float, object]] = {}
 _aggregate_cache_lock = threading.Lock()
 
 
-def _government_only(current_user: User):
+def _government_only(current_user: User, db: Session | None = None):
     if current_user.role.value != "government":
         raise HTTPException(status_code=403, detail="Government access only")
+    # These figures cover every complaint. Officers get scoped figures from /officer/dashboard instead.
+    if db is not None and has_officer_record(db, current_user):
+        raise HTTPException(status_code=403, detail="Officer accounts use the officer dashboard")
 
 
 def _cached(key: str, producer):
@@ -64,8 +70,8 @@ def _month_range(now: datetime, months_back: int):
     return start, end
 
 
-def _compute_analytics(db: Session) -> dict:
-    visible = government_problems()  # leaves out deleted, unrouted and needs-review problems
+def _compute_analytics(db: Session, user: User) -> dict:
+    visible = government_problems(user)  # leaves out deleted, unrouted and needs-review problems
     total = db.query(func.count(Problem.id)).filter(visible).scalar() or 0
     by_status = (
         db.query(Problem.status, func.count(Problem.id))
@@ -259,13 +265,13 @@ def _compute_analytics(db: Session) -> dict:
 def analytics(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Full analytics for government dashboard: KPIs, status/category/priority breakdowns,
     district-wise, monthly trends, completion rates, and impact summary."""
-    _government_only(current_user)
-    return _cached("analytics", lambda: _compute_analytics(db))
+    _government_only(current_user, db)
+    return _cached(f"analytics:{scope_key(db, current_user)}", lambda: _compute_analytics(db, current_user))
 
 
 @router.get("/leaderboards", response_model=dict)
 def leaderboards(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    _government_only(current_user)
+    _government_only(current_user, db)
 
     def _compute():
         # Rank industries by number of collaborations held (a real activity metric).
@@ -322,7 +328,13 @@ def impact_reports(db: Session = Depends(get_db), current_user: User = Depends(g
     """Return all social impact reports enriched with collaboration, proposal, and industry info.
     Used by the Government Impact Reports page for display and CSV/PDF export.
     """
-    _government_only(current_user)
+    _government_only(current_user, db)
+    j = get_jurisdiction(db, current_user)
+    area = None  # (column, name) a district / state login is limited to
+    if j is not None and j.level == "district" and j.district_id:
+        area = (SocialImpactReport.district, db.get(District, j.district_id).name)
+    elif j is not None and j.level == "state" and j.state_id:
+        area = (SocialImpactReport.state, db.get(StateUT, j.state_id).name)
 
     def _compute():
         # Single joined query — no per-row lookups (kills the N+1 pattern).
@@ -344,6 +356,7 @@ def impact_reports(db: Session = Depends(get_db), current_user: User = Depends(g
             .outerjoin(Collaboration, Collaboration.id == SocialImpactReport.collaboration_id)
             .outerjoin(Solution, Solution.id == Collaboration.proposal_id)
             .outerjoin(Industry, Industry.id == Collaboration.industry_id)
+            .filter(func.lower(area[0]) == area[1].lower() if area else true())
             .order_by(SocialImpactReport.reported_at.desc())
             .all()
         )
@@ -365,4 +378,4 @@ def impact_reports(db: Session = Depends(get_db), current_user: User = Depends(g
             for r in rows
         ]
 
-    return _cached("impact_reports", _compute)
+    return _cached(f"impact_reports:{scope_key(db, current_user)}", _compute)

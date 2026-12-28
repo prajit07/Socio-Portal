@@ -37,6 +37,7 @@ from app.schemas.problem import (
     SubmitterOut,
 )
 from app.services import routing_engine
+from app.services.access_policy import officer_may_see_citizen
 from app.services.pipeline import analyze_new_problem
 from app.services.privacy import hide_contacts, text_for
 from app.services.problem_status import (
@@ -66,6 +67,8 @@ def _problem_out(db: Session, problem: Problem, user: User) -> ProblemOut:
     out.submitter = None
     if user.role == RoleEnum.GOVERNMENT:
         submitter = db.get(User, problem.submitter_id) if problem.submitter_id else None
+        if submitter is not None and not officer_may_see_citizen(db, user, problem.id):
+            submitter = None
         if submitter is not None:
             out.submitter = SubmitterOut.model_validate(submitter)
             out.submitter.name = text_for(user, submitter.name)

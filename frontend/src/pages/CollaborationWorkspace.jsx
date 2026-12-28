@@ -165,7 +165,7 @@ export default function CollaborationWorkspace() {
           <>
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mt-4 mb-6">
               <div>
-                <h1 className="text-2xl font-extrabold text-primary-navy">{t('Collaboration')}</h1>
+                <h1 className="gov-dup-title text-2xl font-extrabold text-primary-navy">{t('Collaboration')}</h1>
                 <p className="text-sm text-ink-muted mt-1">
                   {t('Proposal:')} {collab.proposal_id} · {t('Engagement:')} {collab.engagement_type || 'express_interest'}
                   {collab.funding_status ? ` · ${t('Funding:')} ${collab.funding_status}` : ''}

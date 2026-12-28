@@ -128,6 +128,20 @@ def _retry_route(problem_id: str, tries_done: int) -> None:
         db.close()
 
 
+def _assign_to_office(db: Session, problem_id: str) -> None:
+    """Send a citizen problem to the responsible government office. Failure here never undoes the analysis."""
+    from app.services.grievance_routing import route_problem
+
+    try:
+        problem = db.get(Problem, problem_id)
+        if problem is not None:
+            route_problem(db, problem)
+            db.commit()
+    except Exception:
+        logger.exception("could not assign %s to an office", problem_id)
+        db.rollback()
+
+
 def analyze_new_problem(problem_id: str) -> None:
     """Background task for a new problem. Uses its own session and never raises."""
     from app.core.database import SessionLocal
@@ -145,6 +159,7 @@ def analyze_new_problem(problem_id: str) -> None:
                 run_analysis(db, problem)
             if retry:
                 _retry_route_later(problem_id)
+            _assign_to_office(db, problem_id)
         except Exception:
             logger.exception("analysis failed for %s", problem_id)
             db.rollback()
