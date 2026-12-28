@@ -143,3 +143,11 @@ def decider(monkeypatch):
     monkeypatch.setattr(settings, "OPENROUTER_API_KEY", "test-key")
     monkeypatch.setattr(route_classifier.httpx, "post", fake.post)
     return fake
+
+
+@pytest.fixture(autouse=True)
+def _no_address_lookups(monkeypatch):
+    """Routing looks a pinless address up on OpenStreetMap when nothing matches; never over the network in tests."""
+    from app.services import geocoding_service
+
+    monkeypatch.setattr(geocoding_service, "geocode", lambda *a, **k: None)

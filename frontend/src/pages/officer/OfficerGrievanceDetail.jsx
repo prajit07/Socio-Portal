@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, MapPin, Clock, Tag, UserRound, HardHat } from 'lucide-react';
 import GovShell from '../../components/gov/GovShell';
 import PhotoPopup from '../../components/PhotoPopup';
+import ForwardPanel from './ForwardPanel';
 import { Panel, Empty, Skeleton, Pill, btnPrimary, btnGhost, inputCls } from '../../components/gov/ui';
 import { Alert, Modal, TextArea } from '../../components/ui';
 import { officerApi, fileUrl } from '../../api/client';
@@ -93,6 +94,7 @@ export default function OfficerGrievanceDetail() {
     <GovShell title={g.title} subtitle={`ID ${g.id} · ${g.office?.name} (${g.office?.level})`} tabs={tabs} tab={tab} onTab={setTab} actions={back}>
       {error && <Alert variant="error" dismissible onDismiss={() => setError('')} className="mb-4">{error}</Alert>}
       {message && <Alert variant="success" dismissible onDismiss={() => setMessage('')} className="mb-4">{message}</Alert>}
+      {g.can_forward && <ForwardPanel id={g.id} reason={g.fallback_reason} />}
       {g.work_done_at && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
           <span>✅ <b>{g.assigned_staff?.name || 'Field staff'}</b> reported the work done on WhatsApp ({fmt(g.work_done_at)}). Check the photo, then resolve the complaint.</span>

@@ -281,15 +281,25 @@ def list_places(
     if block:
         return PlacesOut(villages=offices("PANCHAYAT", "village", parent_id=block))
     if district:
-        return PlacesOut(blocks=offices("PANCHAYAT", "block", district_id=district),
-                         towns=offices("TOWN_PANCHAYAT", "town_panchayat", district_id=district))
-    ids = {
-        o.district_id for o in db.query(DepartmentOffice.district_id)
-        .join(GovernmentDepartment, GovernmentDepartment.id == DepartmentOffice.department_id)
-        .filter(GovernmentDepartment.code.in_(("PANCHAYAT", "TOWN_PANCHAYAT")),
-                DepartmentOffice.level.in_(("block", "town_panchayat")), DepartmentOffice.active.is_(True))
-        .distinct()
-    }
+        towns = offices("MUNICIPAL_CORPORATION", "corporation", district_id=district) + \
+            offices("TOWN_PANCHAYAT", "town_panchayat", district_id=district)  # cities first
+        return PlacesOut(blocks=offices("PANCHAYAT", "block", district_id=district), towns=towns[:MAX_PLACES])
+    def district_ids(dept_codes, levels):
+        return {
+            o.district_id for o in db.query(DepartmentOffice.district_id)
+            .join(GovernmentDepartment, GovernmentDepartment.id == DepartmentOffice.department_id)
+            .filter(GovernmentDepartment.code.in_(dept_codes), DepartmentOffice.level.in_(levels),
+                    DepartmentOffice.active.is_(True), DepartmentOffice.district_id.is_not(None))
+            .distinct()
+        }
+
+    ids = district_ids(("PANCHAYAT", "TOWN_PANCHAYAT"), ("block", "town_panchayat"))
+    # Cities too (Chennai has no panchayat), but only in the states the panchayat lists cover:
+    # a WhatsApp list holds at most 200 districts.
+    states = {d.state_id for d in db.query(District.state_id).filter(District.id.in_(ids))} if ids else set()
+    cities = district_ids(("MUNICIPAL_CORPORATION",), ("corporation",))
+    if cities and states:
+        ids |= {d.id for d in db.query(District.id).filter(District.id.in_(cities), District.state_id.in_(states))}
     rows = db.query(District).filter(District.id.in_(ids)).order_by(District.name).limit(MAX_PLACES).all() if ids else []
     return PlacesOut(districts=[PlaceOut(id=d.id, title=d.name[:80]) for d in rows])
 
@@ -408,3 +418,30 @@ def map_points(_: bytes = Depends(verified_body), db: Session = Depends(get_db))
     from app.services.map_point import fill_missing
 
     return {"placed": fill_missing(db)}
+
+
+@router.post("/maintenance/reroute-pending")
+def reroute_pending(_: bytes = Depends(verified_body), db: Session = Depends(get_db)):
+    """Called by the bot's hourly timer: try again to route a few complaints that no office took,
+    now that the corporation and district offices exist (each may look its address up on the map)."""
+    from sqlalchemy import func, select
+
+    from app.models.gov_org import ComplaintAssignment
+    from app.models.problem import Problem
+    from app.services import grievance_routing as gr
+
+    rows = db.execute(
+        select(ComplaintAssignment.problem_id).where(
+            ComplaintAssignment.office_id.is_(None),
+            ComplaintAssignment.status.in_(("PENDING_DEPARTMENT_REVIEW", "PENDING_LOCATION", "PENDING_OFFICE_MAPPING")),
+        ).order_by(func.random()).limit(5)
+    ).scalars().all()
+    moved = 0
+    for pid in rows:
+        p = db.get(Problem, pid)
+        if p is None:
+            continue
+        a = gr.route_problem(db, p, force=True)
+        db.commit()
+        moved += bool(a is not None and a.office_id)
+    return {"tried": len(rows), "routed": moved}

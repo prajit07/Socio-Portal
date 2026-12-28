@@ -222,6 +222,7 @@ export const officerApi = {
   updateEmployee: (id, body) => api.patch(`/officer/employees/${id}`, body),
   list: (params) => api.get('/officer/grievances', { params }),
   get: (id) => api.get(`/officer/grievances/${id}`),
+  forwardOptions: (id) => api.get(`/officer/grievances/${id}/forward-options`),
   act: (id, action, body = {}) => api.post(`/officer/grievances/${id}/${action}`, body),
 };
 

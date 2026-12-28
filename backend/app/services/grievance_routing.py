@@ -35,7 +35,8 @@ from app.services.notification_service import _send_email_async, create_notifica
 logger = logging.getLogger("grievance_routing")
 
 OPEN_STATUSES = ("ASSIGNED", "ACCEPTED", "IN_PROGRESS", "REASSIGNED", "ESCALATED")
-LOCAL_BODY_DEPTS = ("PANCHAYAT", "TOWN_PANCHAYAT")
+LOCAL_BODY_DEPTS = ("PANCHAYAT", "TOWN_PANCHAYAT", "MUNICIPAL_CORPORATION")  # the rural tree wins a tie
+DISTRICT_DEPT = "DISTRICT_ADMIN"  # the safety net: see _district_fallback
 PENDING_STATUSES = ("PENDING_DEPARTMENT_REVIEW", "PENDING_LOCATION", "PENDING_OFFICE_MAPPING", "PENDING_OFFICER_MAPPING")
 FINISHED_STATUSES = ("RESOLVED", "CLOSED")
 _SLA = {
@@ -131,6 +132,61 @@ def _location_names(problem: Problem) -> LocationNames:
     return names
 
 
+def _match(db: Session, dept: Optional[GovernmentDepartment], names: LocationNames):
+    """(status, dept, office, officer, method, confidence, evidence) for the department and location names."""
+    if dept is None:
+        return "PENDING_DEPARTMENT_REVIEW", None, None, None, "none", 0.0, {}
+    if not names.candidates:
+        return ("PENDING_LOCATION", dept, None, None, "none", 0.0,
+                {"reason": "no usable location text; the location service may be unreachable"})
+    res = resolve_office(db, dept.code, names)
+    if dept.code in LOCAL_BODY_DEPTS:
+        # A village panchayat, a town panchayat or a city corporation: look in every local-body tree and keep
+        # the strongest match (more of the names agreeing with it, then the higher score; earlier trees win a tie).
+        for other in LOCAL_BODY_DEPTS:
+            if other == dept.code:
+                continue
+            alt_dept = db.execute(select(GovernmentDepartment).where(GovernmentDepartment.code == other)).scalar_one_or_none()
+            alt = resolve_office(db, other, names) if alt_dept is not None and alt_dept.active else None
+            if alt is not None and alt.status == "matched" and (
+                res.status != "matched" or (alt.support, alt.confidence) > (res.support, res.confidence)
+            ):
+                dept, res = alt_dept, alt
+    evidence = {
+        "reason": res.reason, "osm": names.osm_display,
+        "matches": [{"text": e.candidate, "source": e.source, "office": e.matched, "level": e.level, "score": e.score}
+                    for e in res.evidence],
+    }
+    if res.status == "matched" and res.office is not None:
+        officer = primary_officer(db, res.office.id)
+        return ("ASSIGNED" if officer else "PENDING_OFFICER_MAPPING", dept, res.office, officer, res.method,
+                res.confidence, evidence)
+    return "PENDING_OFFICE_MAPPING", dept, None, None, res.method, res.confidence, evidence
+
+
+def _district_fallback(db: Session, district_id: Optional[str], state_hint: Optional[str]) -> Optional[DepartmentOffice]:
+    """The collectorate of the district (else of the state) for a complaint no local office matched,
+    so it is never left unseen. Its officer forwards it to the right office."""
+    dept = db.execute(select(GovernmentDepartment).where(GovernmentDepartment.code == DISTRICT_DEPT,
+                                                         GovernmentDepartment.active.is_(True))).scalar_one_or_none()
+    if dept is None:
+        return None
+    base = select(DepartmentOffice).where(DepartmentOffice.department_id == dept.id, DepartmentOffice.active.is_(True))
+    if district_id:
+        o = db.execute(base.where(DepartmentOffice.level == "district", DepartmentOffice.district_id == district_id)).scalars().first()
+        if o is not None:
+            return o
+    if state_hint:
+        from app.services.location_matching import name_score
+
+        tops = db.execute(base.where(DepartmentOffice.level == "state")).scalars().all()
+        best = max(((name_score(state_hint, o.name.replace(" State Administration", "")), o) for o in tops),
+                   key=lambda x: x[0], default=(0, None))
+        if best[0] >= 0.88:
+            return best[1]
+    return None
+
+
 def route_problem(db: Session, problem: Problem, *, force: bool = False) -> Optional[ComplaintAssignment]:
     """Create the assignment for a citizen problem. Safe to run twice: the second run changes nothing."""
     if problem.source != "citizen":
@@ -146,38 +202,36 @@ def route_problem(db: Session, problem: Problem, *, force: bool = False) -> Opti
     evidence: dict = {}
     method, confidence = "none", 0.0
     names = _location_names(problem)
+    status, dept, office, officer, method, confidence, evidence = _match(db, dept, names)
+    if office is None and problem.latitude is None and (problem.address or "").strip():
+        # No pin and the typed words matched no office ("pothole in Villivakkam market"): find the
+        # typed place on the map and let OpenStreetMap name its city and district, then try again.
+        from app.services.map_point import locate
+
+        point = locate(problem.address)
+        if point:
+            problem.latitude, problem.longitude = point
+            names = _location_names(problem)
+            status, dept, office, officer, method, confidence, evidence = _match(db, choose_department(db, problem), names)
+            evidence["located_from"] = "typed address"
     district_id = resolve_district(db, names.district_hint, names.state_hint)
-    if dept is None:
-        status = "PENDING_DEPARTMENT_REVIEW"
-    else:
-        if not names.candidates:
-            status = "PENDING_LOCATION"
-            evidence = {"reason": "no usable location text; the location service may be unreachable"}
-        else:
-            res = resolve_office(db, dept.code, names)
-            if dept.code in LOCAL_BODY_DEPTS:
-                # A village panchayat or a town panchayat: look in both trees and keep the stronger match
-                # (more of the typed names agreeing with it, then the higher score; the rural tree wins a tie).
-                other = next(c for c in LOCAL_BODY_DEPTS if c != dept.code)
-                alt_dept = db.execute(select(GovernmentDepartment).where(GovernmentDepartment.code == other)).scalar_one_or_none()
-                alt = resolve_office(db, other, names) if alt_dept is not None else None
-                if alt is not None and alt.status == "matched" and (
-                    res.status != "matched" or (alt.support, alt.confidence) > (res.support, res.confidence)
-                ):
-                    dept, res = alt_dept, alt
-            method, confidence = res.method, res.confidence
-            evidence = {
-                "reason": res.reason, "osm": names.osm_display,
-                "matches": [{"text": e.candidate, "source": e.source, "office": e.matched, "level": e.level, "score": e.score}
-                            for e in res.evidence],
-            }
-            if res.status == "matched" and res.office is not None:
-                office = res.office
-                district_id = office.district_id or district_id
-                officer = primary_officer(db, office.id)
-                status = "ASSIGNED" if officer else "PENDING_OFFICER_MAPPING"
-            else:
-                status = "PENDING_OFFICE_MAPPING"
+    if office is None:
+        if district_id is None:
+            for cand in names.candidates:
+                if cand.source == "typed":
+                    district_id = resolve_district(db, cand.text, names.state_hint, strict=True)
+                    if district_id:
+                        break
+        fb = _district_fallback(db, district_id, names.state_hint)
+        if fb is not None:
+            dept, office = db.get(GovernmentDepartment, fb.department_id), fb
+            officer = primary_officer(db, office.id)
+            evidence = {**evidence, "fallback_from": status,
+                        "reason": "no local office matched the location; sent to the district office to forward"}
+            method, confidence = "district_fallback", 0.0
+            status = "ASSIGNED" if officer else "PENDING_OFFICER_MAPPING"
+    if office is not None:
+        district_id = office.district_id or district_id
 
     now = _now()
     a = existing or ComplaintAssignment(problem_id=problem.id, status=status)
@@ -392,6 +446,48 @@ def reassign(db: Session, user: User, problem_id: str, target_office_id: str, no
     if not access_policy.can(db, user, "REASSIGN_COMPLAINT", target.id):
         raise HTTPException(status_code=403, detail="You can only reassign within your own area")
     _move(db, a, target, "REASSIGNED", "reassigned", user, note)
+    return a
+
+
+FORWARD_LEVELS = ("village", "block", "town_panchayat", "corporation", "zone")
+
+
+def _forward_source(db: Session, user: User, problem_id: str) -> ComplaintAssignment:
+    a = load_visible(db, user, problem_id)
+    dept = db.get(GovernmentDepartment, a.department_id) if a.department_id else None
+    if dept is None or dept.code != DISTRICT_DEPT:
+        raise HTTPException(status_code=409, detail="Only complaints at a district office can be forwarded")
+    _need(db, user, "REASSIGN_COMPLAINT", a)
+    _not_finished(a)
+    return a
+
+
+def forward_options(db: Session, user: User, problem_id: str) -> list[dict]:
+    """Local offices (panchayats, town panchayats, corporations and zones) in the complaint's district."""
+    a = _forward_source(db, user, problem_id)
+    if not a.district_id:
+        return []
+    rows = db.execute(
+        select(DepartmentOffice, GovernmentDepartment)
+        .join(GovernmentDepartment, GovernmentDepartment.id == DepartmentOffice.department_id)
+        .where(GovernmentDepartment.code.in_(LOCAL_BODY_DEPTS), GovernmentDepartment.active.is_(True),
+               DepartmentOffice.active.is_(True), DepartmentOffice.level.in_(FORWARD_LEVELS),
+               DepartmentOffice.district_id == a.district_id)
+        .order_by(DepartmentOffice.level, DepartmentOffice.name).limit(1000)
+    ).all()
+    return [{"id": o.id, "name": o.name.title(), "level": o.level, "department": d.name} for o, d in rows]
+
+
+def forward(db: Session, user: User, problem_id: str, target_office_id: str, note: Optional[str]) -> ComplaintAssignment:
+    """A district office sends a complaint no local office matched to the right local office in its district."""
+    a = _forward_source(db, user, problem_id)
+    target = db.get(DepartmentOffice, target_office_id)
+    dept = db.get(GovernmentDepartment, target.department_id) if target else None
+    if (target is None or not target.active or dept is None or dept.code not in LOCAL_BODY_DEPTS
+            or target.level not in FORWARD_LEVELS or not a.district_id or target.district_id != a.district_id):
+        raise HTTPException(status_code=422, detail="Choose a local office in this district")
+    a.department_id = dept.id
+    _move(db, a, target, "REASSIGNED", "forwarded", user, note)
     return a
 
 

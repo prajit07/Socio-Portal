@@ -18,6 +18,7 @@ from app.core.dependencies import get_current_user
 from app.models.engagement import AuditLog
 from app.models.evidence import Evidence
 from app.models.gov_org import (
+    GovernmentDepartment,
     ComplaintAssignment, ComplaintAssignmentHistory, DepartmentOffice, Officer,
 )
 from app.models.jurisdiction import District
@@ -198,6 +199,10 @@ def get_grievance(problem_id: str, db: Session = Depends(get_db), user: User = D
         e = db.get(OfficeEmployee, a.assigned_employee_id)
         staff = {"id": e.id, "name": e.name, "type": e.employee_type, "phone": e.phone} if e else None
     out["work_done_at"] = work_done_at(db, [p.id]).get(p.id) if a.status in gr.OPEN_STATUSES else None
+    dept = db.get(GovernmentDepartment, a.department_id) if a.department_id else None
+    out["can_forward"] = bool(dept and dept.code == gr.DISTRICT_DEPT and "REASSIGN_COMPLAINT" in perms
+                              and a.status not in gr.FINISHED_STATUSES)
+    out["fallback_reason"] = (a.evidence or {}).get("reason") if a.method == "district_fallback" else None
     out.update({"assigned_staff": staff, "permissions": sorted(perms), "routing": {"method": a.method, "confidence": a.confidence, "evidence": a.evidence}})
     if "VIEW_COMPLAINT_DETAILS" in perms:
         out["description"] = text_for(user, p.description)
@@ -288,6 +293,16 @@ def close(problem_id: str, body: Note, db: Session = Depends(get_db), user: User
 @router.post("/grievances/{problem_id}/reassign")
 def reassign(problem_id: str, body: ReassignIn, db: Session = Depends(get_db), user: User = Depends(require_officer)):
     return _act(db, user, "reassign", problem_id, lambda: gr.reassign(db, user, problem_id, body.office_id, body.note))
+
+
+@router.get("/grievances/{problem_id}/forward-options")
+def forward_options(problem_id: str, db: Session = Depends(get_db), user: User = Depends(require_officer)):
+    return {"items": gr.forward_options(db, user, problem_id)}
+
+
+@router.post("/grievances/{problem_id}/forward")
+def forward(problem_id: str, body: ReassignIn, db: Session = Depends(get_db), user: User = Depends(require_officer)):
+    return _act(db, user, "forward", problem_id, lambda: gr.forward(db, user, problem_id, body.office_id, body.note))
 
 
 class StaffIn(BaseModel):

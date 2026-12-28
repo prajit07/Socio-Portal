@@ -254,6 +254,10 @@ EMPLOYEE_TYPES: dict[str, tuple[str, ...]] = {
                   "Health Worker", "Road Contractor", "Office Assistant", "Other"),
     "TOWN_PANCHAYAT": ("Sanitary Inspector", "Sweeper", "Water Manager", "Road Cleaner", "Garbage Collector", "Drainage Worker",
                        "Street Light Mechanic", "Road Contractor", "Office Assistant", "Other"),
+    "MUNICIPAL_CORPORATION": ("Sanitary Inspector", "Conservancy Worker", "Road Contractor", "Assistant Engineer",
+                              "Street Light Mechanic", "Drainage Worker", "Water Supply Worker", "Malaria Worker",
+                              "Office Assistant", "Other"),
+    "DISTRICT_ADMIN": ("Revenue Inspector", "Village Administrative Officer", "Office Assistant", "Other"),
     "ELECTRICITY": ("Lineman", "Wireman", "Meter Reader", "Helper", "Junior Engineer", "Billing Clerk", "Office Assistant", "Other"),
 }
 
