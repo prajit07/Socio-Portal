@@ -583,6 +583,7 @@ def test_my_reports_show_the_office(world, pushed, job):
     rows = signed(world, "GET", f"/whatsapp/problems?phone={PHONE}").json()
     mine = next(r for r in rows if r["id"] == job.id)
     assert mine["office"] == "Kudiyanallur" and mine["handling"] == "ASSIGNED"
+    assert "latitude" in mine and "longitude" in mine
 
 
 def test_officer_sees_work_done_until_staff_sent_again(world, pushed, job):

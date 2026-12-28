@@ -200,6 +200,8 @@ class WhatsAppProblemSummary(BaseModel):
     ai_category: Optional[str] = None
     office: Optional[str] = None  # the government office handling it, e.g. "Aravayal"
     handling: Optional[str] = None  # the office's own status: ASSIGNED, IN_PROGRESS, RESOLVED, PENDING_...
+    latitude: Optional[float] = None  # the map point: the reporter's pin, or found from the typed address
+    longitude: Optional[float] = None
 
 
 @router.get("/problems", response_model=List[WhatsAppProblemSummary])
