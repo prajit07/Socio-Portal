@@ -4,7 +4,7 @@ import { ArrowLeft, MapPin, Clock, Tag, UserRound, HardHat } from 'lucide-react'
 import GovShell from '../../components/gov/GovShell';
 import { Panel, Empty, Skeleton, Pill, btnPrimary, btnGhost, inputCls } from '../../components/gov/ui';
 import { Alert, Modal, TextArea } from '../../components/ui';
-import { officerApi } from '../../api/client';
+import { officerApi, fileUrl } from '../../api/client';
 import { GrievanceStatus, PriorityTag, errorText, fmt } from './shared';
 
 // Which buttons make sense for a status. The server still decides whether the officer may do it.
@@ -118,8 +118,13 @@ export default function OfficerGrievanceDetail() {
                 <ul className="space-y-2.5">
                   {g.evidence.map((e) => (
                     <li key={e.id} className="flex items-center justify-between gap-3 rounded-2xl bg-[#F6F6FB] px-4 py-3 text-sm">
-                      <span><b className="capitalize">{e.type}</b>{e.transcript ? ` — ${e.transcript}` : ''}</span>
-                      {e.file_url && <a className="shrink-0 text-xs font-extrabold underline" href={e.file_url} target="_blank" rel="noreferrer">Open</a>}
+                      <span className="flex items-center gap-3">
+                        {e.type === 'image' && e.file_url && (
+                          <img src={fileUrl(e.file_url)} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-xl object-cover bg-white" />
+                        )}
+                        <span><b className="capitalize">{e.type}</b>{e.transcript ? ` — ${e.transcript}` : ''}</span>
+                      </span>
+                      {e.file_url && <a className="shrink-0 text-xs font-extrabold underline" href={fileUrl(e.file_url)} target="_blank" rel="noreferrer">Open</a>}
                     </li>
                   ))}
                 </ul>

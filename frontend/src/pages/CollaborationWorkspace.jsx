@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
-import { collaborationsApi } from '../api/client';
+import { collaborationsApi, fileUrl } from '../api/client';
 import { Button, Card, Input, TextArea, Select, StatusBadge, Alert, PageLoader } from '../components/ui';
 
 const asData = (r) => (r && r.data !== undefined ? r.data : r);
@@ -314,7 +314,7 @@ export default function CollaborationWorkspace() {
                         <p className="font-semibold text-primary-navy">{r.type} · {r.status}</p>
                         <p className="text-ink-muted">{r.reference_no || '—'}</p>
                         {r.file_url && (
-                          <a href={r.file_url} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">{t('View document')}</a>
+                          <a href={fileUrl(r.file_url)} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">{t('View document')}</a>
                         )}
                       </div>
                     ))}

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { problemsApi } from '../api/client';
+import { problemsApi, fileUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { Button, Card, CardContent, Badge, StatusBadge, PriorityBadge, Input, PageLoader } from '../components/ui';
 import Navbar from '../components/Navbar';
@@ -73,7 +73,7 @@ export default function ProblemDetail(){
               <span className="font-mono text-xs">{problem.id}</span>
             </div>
             {problem.address && <div className="mb-6 p-4 bg-indigo-50 border border-indigo-100 rounded-lg flex gap-3"><svg className="w-5 h-5 text-indigo-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a2.998 2.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/></svg><div><p className="font-medium text-gray-900">{t('Location')}</p><p className="text-gray-600 text-sm">{problem.address}</p>{problem.latitude&&<p className="text-xs text-gray-400">{problem.latitude.toFixed(4)}, {problem.longitude.toFixed(4)}</p>}</div></div>}
-            {(problem.evidence_urls?.length||problem.evidence_text)&&<div className="mb-6"><h3 className="font-semibold text-gray-900 mb-2">{t('Evidence')}</h3>{problem.evidence_urls?.map((u,i)=><a key={i} href={u} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-indigo-600 hover:underline mr-4"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101"/></svg>{t('Evidence')} {i+1}</a>)}{problem.evidence_text&&<div className="mt-3 p-4 bg-gray-50 rounded-lg border text-sm text-gray-700 whitespace-pre-wrap">{problem.evidence_text}</div>}</div>}
+            {(problem.evidence_urls?.length||problem.evidence_text)&&<div className="mb-6"><h3 className="font-semibold text-gray-900 mb-2">{t('Evidence')}</h3>{problem.evidence_urls?.map((u,i)=><a key={i} href={fileUrl(u)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-indigo-600 hover:underline mr-4"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101"/></svg>{t('Evidence')} {i+1}</a>)}{problem.evidence_text&&<div className="mt-3 p-4 bg-gray-50 rounded-lg border text-sm text-gray-700 whitespace-pre-wrap">{problem.evidence_text}</div>}</div>}
             <div className="prose max-w-none mb-6"><h3 className="font-semibold text-gray-900 mb-2">{t('Description')}</h3><p className="text-gray-700 whitespace-pre-wrap leading-relaxed">{problem.description}</p></div>
             {problem.tags?.length>0&&<div className="mb-4"><h3 className="font-semibold text-gray-900 mb-2">{t('Tags')}</h3><div className="flex flex-wrap gap-2">{problem.tags.map(t=><Badge key={t} variant="outline">{t}</Badge>)}</div></div>}
             {problem.ai_tags?.length>0&&<div className="mb-4"><h3 className="font-semibold text-gray-900 mb-2">{t('AI Tags')}</h3><div className="flex flex-wrap gap-2">{problem.ai_tags.map(t=><Badge key={t} variant="purple">{t}</Badge>)}</div></div>}

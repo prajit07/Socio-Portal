@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
-import { problemsApi, aiApi } from '../api/client';
+import { problemsApi, aiApi, fileUrl } from '../api/client';
 import ProblemDeleteButton from '../components/ProblemDeleteButton';
 import ProblemOversight from '../components/ProblemOversight';
 import TeamProgress from '../components/TeamProgress';
@@ -222,10 +222,10 @@ export default function ProblemTrack() {
                     <li key={e.id} className="flex items-center justify-between border border-line rounded-card p-3">
                       <div className="flex items-center gap-3">
                         <Badge color="navy">{e.type}</Badge>
-                        <a href={e.file_url} target="_blank" rel="noreferrer" className="text-sm text-primary hover:underline">{e.file_url?.split('/').pop()}</a>
+                        <a href={fileUrl(e.file_url)} target="_blank" rel="noreferrer" className="text-sm text-primary hover:underline">{e.file_url?.split('/').pop()}</a>
                       </div>
                       {e.type === 'audio' && e.file_url && (
-                        <audio controls src={e.file_url} className="h-8" />
+                        <audio controls src={fileUrl(e.file_url)} className="h-8" />
                       )}
                     </li>
                   ))}

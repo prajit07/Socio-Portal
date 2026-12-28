@@ -13,6 +13,15 @@ const getBaseURL = () => {
   return 'http://localhost:8000/api/v1';
 };
 
+// Uploaded files come back as "/uploads/<name>" (local storage on the backend). The site and the
+// backend can live on different hosts (Vercel + Render), so point such paths at the backend.
+export function fileUrl(url) {
+  if (!url || !url.startsWith('/') || url.startsWith('//')) return url;
+  const base = getBaseURL();
+  if (!/^https?:\/\//.test(base)) return url; // same host as the site
+  return new URL(base).origin + url;
+}
+
 const api = axios.create({
   baseURL: getBaseURL(),
   headers: { 'Content-Type': 'application/json' },
