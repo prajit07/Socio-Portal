@@ -270,3 +270,103 @@ def list_places(
     }
     rows = db.query(District).filter(District.id.in_(ids)).order_by(District.name).limit(MAX_PLACES).all() if ids else []
     return PlacesOut(districts=[PlaceOut(id=d.id, title=d.name[:80]) for d in rows])
+
+
+# ---- field staff and the reporter's "was it fixed?" answer ----------------------------
+
+REOPEN_DAYS = 7  # a reporter can say "not fixed" up to a week after the office resolved it
+
+
+def _staff_assignment(db: Session, problem_id: str, phone: str):
+    """The open assignment of this problem whose field staff member has this phone number."""
+    from app.models.gov_org import ComplaintAssignment, OfficeEmployee
+    from app.services import grievance_routing as gr
+    from app.services.whatsapp_notify import staff_phone
+
+    digits = _digits(phone)
+    a = db.query(ComplaintAssignment).filter(ComplaintAssignment.problem_id == problem_id).first()
+    emp = db.get(OfficeEmployee, a.assigned_employee_id) if a and a.assigned_employee_id else None
+    if emp is None or not emp.active or staff_phone(emp.phone) != digits:
+        raise HTTPException(status_code=404, detail="No such job for this number")
+    if a.status in gr.FINISHED_STATUSES:
+        raise HTTPException(status_code=409, detail="This complaint is already resolved or closed")
+    return a, emp
+
+
+def _tell_officer(db: Session, a, message: str) -> None:
+    from app.models.enums import NotificationTypeEnum
+    from app.models.gov_org import Officer
+    from app.services.notification_service import create_notification
+
+    officer = db.get(Officer, a.officer_id) if a.officer_id else None
+    if officer is not None:
+        create_notification(db, officer.user_id, message, NotificationTypeEnum.STATUS_UPDATED, a.problem_id)
+
+
+@router.post("/jobs/{problem_id}/done")
+def staff_done(
+    problem_id: str,
+    phone: str = Query(...),
+    body: bytes = Depends(verified_body),
+    db: Session = Depends(get_db),
+):
+    """The field staff member says the work is done, optionally with a photo (raw JPEG / PNG / WebP).
+    The officer still resolves the complaint: this only records the report and tells them."""
+    from app.services import grievance_routing as gr
+
+    a, emp = _staff_assignment(db, problem_id, phone)
+    problem = db.get(Problem, problem_id)
+    photo = None
+    if body:
+        if len(body) > MAX_PHOTO_BYTES:
+            raise HTTPException(status_code=413, detail="Photo too large")
+        extension = _image_extension(body)
+        if extension is None:
+            raise HTTPException(status_code=415, detail="Only JPEG, PNG or WebP photos")
+        photo = save_file(body, f"staff{extension}")
+        db.add(Evidence(problem_id=problem_id, type=EvidenceTypeEnum.IMAGE, file_url=photo, uploaded_by_id=None))
+        problem.evidence_urls = [*(problem.evidence_urls or []), photo]
+    gr.log_event(db, a, "staff_done", note=f"{emp.name} ({emp.employee_type}) reported the work done on WhatsApp"
+                 + (" with a photo" if photo else ""))
+    _tell_officer(db, a, f"Field staff {emp.name} reported work done: {problem.title}")
+    db.commit()
+    return {"ok": True, "photo": bool(photo)}
+
+
+@router.post("/problems/{problem_id}/feedback")
+def reporter_feedback(
+    problem_id: str,
+    phone: str = Query(...),
+    fixed: bool = Query(...),
+    _: bytes = Depends(verified_body),
+    db: Session = Depends(get_db),
+):
+    """The reporter's answer after the office resolved their complaint. "Not fixed" reopens it."""
+    from datetime import datetime, timedelta, timezone
+
+    from app.models.gov_org import ComplaintAssignment
+    from app.services import grievance_routing as gr
+
+    user = _account(db, phone, create=False)
+    problem = db.get(Problem, problem_id)
+    if user is None or problem is None or problem.submitter_id != user.id or problem.deleted_at:
+        raise HTTPException(status_code=404, detail="Problem not found")
+    a = db.query(ComplaintAssignment).filter(ComplaintAssignment.problem_id == problem_id).first()
+    if a is None or a.status not in gr.FINISHED_STATUSES or a.resolved_at is None:
+        raise HTTPException(status_code=409, detail="This complaint is not resolved")
+    resolved_at = a.resolved_at if a.resolved_at.tzinfo else a.resolved_at.replace(tzinfo=timezone.utc)
+    if datetime.now(timezone.utc) - resolved_at > timedelta(days=REOPEN_DAYS):
+        raise HTTPException(status_code=409, detail="Too late to reopen")
+
+    if fixed:
+        gr.log_event(db, a, "citizen_confirmed", note="The reporter confirmed on WhatsApp that it is fixed")
+        _tell_officer(db, a, f"Reporter confirmed it is fixed: {problem.title}")
+        db.commit()
+        return {"status": a.status}
+    old = a.status
+    a.status, a.resolved_at, a.closed_at = "IN_PROGRESS", None, None
+    gr.log_event(db, a, "reopened", from_status=old, to_status=a.status,
+                 note="The reporter said on WhatsApp that it is NOT fixed")
+    _tell_officer(db, a, f"Reopened, the reporter says it is not fixed: {problem.title}")
+    db.commit()
+    return {"status": a.status}

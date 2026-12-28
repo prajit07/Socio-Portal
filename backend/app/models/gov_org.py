@@ -251,9 +251,9 @@ class ComplaintAssignmentHistory(Base):
 # Kinds of field staff each department's lowest office can register. Not login accounts: just a roster.
 EMPLOYEE_TYPES: dict[str, tuple[str, ...]] = {
     "PANCHAYAT": ("Sweeper", "Water Manager", "Road Cleaner", "Garbage Collector", "Street Light Mechanic", "Drainage Worker",
-                  "Health Worker", "Office Assistant", "Other"),
+                  "Health Worker", "Road Contractor", "Office Assistant", "Other"),
     "TOWN_PANCHAYAT": ("Sanitary Inspector", "Sweeper", "Water Manager", "Road Cleaner", "Garbage Collector", "Drainage Worker",
-                       "Street Light Mechanic", "Office Assistant", "Other"),
+                       "Street Light Mechanic", "Road Contractor", "Office Assistant", "Other"),
     "ELECTRICITY": ("Lineman", "Wireman", "Meter Reader", "Helper", "Junior Engineer", "Billing Clerk", "Office Assistant", "Other"),
 }
 

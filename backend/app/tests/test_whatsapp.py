@@ -296,3 +296,123 @@ def test_places_walk_district_block_village(world):
 
 def test_places_need_signature(world):
     assert world.client.get("/api/v1/whatsapp/places").status_code == 401
+
+
+# ---- field staff on WhatsApp, and the reporter's "was it fixed?" ---------------------
+
+STAFF = "919123400000"
+
+
+@pytest.fixture()
+def job(world, pushed, monkeypatch):
+    """A WhatsApp report assigned to the Kudiyanallur (V1) panchayat, its president, and a sweeper with a phone."""
+    from app.models.gov_org import ComplaintAssignment, OfficeEmployee, Officer
+    from app.services import grievance_routing as gr
+    from app.tests.test_panchayat_scope import Local
+
+    monkeypatch.setattr(gr, "reverse_osm", lambda *a, **k: None)
+    local = Local(world)
+    president = local.officer("V1", "pres1")
+    officer = world.db.query(Officer).filter(Officer.user_id == president.id).one()
+    problem_id = report(world, latitude=None, longitude=None, address="Kudiyanallur").json()["id"]
+    world.db.query(ComplaintAssignment).filter(ComplaintAssignment.problem_id == problem_id).delete()
+    world.db.add(ComplaintAssignment(problem_id=problem_id, department_id=local.rural.id, office_id=local.o["V1"].id,
+                                     officer_id=officer.id, district_id=local.d["Sivaganga"].id, status="ASSIGNED"))
+    sweeper = OfficeEmployee(office_id=local.o["V1"].id, department_id=local.rural.id, name="Murugan",
+                             employee_type="Sweeper", phone="+91 91234 00000")
+    world.db.add(sweeper)
+    world.db.commit()
+    pushed.clear()
+
+    class Job:
+        pass
+
+    j = Job()
+    j.id, j.president, j.sweeper_id, j.local = problem_id, president, sweeper.id, local
+    return j
+
+
+def _assignment(world, problem_id):
+    from app.models.gov_org import ComplaintAssignment
+
+    world.db.expire_all()
+    return world.db.query(ComplaintAssignment).filter(ComplaintAssignment.problem_id == problem_id).one()
+
+
+def _events(world, problem_id):
+    from app.models.gov_org import ComplaintAssignmentHistory
+
+    world.db.expire_all()
+    return [h.event for h in world.db.query(ComplaintAssignmentHistory)
+            .filter(ComplaintAssignmentHistory.problem_id == problem_id).order_by(ComplaintAssignmentHistory.created_at)]
+
+
+def test_assigning_staff_sends_the_job_to_their_whatsapp(world, pushed, job):
+    job.president("POST", f"/officer/grievances/{job.id}/assign-staff", 200, json={"employee_id": job.sweeper_id})
+    [sent] = pushed
+    assert sent["kind"] == "job" and sent["phone"] == STAFF and sent["problem_id"] == job.id
+    assert sent["office"] == "Kudiyanallur" and sent["staff_name"] == "Murugan" and sent["place"] == "Kudiyanallur"
+    assert PHONE not in json.dumps(sent)  # the reporter's number never goes to the staff member
+
+
+def test_staff_without_phone_gets_nothing(world, pushed, job):
+    from app.models.gov_org import OfficeEmployee
+
+    world.db.get(OfficeEmployee, job.sweeper_id).phone = None
+    world.db.commit()
+    job.president("POST", f"/officer/grievances/{job.id}/assign-staff", 200, json={"employee_id": job.sweeper_id})
+    assert pushed == []
+
+
+def test_staff_reports_done_with_photo(world, pushed, job):
+    job.president("POST", f"/officer/grievances/{job.id}/assign-staff", 200, json={"employee_id": job.sweeper_id})
+    path = f"/whatsapp/jobs/{job.id}/done?phone="
+    assert signed(world, "POST", path + "919999999999", JPEG).status_code == 404  # not their job
+    r = signed(world, "POST", path + STAFF, JPEG, headers={"Content-Type": "image/jpeg"})
+    assert r.status_code == 200, r.text
+    assert r.json() == {"ok": True, "photo": True}
+    assert "staff_done" in _events(world, job.id)
+    assert len(world.db.get(Problem, job.id).evidence_urls) == 1
+    assert _assignment(world, job.id).status == "ASSIGNED"  # the officer still decides
+    notes = job.president("GET", "/notifications", 200).json()
+    assert any("Murugan" in n["message"] for n in notes)
+
+
+def test_staff_done_without_photo_and_refused_after_resolve(world, pushed, job):
+    job.president("POST", f"/officer/grievances/{job.id}/assign-staff", 200, json={"employee_id": job.sweeper_id})
+    assert signed(world, "POST", f"/whatsapp/jobs/{job.id}/done?phone={STAFF}").json() == {"ok": True, "photo": False}
+    job.president("POST", f"/officer/grievances/{job.id}/accept", 200)
+    job.president("POST", f"/officer/grievances/{job.id}/resolve", 200, json={"note": "Cleaned"})
+    assert signed(world, "POST", f"/whatsapp/jobs/{job.id}/done?phone={STAFF}").status_code == 409
+
+
+def test_resolving_asks_the_reporter_and_not_fixed_reopens(world, pushed, job):
+    job.president("POST", f"/officer/grievances/{job.id}/accept", 200)
+    pushed.clear()
+    job.president("POST", f"/officer/grievances/{job.id}/resolve", 200, json={"note": "Cleaned"})
+    [sent] = [p for p in pushed if p.get("kind") == "resolved"]
+    assert sent == {"kind": "resolved", "phone": PHONE, "problem_id": job.id, "title": REPORT["title"], "office": "Kudiyanallur"}
+
+    feedback = f"/whatsapp/problems/{job.id}/feedback?phone={PHONE}&fixed=false"
+    assert signed(world, "POST", f"/whatsapp/problems/{job.id}/feedback?phone=919999999999&fixed=false").status_code == 404
+    r = signed(world, "POST", feedback)
+    assert r.status_code == 200 and r.json() == {"status": "IN_PROGRESS"}
+    a = _assignment(world, job.id)
+    assert a.status == "IN_PROGRESS" and a.resolved_at is None
+    assert _events(world, job.id)[-1] == "reopened"
+    assert signed(world, "POST", feedback).status_code == 409  # not resolved any more
+    assert any("not fixed" in n["message"] for n in job.president("GET", "/notifications", 200).json())
+
+
+def test_fixed_is_recorded_and_too_late_refused(world, pushed, job):
+    from datetime import datetime, timedelta, timezone
+
+    job.president("POST", f"/officer/grievances/{job.id}/accept", 200)
+    job.president("POST", f"/officer/grievances/{job.id}/resolve", 200, json={"note": "Cleaned"})
+    r = signed(world, "POST", f"/whatsapp/problems/{job.id}/feedback?phone={PHONE}&fixed=true")
+    assert r.status_code == 200 and r.json() == {"status": "RESOLVED"}
+    assert _events(world, job.id)[-1] == "citizen_confirmed"
+    a = _assignment(world, job.id)
+    a.resolved_at = datetime.now(timezone.utc) - timedelta(days=8)
+    world.db.commit()
+    assert signed(world, "POST", f"/whatsapp/problems/{job.id}/feedback?phone={PHONE}&fixed=false").status_code == 409
