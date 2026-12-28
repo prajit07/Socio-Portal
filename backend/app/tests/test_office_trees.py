@@ -194,3 +194,30 @@ def test_misplaced_complaints_are_repaired(world, monkeypatch):
     assert world.db.get(DepartmentOffice, a.office_id).district_id == local.d["Sivaganga"].id
     assert world.db.get(Problem, pid).latitude is None
     assert signed(world, "POST", "/whatsapp/maintenance/reroute-pending").json()["repaired"] == 0  # once
+
+
+def test_wrong_pin_from_map_fill_in_is_repaired_but_shared_pins_are_kept(world, monkeypatch):
+    from app.tests.test_whatsapp import signed
+
+    local, _ = _setup(world)
+    monkeypatch.setattr(geocoding_service, "geocode", lambda q: (12.9695, 80.2602))  # Kuppam Colony, Chennai
+    monkeypatch.setattr(gr, "reverse_osm", lambda lat, lng, *a, **k: CHENNAI_KUPPAM_OSM if lat is not None else None)
+    chennai = _office(world, CORPORATION_DEPT, "corporation", "Chennai")
+    ids = []
+    for point in ((12.9695, 80.2602), (13.11, 80.21)):  # the fill-in's wrong pin / a pin the citizen shared
+        r = report(world, **KUPPAM)
+        pid = r.json()["id"]
+        _route(world, pid)
+        p = world.db.get(Problem, pid)
+        p.latitude, p.longitude = point
+        a = world.db.execute(select(ComplaintAssignment).where(ComplaintAssignment.problem_id == pid)).scalar_one()
+        a.office_id, a.district_id, a.status = chennai.id, local.d["Chennai"].id, "ASSIGNED"
+        a.department_id, a.evidence = chennai.department_id, {"reason": "matched by the pin"}
+        world.db.commit()
+        ids.append(pid)
+    assert signed(world, "POST", "/whatsapp/maintenance/reroute-pending").json()["repaired"] == 1
+    world.db.expire_all()
+    fixed = world.db.execute(select(ComplaintAssignment).where(ComplaintAssignment.problem_id == ids[0])).scalar_one()
+    kept = world.db.execute(select(ComplaintAssignment).where(ComplaintAssignment.problem_id == ids[1])).scalar_one()
+    assert world.db.get(DepartmentOffice, fixed.office_id).district_id == local.d["Sivaganga"].id
+    assert kept.office_id == chennai.id and world.db.get(Problem, ids[1]).latitude == 13.11

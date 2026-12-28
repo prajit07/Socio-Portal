@@ -149,16 +149,26 @@ def repair_misplaced(db: Session, limit: int = 20) -> int:
         select(ComplaintAssignment).where(ComplaintAssignment.status.in_(("ASSIGNED", "PENDING_OFFICER_MAPPING")),
                                           ComplaintAssignment.accepted_at.is_(None)).limit(500)
     ).scalars().all()
+    from app.services.map_point import locate
+
     fixed = 0
     for a in rows:
-        if (a.evidence or {}).get("located_from") != "typed address" or fixed >= limit:
-            continue
+        if fixed >= limit:
+            break
         problem = db.get(Problem, a.problem_id)
-        if problem is None:
+        if problem is None or not (problem.address or "").strip():
             continue
         typed = typed_district(db, LocationNames(candidates=names_from_typed(problem.address)))
         if not typed or a.district_id == typed:
             continue
+        if (a.evidence or {}).get("located_from") != "typed address":
+            # The point may also have come from the hourly map fill-in. Only a point that the address
+            # lookup gives again (within ~100 m) is ours to drop; a pin the citizen shared is never touched.
+            if problem.latitude is None:
+                continue
+            again = locate(problem.address)
+            if not again or abs(again[0] - problem.latitude) > 0.001 or abs(again[1] - problem.longitude) > 0.001:
+                continue
         old_office = a.office_id
         problem.latitude = problem.longitude = None
         a.status, a.office_id, a.officer_id = "PENDING_OFFICE_MAPPING", None, None
