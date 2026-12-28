@@ -9,6 +9,7 @@ Without WHATSAPP_BOT_SECRET every endpoint answers 404.
 Each WhatsApp number gets its own citizen account. It is never linked to an
 existing account by phone, because profile phone numbers are not verified.
 """
+import logging
 import hashlib
 import hmac
 import secrets
@@ -429,7 +430,11 @@ def reroute_pending(_: bytes = Depends(verified_body), db: Session = Depends(get
     from app.models.gov_org import ComplaintAssignment
     from app.models.problem import Problem
     from app.services import grievance_routing as gr
+    from app.services.office_trees import ensure_built
 
+    built = ensure_built(db)
+    if built:
+        logging.getLogger("whatsapp").info("built office trees: %s", built)
     rows = db.execute(
         select(ComplaintAssignment.problem_id).where(
             ComplaintAssignment.office_id.is_(None),
@@ -444,4 +449,4 @@ def reroute_pending(_: bytes = Depends(verified_body), db: Session = Depends(get
         a = gr.route_problem(db, p, force=True)
         db.commit()
         moved += bool(a is not None and a.office_id)
-    return {"tried": len(rows), "routed": moved}
+    return {"tried": len(rows), "routed": moved, **({"built": built} if built else {})}

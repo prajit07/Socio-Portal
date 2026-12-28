@@ -128,9 +128,9 @@ def test_hourly_reroute_picks_up_stuck_complaints(world, monkeypatch):
                description="A deep pothole near the market entrance is causing accidents every day.")
     a = _route(world, r.json()["id"])
     assert a.office_id is None and a.status == "PENDING_OFFICE_MAPPING"  # before the new offices exist
-    build(world.db.connection())
-    world.db.commit()
-    assert signed(world, "POST", "/whatsapp/maintenance/reroute-pending").json() == {"tried": 1, "routed": 1}
+    out = signed(world, "POST", "/whatsapp/maintenance/reroute-pending").json()  # builds the trees itself
+    assert (out["tried"], out["routed"]) == (1, 1) and out["built"]["corporation_offices_added"] > 0
+    assert "built" not in signed(world, "POST", "/whatsapp/maintenance/reroute-pending").json()  # only once
     world.db.expire_all()
     a = world.db.execute(select(ComplaintAssignment).where(ComplaintAssignment.problem_id == r.json()["id"])).scalar_one()
     assert world.db.get(DepartmentOffice, a.office_id).name == "Chennai"

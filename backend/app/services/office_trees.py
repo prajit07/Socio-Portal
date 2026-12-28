@@ -116,3 +116,15 @@ def build(conn) -> dict:
             for i, z in enumerate(zones, 1):
                 corp.ensure("zone", f"Z{i:02d}", z, cp, did)
     return {"district_offices_added": collect.added, "corporation_offices_added": corp.added, "unknown": unknown}
+
+
+
+def ensure_built(db) -> dict | None:
+    """Add whatever offices are missing. Render's free plan does not run the deploy migration, so the
+    hourly maintenance call does this; once built it only reads (two small queries) and adds nothing."""
+    result = build(db.connection())
+    if result["district_offices_added"] or result["corporation_offices_added"]:
+        db.commit()
+        return result
+    db.rollback()
+    return None
