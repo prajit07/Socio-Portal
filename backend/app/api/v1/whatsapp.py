@@ -138,7 +138,12 @@ def create_problem(
     db.commit()
     db.refresh(problem)
 
-    background_tasks.add_task(analyze_new_problem, problem.id)
+    background_tasks.add_task(analyze_new_problem, problem.id)  # routes it: by the shared pin, else the typed address
+    if problem.latitude is None and problem.address:
+        from app.services.map_point import place_later
+
+        # Afterwards, so only a real pin ever steers the routing; this point is just for the map.
+        background_tasks.add_task(place_later, problem.id)
     return WhatsAppProblemOut(id=problem.id, title=problem.title, status=problem.status)
 
 
@@ -395,3 +400,11 @@ def photo_cleanup(_: bytes = Depends(verified_body), db: Session = Depends(get_d
     from app.services.photo_cleanup import remove_resolved_photos
 
     return {"removed": remove_resolved_photos(db)}
+
+
+@router.post("/maintenance/map-points")
+def map_points(_: bytes = Depends(verified_body), db: Session = Depends(get_db)):
+    """Called by the bot's hourly timer: put a few reports without a location pin on the map."""
+    from app.services.map_point import fill_missing
+
+    return {"placed": fill_missing(db)}

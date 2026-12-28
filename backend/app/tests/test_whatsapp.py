@@ -249,6 +249,45 @@ def test_analysis_opening_report_is_pushed(world, pushed):
 # ---- WhatsApp reports reach the local panchayat office -------------------------------
 
 
+@pytest.fixture(autouse=True)
+def _no_map_lookups(monkeypatch):
+    """Reports without a pin look their address up on OpenStreetMap; never over the network in tests."""
+    from app.services import geocoding_service
+
+    monkeypatch.setattr(geocoding_service, "geocode", lambda *a, **k: None)
+
+
+def test_shared_pin_routes_to_the_panchayat_there(world, monkeypatch):
+    """The reporter shares a location and types only a landmark: the pin decides the panchayat."""
+    from sqlalchemy import select
+
+    from app.models.gov_org import ComplaintAssignment, DepartmentOffice
+    from app.services import grievance_routing as gr
+    from app.tests.test_panchayat_scope import Local
+
+    seen = []
+    monkeypatch.setattr(gr, "reverse_osm", lambda lat, lng, *a, **k: seen.append((lat, lng)) or {
+        "display_name": "Aravayal, Devakottai, Sivaganga, Tamil Nadu",
+        "address": {"village": "Aravayal", "county": "Devakottai", "state_district": "Sivaganga", "state": "Tamil Nadu"}})
+    local = Local(world)
+    local._off(local.rural, "block", "DVK", "DEVAKOTTAI", local.o["Sivaganga"], local.d["Sivaganga"])
+    local._off(local.rural, "village", "ARV", "ARAVAYAL", local.o["DVK"], local.d["Sivaganga"])
+    world.db.commit()
+    r = report(world, title="Broken street light", latitude=9.981, longitude=78.812,
+               description="The street light near the bus stop has not worked for two weeks.", address="Near the bus stop")
+    assert r.status_code == 201, r.text
+    world.db.expire_all()
+    problem = world.db.get(Problem, r.json()["id"])
+    assert (problem.latitude, problem.longitude) == (9.981, 78.812)  # the map points at the shared spot
+    problem.ai_category = "water_sanitation"
+    gr.route_problem(world.db, problem, force=True)
+    world.db.commit()
+    a = world.db.execute(select(ComplaintAssignment).where(ComplaintAssignment.problem_id == problem.id)).scalar_one()
+    assert (9.981, 78.812) in seen
+    assert a.office_id, (a.status, a.evidence)
+    assert world.db.get(DepartmentOffice, a.office_id).code == "ARV"
+
+
 def test_whatsapp_report_from_aravayal_goes_to_its_panchayat(world, monkeypatch):
     from sqlalchemy import select
 
@@ -563,3 +602,32 @@ def test_officer_sees_work_done_until_staff_sent_again(world, pushed, job):
     job.president("POST", f"/officer/grievances/{job.id}/assign-staff", 200, json={"employee_id": None})
     job.president("POST", f"/officer/grievances/{job.id}/assign-staff", 200, json={"employee_id": job.sweeper_id})
     assert get() is None  # sent again: waiting for a new "work done"
+
+
+# ---- reports without a location pin still get a map point from the typed address ----
+
+
+def test_map_point_from_typed_address(monkeypatch):
+    from app.services import geocoding_service, map_point
+
+    asked = []
+
+    def fake(q):
+        asked.append(q)
+        return (9.98, 78.81) if q.startswith("Aravayal, Devakottai") and "temple" not in q else None
+
+    monkeypatch.setattr(geocoding_service, "geocode", fake)
+    p = Problem(title="t", description="d", address="Aravayal, Devakottai, Sivaganga, Near the temple")
+    assert map_point.place_problem(None, p, pause=0)
+    assert (p.latitude, p.longitude) == (9.98, 78.81)
+    assert asked[0].startswith("Aravayal, Devakottai, Sivaganga, Near the temple")  # most exact first
+    pinned = Problem(title="t", description="d", address="x", latitude=1.0, longitude=2.0)
+    assert not map_point.place_problem(None, pinned, pause=0)  # a shared pin is never replaced
+
+
+def test_map_points_endpoint_is_signed(world, monkeypatch):
+    from app.services import map_point
+
+    monkeypatch.setattr(map_point, "locate", lambda address, pause=1.0: None)
+    assert world.client.post("/api/v1/whatsapp/maintenance/map-points").status_code == 401
+    assert signed(world, "POST", "/whatsapp/maintenance/map-points").json() == {"placed": 0}
