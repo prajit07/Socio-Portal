@@ -60,7 +60,10 @@ export default function OfficerGrievances() {
                       </td>
                       <td className="whitespace-nowrap px-3">{g.office?.name || '-'}</td>
                       <td className="px-3"><PriorityTag priority={g.priority} /></td>
-                      <td className="px-3"><GrievanceStatus status={g.status} /></td>
+                      <td className="px-3">
+                        <GrievanceStatus status={g.status} />
+                        {g.work_done_at && <span className="ml-2 whitespace-nowrap rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-extrabold text-emerald-700">✅ Work done · check</span>}
+                      </td>
                       <td className={`whitespace-nowrap px-3 text-xs ${g.overdue ? 'font-extrabold text-rose-500' : ''}`}>{fmt(g.sla_due_at)}</td>
                     </tr>
                   ))}

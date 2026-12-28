@@ -61,6 +61,19 @@ def _row(p: Problem, a: ComplaintAssignment, o: Optional[DepartmentOffice], user
     }
 
 
+def work_done_at(db: Session, problem_ids: list) -> dict:
+    """problem id -> when field staff last reported the work done on WhatsApp, if nobody sent
+    staff again or reopened it since. The officer still checks and resolves."""
+    if not problem_ids:
+        return {}
+    H = ComplaintAssignmentHistory
+    latest = dict(db.execute(select(H.problem_id, func.max(H.created_at)).where(
+        H.problem_id.in_(problem_ids), H.event == "staff_done").group_by(H.problem_id)).all())
+    reset = dict(db.execute(select(H.problem_id, func.max(H.created_at)).where(
+        H.problem_id.in_(list(latest)), H.event.in_(("staff_assigned", "reopened"))).group_by(H.problem_id)).all())
+    return {pid: t for pid, t in latest.items() if pid not in reset or t >= reset[pid]}
+
+
 def _scoped_assignments(user: User):
     """Assignment rows (with their problem and office) the officer may see."""
     return (
@@ -104,7 +117,8 @@ def list_grievances(
     total = db.execute(select(func.count()).select_from(q.subquery())).scalar_one()
     rows = db.execute(q.order_by(ComplaintAssignment.sla_due_at.asc().nulls_last(), Problem.created_at.desc())
                       .offset(skip).limit(limit)).all()
-    return {"total": total, "items": [_row(p, a, o, user, now) for a, p, o in rows]}
+    done = work_done_at(db, [p.id for a, p, o in rows if a.status in gr.OPEN_STATUSES])
+    return {"total": total, "items": [{**_row(p, a, o, user, now), "work_done_at": done.get(p.id)} for a, p, o in rows]}
 
 
 @router.get("/dashboard")
@@ -183,6 +197,7 @@ def get_grievance(problem_id: str, db: Session = Depends(get_db), user: User = D
         from app.models.gov_org import OfficeEmployee
         e = db.get(OfficeEmployee, a.assigned_employee_id)
         staff = {"id": e.id, "name": e.name, "type": e.employee_type, "phone": e.phone} if e else None
+    out["work_done_at"] = work_done_at(db, [p.id]).get(p.id) if a.status in gr.OPEN_STATUSES else None
     out.update({"assigned_staff": staff, "permissions": sorted(perms), "routing": {"method": a.method, "confidence": a.confidence, "evidence": a.evidence}})
     if "VIEW_COMPLAINT_DETAILS" in perms:
         out["description"] = text_for(user, p.description)

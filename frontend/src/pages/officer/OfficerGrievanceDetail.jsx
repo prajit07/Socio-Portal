@@ -93,6 +93,12 @@ export default function OfficerGrievanceDetail() {
     <GovShell title={g.title} subtitle={`ID ${g.id} · ${g.office?.name} (${g.office?.level})`} tabs={tabs} tab={tab} onTab={setTab} actions={back}>
       {error && <Alert variant="error" dismissible onDismiss={() => setError('')} className="mb-4">{error}</Alert>}
       {message && <Alert variant="success" dismissible onDismiss={() => setMessage('')} className="mb-4">{message}</Alert>}
+      {g.work_done_at && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+          <span>✅ <b>{g.assigned_staff?.name || 'Field staff'}</b> reported the work done on WhatsApp ({fmt(g.work_done_at)}). Check the photo, then resolve the complaint.</span>
+          <button type="button" onClick={() => setTab('evidence')} className="rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-emerald-700">See the photo</button>
+        </div>
+      )}
 
       <div className="grid gap-5 xl:grid-cols-3">
         <div className="space-y-5 xl:col-span-2">

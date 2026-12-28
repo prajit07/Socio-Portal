@@ -538,3 +538,28 @@ def test_worker_store_save_and_delete(monkeypatch):
     assert calls[0][:2] == ("https://bot.test/files", "image/jpeg") and calls[0][2] == JPEG
     assert ss.delete_file(url)
     assert calls[1][0] == "https://bot.test/files/delete" and json.loads(calls[1][2]) == {"key": "a" * 32 + ".jpg"}
+
+
+def test_my_reports_show_the_office(world, pushed, job):
+    rows = signed(world, "GET", f"/whatsapp/problems?phone={PHONE}").json()
+    mine = next(r for r in rows if r["id"] == job.id)
+    assert mine["office"] == "Kudiyanallur" and mine["handling"] == "ASSIGNED"
+
+
+def test_officer_sees_work_done_until_staff_sent_again(world, pushed, job):
+    get = lambda: job.president("GET", f"/officer/grievances/{job.id}", 200).json()["work_done_at"]
+    listed = lambda: next(i for i in job.president("GET", "/officer/grievances", 200).json()["items"] if i["id"] == job.id)["work_done_at"]
+    job.president("POST", f"/officer/grievances/{job.id}/assign-staff", 200, json={"employee_id": job.sweeper_id})
+    assert get() is None
+    signed(world, "POST", f"/whatsapp/jobs/{job.id}/done?phone={STAFF}")
+    assert get() and listed()
+    from datetime import timedelta
+
+    from app.models.gov_org import ComplaintAssignmentHistory as H
+
+    for h in world.db.query(H).filter(H.problem_id == job.id, H.event == "staff_done"):
+        h.created_at = h.created_at - timedelta(minutes=1)  # the report came in a while ago
+    world.db.commit()
+    job.president("POST", f"/officer/grievances/{job.id}/assign-staff", 200, json={"employee_id": None})
+    job.president("POST", f"/officer/grievances/{job.id}/assign-staff", 200, json={"employee_id": job.sweeper_id})
+    assert get() is None  # sent again: waiting for a new "work done"

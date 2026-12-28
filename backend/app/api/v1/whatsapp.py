@@ -192,6 +192,8 @@ class WhatsAppProblemSummary(BaseModel):
     title: str
     status: ProblemStatusEnum
     ai_category: Optional[str] = None
+    office: Optional[str] = None  # the government office handling it, e.g. "Aravayal"
+    handling: Optional[str] = None  # the office's own status: ASSIGNED, IN_PROGRESS, RESOLVED, PENDING_...
 
 
 @router.get("/problems", response_model=List[WhatsAppProblemSummary])
@@ -211,7 +213,22 @@ def list_problems(
         .limit(5)
         .all()
     )
-    return [WhatsAppProblemSummary.model_validate(p, from_attributes=True) for p in problems]
+    from app.models.gov_org import ComplaintAssignment, DepartmentOffice
+
+    found = {
+        a.problem_id: (a, o) for a, o in db.query(ComplaintAssignment, DepartmentOffice)
+        .outerjoin(DepartmentOffice, DepartmentOffice.id == ComplaintAssignment.office_id)
+        .filter(ComplaintAssignment.problem_id.in_([p.id for p in problems]))
+    } if problems else {}
+    out = []
+    for p in problems:
+        row = WhatsAppProblemSummary.model_validate(p, from_attributes=True)
+        a, o = found.get(p.id, (None, None))
+        if a is not None:
+            row.handling = a.status
+            row.office = o.name.title() if o else None
+        out.append(row)
+    return out
 
 
 # ---- places for the WhatsApp report form ----------------------------------------------
