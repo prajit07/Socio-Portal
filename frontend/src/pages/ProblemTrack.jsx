@@ -9,6 +9,7 @@ import ProblemOversight from '../components/ProblemOversight';
 import TeamProgress from '../components/TeamProgress';
 import { acceptsTeams } from '../lib/problemStatus';
 import { Button, Card, StatusBadge, PriorityBadge, Badge, Alert, PageLoader } from '../components/ui';
+import PhotoPopup from '../components/PhotoPopup';
 
 const ORDER = ['pending_validation', 'validated', 'open', 'in_review', 'proposal_submitted', 'in_collaboration', 'prototype', 'pilot', 'implemented', 'closed'];
 
@@ -222,7 +223,11 @@ export default function ProblemTrack() {
                     <li key={e.id} className="flex items-center justify-between border border-line rounded-card p-3">
                       <div className="flex items-center gap-3">
                         <Badge color="navy">{e.type}</Badge>
-                        <a href={fileUrl(e.file_url)} target="_blank" rel="noreferrer" className="text-sm text-primary hover:underline">{e.file_url?.split('/').pop()}</a>
+                        {e.type === 'image' && e.file_url
+                          ? <PhotoPopup src={fileUrl(e.file_url)} alt={t('Evidence')} />
+                          : e.file_url
+                            ? <a href={fileUrl(e.file_url)} target="_blank" rel="noreferrer" className="text-sm text-primary hover:underline">{e.file_url.split('/').pop()}</a>
+                            : <span className="text-sm text-ink-muted">{t('Photo removed after the problem was resolved')}</span>}
                       </div>
                       {e.type === 'audio' && e.file_url && (
                         <audio controls src={fileUrl(e.file_url)} className="h-8" />

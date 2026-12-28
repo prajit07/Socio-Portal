@@ -188,7 +188,11 @@ def get_grievance(problem_id: str, db: Session = Depends(get_db), user: User = D
         out["description"] = text_for(user, p.description)
         out["ai"] = {"category": p.ai_category, "priority": out["priority"], "tags": p.ai_tags}
         out["evidence"] = [
-            {"id": e.id, "type": e.type.value, "file_url": e.file_url, "transcript": text_for(user, e.transcript)}
+            {"id": e.id, "type": e.type.value, "file_url": e.file_url, "transcript": text_for(user, e.transcript),
+             "removed": e.file_url is None and str(e.meta or "").startswith("photo removed"),
+             # Field staff photos (WhatsApp "work done") have no uploader; the reporter's have their account.
+             "from": "staff" if e.uploaded_by_id is None else ("reporter" if e.uploaded_by_id == p.submitter_id else "official"),
+             "created_at": e.created_at.isoformat() if e.created_at else None}
             for e in db.execute(select(Evidence).where(Evidence.problem_id == problem_id)).scalars()
         ]
         hist = db.execute(

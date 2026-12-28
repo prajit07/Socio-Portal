@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, MapPin, Clock, Tag, UserRound, HardHat } from 'lucide-react';
 import GovShell from '../../components/gov/GovShell';
+import PhotoPopup from '../../components/PhotoPopup';
 import { Panel, Empty, Skeleton, Pill, btnPrimary, btnGhost, inputCls } from '../../components/gov/ui';
 import { Alert, Modal, TextArea } from '../../components/ui';
 import { officerApi, fileUrl } from '../../api/client';
@@ -83,7 +84,7 @@ export default function OfficerGrievanceDetail() {
   const actions = ACTIONS.filter((a) => perms.has(a.perm) && a.when.includes(g.status));
   const tabs = [
     { key: 'overview', label: 'Overview' },
-    { key: 'evidence', label: 'Evidence', count: g.evidence?.length || undefined },
+    { key: 'evidence', label: 'Evidence', count: g.evidence?.length ?? 0 },
     { key: 'history', label: 'History', count: g.history?.length || undefined },
     { key: 'routing', label: 'Routing' },
   ];
@@ -119,16 +120,20 @@ export default function OfficerGrievanceDetail() {
                   {g.evidence.map((e) => (
                     <li key={e.id} className="flex items-center justify-between gap-3 rounded-2xl bg-[#F6F6FB] px-4 py-3 text-sm">
                       <span className="flex items-center gap-3">
-                        {e.type === 'image' && e.file_url && (
-                          <img src={fileUrl(e.file_url)} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-xl object-cover bg-white" />
-                        )}
-                        <span><b className="capitalize">{e.type}</b>{e.transcript ? ` — ${e.transcript}` : ''}</span>
+                        {e.type === 'image' && e.file_url && <PhotoPopup src={fileUrl(e.file_url)} alt="Evidence photo" />}
+                        <span>
+                          <b className="capitalize">{e.type}</b>
+                          {e.from === 'staff' && <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-700">After · field staff</span>}
+                          {e.from === 'reporter' && <span className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-bold text-sky-700">Before · reporter</span>}
+                          {e.transcript ? ` — ${e.transcript}` : ''}
+                          {e.removed && <span className="block text-xs text-slate-500">🗑️ Photo removed after the problem was resolved</span>}
+                        </span>
                       </span>
-                      {e.file_url && <a className="shrink-0 text-xs font-extrabold underline" href={fileUrl(e.file_url)} target="_blank" rel="noreferrer">Open</a>}
+                      {e.file_url && e.type !== 'image' && <a className="shrink-0 text-xs font-extrabold underline" href={fileUrl(e.file_url)} target="_blank" rel="noreferrer">Open</a>}
                     </li>
                   ))}
                 </ul>
-              ) : <Empty>No photos, audio or documents were attached.</Empty>}
+              ) : <Empty>{g.evidence ? 'No photos, audio or documents were attached yet.' : 'You do not have permission to see the evidence.'}</Empty>}
             </Panel>
           )}
 

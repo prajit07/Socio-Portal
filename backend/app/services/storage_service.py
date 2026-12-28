@@ -109,3 +109,30 @@ def save_file(content: bytes, filename: str) -> str:
         logger.info("Stored evidence in S3 bucket %s: %s", settings.S3_BUCKET, url)
         return url
     return _save_local(content, filename or "upload.bin")
+
+
+def delete_file(url: str) -> bool:
+    """Remove a stored file given the URL save_file returned. True if it was ours and is gone now."""
+    if not url:
+        return False
+    if url.startswith("/uploads/"):
+        name = os.path.basename(url)  # never follow a path out of the uploads folder
+        path = os.path.join(UPLOAD_DIR, name)
+        try:
+            os.remove(path)
+        except FileNotFoundError:
+            pass  # already gone (Render's disk is wiped on restart)
+        return True
+    if not settings.storage_is_s3 or not settings.s3_configured:
+        return False
+    key = None
+    for base in (settings.S3_PUBLIC_BASE_URL.strip(),
+                 f"{settings.S3_ENDPOINT_URL.strip().rstrip('/')}/{settings.S3_BUCKET}" if settings.S3_ENDPOINT_URL.strip() else "",
+                 f"https://{settings.S3_BUCKET}.s3.{settings.S3_REGION}.amazonaws.com"):
+        if base and url.startswith(base.rstrip("/") + "/"):
+            key = url[len(base.rstrip("/")) + 1:]
+            break
+    if not key or not key.startswith("evidence/"):
+        return False
+    _s3_client().delete_object(Bucket=settings.S3_BUCKET, Key=key)
+    return True

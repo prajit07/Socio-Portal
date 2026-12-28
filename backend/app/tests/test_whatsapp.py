@@ -416,3 +416,67 @@ def test_fixed_is_recorded_and_too_late_refused(world, pushed, job):
     a.resolved_at = datetime.now(timezone.utc) - timedelta(days=8)
     world.db.commit()
     assert signed(world, "POST", f"/whatsapp/problems/{job.id}/feedback?phone={PHONE}&fixed=false").status_code == 409
+
+
+# ---- photos are removed a week after the problem is resolved; everything else stays ----
+
+
+def _resolved_with_photos(world, job):
+    job.president("POST", f"/officer/grievances/{job.id}/assign-staff", 200, json={"employee_id": job.sweeper_id})
+    assert signed(world, "POST", f"/whatsapp/problems/{job.id}/photos?phone={PHONE}", JPEG).status_code == 201
+    assert signed(world, "POST", f"/whatsapp/jobs/{job.id}/done?phone={STAFF}", JPEG).status_code == 200
+    job.president("POST", f"/officer/grievances/{job.id}/accept", 200)
+    job.president("POST", f"/officer/grievances/{job.id}/resolve", 200, json={"note": "Cleaned"})
+
+
+def test_photos_removed_a_week_after_resolve_history_kept(world, pushed, job, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    from app.services import photo_cleanup
+
+    deleted = []
+    monkeypatch.setattr(photo_cleanup, "delete_file", lambda url: deleted.append(url) or True)
+    _resolved_with_photos(world, job)
+    detail = job.president("GET", f"/officer/grievances/{job.id}", 200).json()
+    assert sorted(e["from"] for e in detail["evidence"]) == ["reporter", "staff"]
+    before = _events(world, job.id)
+
+    assert photo_cleanup.remove_resolved_photos(world.db, datetime.now(timezone.utc) + timedelta(days=6)) == 0
+    assert photo_cleanup.remove_resolved_photos(world.db, datetime.now(timezone.utc) + timedelta(days=8)) == 2
+    assert len(deleted) == 2
+    world.db.expire_all()
+    assert world.db.get(Problem, job.id).evidence_urls == []
+    assert _events(world, job.id) == before + ["photos_removed"]  # nothing else changed
+    assert _assignment(world, job.id).status == "RESOLVED"
+    detail = job.president("GET", f"/officer/grievances/{job.id}", 200).json()
+    assert len(detail["evidence"]) == 2 and all(e["removed"] and e["file_url"] is None for e in detail["evidence"])
+    assert photo_cleanup.remove_resolved_photos(world.db, datetime.now(timezone.utc) + timedelta(days=9)) == 0  # once only
+
+
+def test_reopened_or_open_problems_keep_photos(world, pushed, job, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    from app.services import photo_cleanup
+
+    monkeypatch.setattr(photo_cleanup, "delete_file", lambda url: True)
+    _resolved_with_photos(world, job)
+    assert signed(world, "POST", f"/whatsapp/problems/{job.id}/feedback?phone={PHONE}&fixed=false").status_code == 200
+    assert photo_cleanup.remove_resolved_photos(world.db, datetime.now(timezone.utc) + timedelta(days=30)) == 0
+
+
+def test_cleanup_endpoint_is_signed(world):
+    assert world.client.post("/api/v1/whatsapp/maintenance/photo-cleanup").status_code == 401
+    assert signed(world, "POST", "/whatsapp/maintenance/photo-cleanup").json() == {"removed": 0}
+
+
+def test_delete_file_stays_inside_uploads(tmp_path, monkeypatch):
+    from app.services import storage_service
+
+    monkeypatch.setattr(storage_service, "UPLOAD_DIR", str(tmp_path))
+    (tmp_path / "a.jpg").write_bytes(b"x")
+    outside = tmp_path.parent / "keep.txt"
+    outside.write_text("keep")
+    assert storage_service.delete_file("/uploads/a.jpg") and not (tmp_path / "a.jpg").exists()
+    storage_service.delete_file("/uploads/../keep.txt")
+    assert outside.exists()
+    assert storage_service.delete_file("https://elsewhere.example.com/x.jpg") is False

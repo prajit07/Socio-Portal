@@ -370,3 +370,11 @@ def reporter_feedback(
     _tell_officer(db, a, f"Reopened, the reporter says it is not fixed: {problem.title}")
     db.commit()
     return {"status": a.status}
+
+
+@router.post("/maintenance/photo-cleanup")
+def photo_cleanup(_: bytes = Depends(verified_body), db: Session = Depends(get_db)):
+    """Called by the bot's hourly timer: remove photos of problems resolved over a week ago."""
+    from app.services.photo_cleanup import remove_resolved_photos
+
+    return {"removed": remove_resolved_photos(db)}
