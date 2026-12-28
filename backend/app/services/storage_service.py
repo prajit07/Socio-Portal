@@ -1,7 +1,11 @@
 """Evidence file storage (plan.txt §8 storage_service).
 
-Two backends, selected with STORAGE_BACKEND:
+Backends, selected with STORAGE_BACKEND:
   - "local" (default): writes to backend/uploads/, served by the API at /uploads/...
+    Render's free disk is wiped on every restart, so when the WhatsApp bot is configured
+    (WHATSAPP_BOT_URL + WHATSAPP_BOT_SECRET) files go to the bot's free storage instead (below).
+  - "worker": the WhatsApp bot's file store (Cloudflare Workers KV, free): POST <bot>/files,
+    signed like the bot's other requests; served at <bot>/files/<random key>.
   - "s3": uploads to any S3-compatible bucket (AWS S3, Cloudflare R2,
     Backblaze B2, Supabase Storage, self-hosted MinIO) via boto3 and returns
     a public URL.
@@ -102,8 +106,52 @@ def _save_s3(content: bytes, filename: str) -> str:
     return f"https://{settings.S3_BUCKET}.s3.{settings.S3_REGION}.amazonaws.com/{key}"
 
 
+def _bot_ready() -> bool:
+    return len(settings.WHATSAPP_BOT_SECRET.strip()) >= 32 and bool(settings.WHATSAPP_BOT_URL.strip())
+
+
+def _use_worker() -> bool:
+    """"worker" when asked for, or instead of a disk that does not survive restarts.
+    An S3 bucket is used only when it has a public address to view the files at."""
+    backend = settings.STORAGE_BACKEND.strip().lower()
+    if backend == "worker":
+        return True
+    if settings.storage_is_s3 and settings.s3_configured and settings.S3_PUBLIC_BASE_URL.strip():
+        return False
+    return _bot_ready() and settings.is_production  # true on Render and Vercel
+
+
+def _bot_request(path: str, body: bytes, content_type: str):
+    import hashlib
+    import hmac
+    import time
+
+    import httpx
+
+    ts = str(int(time.time()))
+    mac = hmac.new(settings.WHATSAPP_BOT_SECRET.strip().encode(), f"{ts}.POST.{path}.".encode() + body, hashlib.sha256)
+    r = httpx.post(settings.WHATSAPP_BOT_URL.rstrip("/") + path, content=body, timeout=30, headers={
+        "Content-Type": content_type, "X-Bot-Timestamp": ts, "X-Bot-Signature": "sha256=" + mac.hexdigest()})
+    r.raise_for_status()
+    return r
+
+
+def _save_worker(content: bytes, filename: str) -> str:
+    content_type = mimetypes.guess_type(_random_stored_name(filename))[0] or "application/octet-stream"
+    url = _bot_request("/files", content, content_type).json()["url"]
+    logger.info("Stored evidence in the bot's file store")
+    return url
+
+
+def _worker_key(url: str):
+    base = settings.WHATSAPP_BOT_URL.strip().rstrip("/") + "/files/"
+    return url[len(base):] if settings.WHATSAPP_BOT_URL.strip() and url.startswith(base) else None
+
+
 def save_file(content: bytes, filename: str) -> str:
     """Persist evidence bytes; return the URL stored in evidence.file_url."""
+    if _use_worker():
+        return _save_worker(content, filename or "upload.bin")
     if settings.storage_is_s3:
         url = _save_s3(content, filename or "upload.bin")
         logger.info("Stored evidence in S3 bucket %s: %s", settings.S3_BUCKET, url)
@@ -115,6 +163,12 @@ def delete_file(url: str) -> bool:
     """Remove a stored file given the URL save_file returned. True if it was ours and is gone now."""
     if not url:
         return False
+    key = _worker_key(url)
+    if key:
+        import json
+
+        _bot_request("/files/delete", json.dumps({"key": key}).encode(), "application/json")
+        return True
     if url.startswith("/uploads/"):
         name = os.path.basename(url)  # never follow a path out of the uploads folder
         path = os.path.join(UPLOAD_DIR, name)

@@ -480,3 +480,61 @@ def test_delete_file_stays_inside_uploads(tmp_path, monkeypatch):
     storage_service.delete_file("/uploads/../keep.txt")
     assert outside.exists()
     assert storage_service.delete_file("https://elsewhere.example.com/x.jpg") is False
+
+
+# ---- evidence storage in the bot's free file store ----------------------------------
+
+
+def test_storage_choice(monkeypatch):
+    from app.services import storage_service as ss
+
+    monkeypatch.setattr(type(settings), "is_production", property(lambda self: True))
+    monkeypatch.setattr(settings, "WHATSAPP_BOT_URL", "https://bot.test")
+    monkeypatch.setattr(settings, "STORAGE_BACKEND", "local")
+    assert ss._use_worker()  # Render's disk does not keep files
+    monkeypatch.setattr(settings, "STORAGE_BACKEND", "s3")
+    monkeypatch.setattr(settings, "S3_BUCKET", "b")
+    monkeypatch.setattr(settings, "S3_ACCESS_KEY", "k")
+    monkeypatch.setattr(settings, "S3_SECRET_KEY", "s")
+    monkeypatch.setattr(settings, "S3_PUBLIC_BASE_URL", "")
+    assert ss._use_worker()  # a bucket without a public address cannot show the photos
+    monkeypatch.setattr(settings, "S3_PUBLIC_BASE_URL", "https://cdn.test")
+    assert not ss._use_worker()
+    monkeypatch.setattr(type(settings), "is_production", property(lambda self: False))
+    monkeypatch.setattr(settings, "STORAGE_BACKEND", "local")
+    assert not ss._use_worker()  # local development keeps files on disk
+
+
+def test_worker_store_save_and_delete(monkeypatch):
+    from app.services import storage_service as ss
+
+    calls = []
+
+    class Resp:
+        def __init__(self, data):
+            self.data = data
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return self.data
+
+    def fake_post(url, content, timeout, headers):
+        calls.append((url, headers["Content-Type"], content))
+        ts = headers["X-Bot-Timestamp"]
+        path = url[len("https://bot.test"):]
+        want = "sha256=" + hmac.new(SECRET.encode(), f"{ts}.POST.{path}.".encode() + content, hashlib.sha256).hexdigest()
+        assert headers["X-Bot-Signature"] == want
+        return Resp({"url": "https://bot.test/files/" + "a" * 32 + ".jpg"} if path == "/files" else {"deleted": True})
+
+    import httpx
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(settings, "WHATSAPP_BOT_URL", "https://bot.test")
+    monkeypatch.setattr(settings, "STORAGE_BACKEND", "worker")
+    url = ss.save_file(JPEG, "whatsapp.jpg")
+    assert url == "https://bot.test/files/" + "a" * 32 + ".jpg"
+    assert calls[0][:2] == ("https://bot.test/files", "image/jpeg") and calls[0][2] == JPEG
+    assert ss.delete_file(url)
+    assert calls[1][0] == "https://bot.test/files/delete" and json.loads(calls[1][2]) == {"key": "a" * 32 + ".jpg"}
