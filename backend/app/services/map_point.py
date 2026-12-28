@@ -44,8 +44,24 @@ def place_problem(db: Session, problem: Problem, pause: float = 1.0) -> bool:
     found = locate(problem.address, pause)
     if not found:
         return False
+    if db is not None and not _in_typed_district(db, problem, found):
+        return False  # a same-named place in another district: better no pin than a wrong one
     problem.latitude, problem.longitude = found
     return True
+
+
+def _in_typed_district(db: Session, problem: Problem, point) -> bool:
+    from app.services import grievance_routing as gr
+    from app.services.location_matching import LocationNames, names_from_osm, names_from_typed, resolve_district
+
+    typed = gr.typed_district(db, LocationNames(candidates=names_from_typed(problem.address)))
+    if not typed:
+        return True
+    data = gr.reverse_osm(*point)
+    if not data or not data.get("address"):
+        return False
+    osm = names_from_osm(data["address"])
+    return resolve_district(db, osm.district_hint, osm.state_hint) == typed
 
 
 def fill_missing(db: Session, pause: float = 1.0) -> int:

@@ -132,6 +132,44 @@ def _location_names(problem: Problem) -> LocationNames:
     return names
 
 
+def typed_district(db: Session, names: LocationNames) -> Optional[str]:
+    """A district the citizen typed by name ("..., Sivaganga"), if any."""
+    for cand in names.candidates:
+        if cand.source == "typed":
+            d = resolve_district(db, cand.text, names.state_hint, strict=True)
+            if d:
+                return d
+    return None
+
+
+def repair_misplaced(db: Session, limit: int = 20) -> int:
+    """Complaints placed by a typed-address lookup that landed outside the district the citizen typed
+    (made before that check existed) and that nobody has accepted yet: drop the point and route again."""
+    rows = db.execute(
+        select(ComplaintAssignment).where(ComplaintAssignment.status.in_(("ASSIGNED", "PENDING_OFFICER_MAPPING")),
+                                          ComplaintAssignment.accepted_at.is_(None)).limit(500)
+    ).scalars().all()
+    fixed = 0
+    for a in rows:
+        if (a.evidence or {}).get("located_from") != "typed address" or fixed >= limit:
+            continue
+        problem = db.get(Problem, a.problem_id)
+        if problem is None:
+            continue
+        typed = typed_district(db, LocationNames(candidates=names_from_typed(problem.address)))
+        if not typed or a.district_id == typed:
+            continue
+        old_office = a.office_id
+        problem.latitude = problem.longitude = None
+        a.status, a.office_id, a.officer_id = "PENDING_OFFICE_MAPPING", None, None
+        log_event(db, a, "rerouted", from_office=old_office, to_status=a.status,
+                  note="the map point was outside the district the citizen typed; routed again")
+        db.flush()
+        route_problem(db, problem, force=True)
+        fixed += 1
+    return fixed
+
+
 def _match(db: Session, dept: Optional[GovernmentDepartment], names: LocationNames):
     """(status, dept, office, officer, method, confidence, evidence) for the department and location names."""
     if dept is None:
@@ -206,14 +244,21 @@ def route_problem(db: Session, problem: Problem, *, force: bool = False) -> Opti
     if office is None and problem.latitude is None and (problem.address or "").strip():
         # No pin and the typed words matched no office ("pothole in Villivakkam market"): find the
         # typed place on the map and let OpenStreetMap name its city and district, then try again.
+        # A point outside the district the citizen typed is a different place with the same name
+        # ("Kuppam Colony, near Sivaganga" is not the Kuppam Colony in Chennai), so it is not used.
         from app.services.map_point import locate
 
         point = locate(problem.address)
         if point:
             problem.latitude, problem.longitude = point
-            names = _location_names(problem)
-            status, dept, office, officer, method, confidence, evidence = _match(db, choose_department(db, problem), names)
-            evidence["located_from"] = "typed address"
+            found = _location_names(problem)
+            typed = typed_district(db, names)
+            if typed and resolve_district(db, found.district_hint, found.state_hint) != typed:
+                problem.latitude = problem.longitude = None
+            else:
+                names = found
+                status, dept, office, officer, method, confidence, evidence = _match(db, choose_department(db, problem), names)
+                evidence["located_from"] = "typed address"
     district_id = resolve_district(db, names.district_hint, names.state_hint)
     if office is None:
         if district_id is None:

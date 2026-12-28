@@ -151,3 +151,46 @@ def test_hourly_reroute_picks_up_stuck_complaints(world, monkeypatch):
     world.db.expire_all()
     a = world.db.execute(select(ComplaintAssignment).where(ComplaintAssignment.problem_id == r.json()["id"])).scalar_one()
     assert world.db.get(DepartmentOffice, a.office_id).name == "Chennai"
+
+
+KUPPAM = dict(title="Public toilet in disrepair in an unlisted hamlet near Sivaganga", latitude=None, longitude=None,
+              address="Kuppam Colony, near Sivaganga",
+              description="The community toilet in our small hamlet has no water and broken doors.")
+CHENNAI_KUPPAM_OSM = {"display_name": "Kuppam Colony, Taramani, Chennai, Tamil Nadu",
+                      "address": {"suburb": "Kuppam Colony", "city": "Chennai", "state_district": "Chennai", "state": "Tamil Nadu"}}
+
+
+def test_same_named_place_in_another_district_is_not_used(world, monkeypatch):
+    local, _ = _setup(world)
+    monkeypatch.setattr(geocoding_service, "geocode", lambda q: (12.9695, 80.2602))  # the Kuppam Colony in Chennai
+    monkeypatch.setattr(gr, "reverse_osm", lambda lat, lng, *a, **k: CHENNAI_KUPPAM_OSM if lat is not None else None)
+    r = report(world, **KUPPAM)
+    a = _route(world, r.json()["id"])
+    office = world.db.get(DepartmentOffice, a.office_id)
+    assert office.level == "district" and office.district_id == local.d["Sivaganga"].id  # the Sivaganga district office
+    assert world.db.get(Problem, r.json()["id"]).latitude is None  # no wrong pin on the map
+
+
+def test_misplaced_complaints_are_repaired(world, monkeypatch):
+    from app.tests.test_whatsapp import signed
+
+    local, _ = _setup(world)
+    monkeypatch.setattr(gr, "reverse_osm", lambda lat, lng, *a, **k: CHENNAI_KUPPAM_OSM if lat is not None else None)
+    r = report(world, **KUPPAM)
+    pid = r.json()["id"]
+    _route(world, pid)
+    # As the earlier version left it: sent to Chennai Corporation from the Chennai point.
+    a = world.db.execute(select(ComplaintAssignment).where(ComplaintAssignment.problem_id == pid)).scalar_one()
+    chennai = _office(world, CORPORATION_DEPT, "corporation", "Chennai")
+    p = world.db.get(Problem, pid)
+    p.latitude, p.longitude = 12.9695, 80.2602
+    a.office_id, a.district_id, a.status = chennai.id, local.d["Chennai"].id, "PENDING_OFFICER_MAPPING"
+    a.department_id, a.evidence = chennai.department_id, {"located_from": "typed address"}
+    world.db.commit()
+
+    assert signed(world, "POST", "/whatsapp/maintenance/reroute-pending").json()["repaired"] == 1
+    world.db.expire_all()
+    a = world.db.execute(select(ComplaintAssignment).where(ComplaintAssignment.problem_id == pid)).scalar_one()
+    assert world.db.get(DepartmentOffice, a.office_id).district_id == local.d["Sivaganga"].id
+    assert world.db.get(Problem, pid).latitude is None
+    assert signed(world, "POST", "/whatsapp/maintenance/reroute-pending").json()["repaired"] == 0  # once
