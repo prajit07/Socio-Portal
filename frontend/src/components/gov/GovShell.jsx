@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, ClipboardList, Building2, ListChecks, BarChart3, FileSpreadsheet, MapPinned, PlusCircle,
-  Bell, Settings, LogOut, Menu, X, Landmark, Users, HardHat, GraduationCap, ShieldCheck,
+  Bell, Settings, LogOut, Menu, X, Landmark, Users, HardHat, GraduationCap, ShieldCheck, Cpu,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
@@ -18,6 +18,7 @@ const DISTRICT_NAV = [
   { to: '/gov/impact-reports', label: 'Impact Reports', Icon: FileSpreadsheet },
   { to: '/map', label: 'Problem Map', Icon: MapPinned },
   { to: '/gov/post-problem', label: 'Post Problem', Icon: PlusCircle },
+  { to: '/insights', label: 'Platform insights', Icon: Cpu },
 ];
 const OFFICER_NAV = [
   { to: '/officer/dashboard', label: 'My Office', Icon: Building2 },
@@ -108,6 +109,7 @@ function Sidebar({ onNavigate }) {
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
         {items.map((i) => <NavItem key={i.to} {...i} onClick={onNavigate} />)}
+        {user?.is_reviewer && !(user.role === 'government' && !officer) && <NavItem to="/insights" label="Platform insights" Icon={Cpu} onClick={onNavigate} />}
         {user?.is_reviewer && <NavItem to="/review/colleges" label="College reviews" Icon={ShieldCheck} onClick={onNavigate} />}
         <div className="my-3 border-t border-white/10" />
         {ACCOUNT_NAV.map((i) => <NavItem key={i.to} {...i} onClick={onNavigate} />)}

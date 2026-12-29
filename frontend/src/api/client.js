@@ -257,3 +257,7 @@ export const engagementApi = {
 };
 
 export default api;
+export const insightsApi = {
+  platform: () => api.get('/insights/platform'),
+  ai: () => api.get('/insights/ai'),
+};

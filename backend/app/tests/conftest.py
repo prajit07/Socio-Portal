@@ -57,6 +57,9 @@ def _fresh_rate_limits():
     from app.core import rate_limit
 
     rate_limit.reset()
+    from app.api.v1 import insights
+
+    insights.reset_cache()
     yield
 
 

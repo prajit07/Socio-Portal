@@ -7,7 +7,7 @@ const TITLES = [
   ['/problems/map', 'Problem Map'], ['/map', 'Problem Map'], ['/problems', 'Problems'], ['/notifications', 'Notifications'],
   ['/settings', 'Settings'], ['/profile', 'Profile'], ['/gov/post-problem', 'Post a problem'],
   ['/citizen/dashboard', 'Dashboard'], ['/citizen/submit-problem', 'Report a problem'],
-  ['/review/colleges', 'College reviews'], ['/university/faculty', 'Faculty'], ['/university/students', 'Students'], ['/university/teams/new', 'Form a team'], ['/university/teams', 'Team'], ['/university/proposals', 'Proposal'], ['/university', 'Workspace'],
+  ['/insights', 'Platform insights'], ['/review/colleges', 'College reviews'], ['/university/faculty', 'Faculty'], ['/university/students', 'Students'], ['/university/teams/new', 'Form a team'], ['/university/teams', 'Team'], ['/university/proposals', 'Proposal'], ['/university', 'Workspace'],
   ['/industry/collaborations', 'Collaboration'], ['/industry', 'Industry portal'],
 ];
 

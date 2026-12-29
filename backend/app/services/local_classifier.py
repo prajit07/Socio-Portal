@@ -32,7 +32,7 @@ def _load():
         return None
 
 
-def predict(title: str, description: str, transcript: Optional[str] = None):
+def predict(title: str, description: str, transcript: Optional[str] = None, min_confidence: Optional[float] = None):
     """Return (category_id, category_name, confidence) or None if unavailable."""
     bundle = _load()
     if not bundle:
@@ -54,7 +54,7 @@ def predict(title: str, description: str, transcript: Optional[str] = None):
         name = next((c["name"] for c in bundle.get("categories", []) if c["id"] == label), label)
         # Low-confidence predictions defer to LLM/heuristic (threshold is tunable
         # via LOCAL_MIN_CONFIDENCE without redeploying the model).
-        if conf < settings.LOCAL_MIN_CONFIDENCE:
+        if conf < (settings.LOCAL_MIN_CONFIDENCE if min_confidence is None else min_confidence):
             return None
         return label, name, round(conf, 3)
     except Exception:

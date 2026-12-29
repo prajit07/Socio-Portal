@@ -25,6 +25,7 @@ const ImpactReports = lazyPage(() => import('./pages/ImpactReports'));
 const PublicMap = lazyPage(() => import('./pages/PublicMap'));
 const UniversityDashboard = lazyPage(() => import('./pages/UniversityDashboard'));
 const CollegeFaculty = lazyPage(() => import('./pages/university/CollegeFaculty'));
+const Insights = lazyPage(() => import('./pages/Insights'));
 const ReviewColleges = lazyPage(() => import('./pages/ReviewColleges'));
 const CollegeStudents = lazyPage(() => import('./pages/university/CollegeStudents'));
 const TeamWorkspace = lazyPage(() => import('./pages/TeamWorkspace'));
@@ -177,6 +178,14 @@ function App() {
             element={
               <ProtectedRoute roles={['university_admin']}>
                 <GovFrame><CollegeFaculty /></GovFrame>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/insights"
+            element={
+              <ProtectedRoute>
+                <GovFrame><Insights /></GovFrame>
               </ProtectedRoute>
             }
           />
