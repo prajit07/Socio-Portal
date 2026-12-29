@@ -137,34 +137,9 @@ export default function TeamCreate() {
           </Alert>
         )}
         {unis.length === 0 && ['student', 'faculty'].includes(user?.role) && (
-          <Card className="my-4">
-            <h2 className="font-bold text-primary-navy mb-1">{t('Link your institute to join the challenge')}</h2>
-            <p className="text-sm text-ink-soft mb-4">
-              {t('Teams are formed around your institute. Link yourself in a few seconds — your institute will see you in its roster.')}
-            </p>
-            <form onSubmit={doSelfLink} className="space-y-4">
-              <InstitutionSelect
-                value={linkInstId}
-                label={linkInstName}
-                onChange={(id, name) => {
-                  setLinkInstId(id || '');
-                  setLinkInstName(name || '');
-                }}
-                error={undefined}
-              />
-              {user?.role === 'student' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <Input label={t('Department')} value={linkDept} onChange={(e) => setLinkDept(e.target.value)} placeholder={t('e.g. Computer Science')} />
-                  <Input label={t('Roll Number')} value={linkRoll} onChange={(e) => setLinkRoll(e.target.value)} placeholder={t('e.g. 21CS0123')} />
-                </div>
-              )}
-              <div className="flex justify-end">
-                <Button type="submit" loading={linking} disabled={!linkInstId}>
-                  {t('Link My Institute')}
-                </Button>
-              </div>
-            </form>
-          </Card>
+          <Alert variant="warning" className="my-4">
+            {t('Your account is not linked to a college yet. Faculty are added by their college head, and students by their faculty. Ask them to create your account.')}
+          </Alert>
         )}
         {problems.length === 0 && (
           <Alert variant="warning" className="my-4">{t('No problems available to form a team for yet.')}</Alert>

@@ -24,6 +24,9 @@ const GovAnalytics = lazyPage(() => import('./pages/GovAnalytics'));
 const ImpactReports = lazyPage(() => import('./pages/ImpactReports'));
 const PublicMap = lazyPage(() => import('./pages/PublicMap'));
 const UniversityDashboard = lazyPage(() => import('./pages/UniversityDashboard'));
+const CollegeFaculty = lazyPage(() => import('./pages/university/CollegeFaculty'));
+const ReviewColleges = lazyPage(() => import('./pages/ReviewColleges'));
+const CollegeStudents = lazyPage(() => import('./pages/university/CollegeStudents'));
 const TeamWorkspace = lazyPage(() => import('./pages/TeamWorkspace'));
 const TeamCreate = lazyPage(() => import('./pages/TeamCreate'));
 const ProposalEditor = lazyPage(() => import('./pages/ProposalEditor'));
@@ -166,6 +169,30 @@ function App() {
             element={
               <ProtectedRoute roles={['university_admin', 'student', 'faculty']}>
                 <GovFrame><UniversityDashboard /></GovFrame>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/university/faculty"
+            element={
+              <ProtectedRoute roles={['university_admin']}>
+                <GovFrame><CollegeFaculty /></GovFrame>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/review/colleges"
+            element={
+              <ProtectedRoute>
+                <GovFrame><ReviewColleges /></GovFrame>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/university/students"
+            element={
+              <ProtectedRoute roles={['faculty', 'university_admin']}>
+                <GovFrame><CollegeStudents /></GovFrame>
               </ProtectedRoute>
             }
           />

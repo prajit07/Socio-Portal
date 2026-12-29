@@ -1,5 +1,9 @@
 """Duplicate detection — plan.txt §8.4.
 
+Two reports are the same problem only when they describe the same issue AND sit in the same place.
+The words alone are never enough once both reports carry a map pin: the same "broken handpump" in
+two villages is two problems, and different words about one drain at one spot are one.
+
 Primary path: pgvector cosine-similarity search using problem embeddings.
 Falls back to Jaccard token overlap when pgvector is unavailable or embeddings
 have not been generated.
@@ -15,6 +19,8 @@ import os
 import re
 import struct
 from typing import Optional
+
+from sqlalchemy import and_, or_
 
 from sqlalchemy.orm import Session
 
@@ -104,100 +110,138 @@ def generate_embedding(text: str) -> list[float]:
 
 
 # ---------------------------------------------------------------------------
-# Cosine similarity via pgvector
+# Place + issue rules
 # ---------------------------------------------------------------------------
-def _pgvector_candidates(db: Session, embedding: list[float], threshold: float, exclude_id: str) -> list[dict]:
-    """Use pgvector <=> (cosine distance) operator to find similar problems."""
+SAME_SPOT_M = 150     # GPS error and "opposite side of the road" still count as the same spot
+SAME_AREA_M = 500     # beyond this, two pins are two places whatever the words say
+
+# Minimum text similarity for each case. Embeddings (cosine) are generous, token overlap (Jaccard) is not.
+_NEEDS = {
+    "cosine": {"spot_same_issue": 0.60, "spot_other": 0.78, "area_same_issue": 0.75, "area_other": 0.85, "unplaced": THRESHOLD},
+    "jaccard": {"spot_same_issue": 0.15, "spot_other": 0.35, "area_same_issue": 0.45, "area_other": 0.60, "unplaced": THRESHOLD},
+}
+# Statuses of a problem that is still being dealt with. A solved or rejected one is not a "same problem".
+ACTIVE = (
+    ProblemStatusEnum.OPEN, ProblemStatusEnum.VALIDATED, ProblemStatusEnum.IN_REVIEW,
+    ProblemStatusEnum.PROPOSAL_SUBMITTED, ProblemStatusEnum.IN_COLLABORATION,
+    ProblemStatusEnum.PROTOTYPE, ProblemStatusEnum.PILOT,
+)
+
+
+def distance_m(lat1, lon1, lat2, lon2) -> float:
+    """Great-circle distance in metres."""
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    a = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lon2 - lon1) / 2) ** 2
+    return 6371000.0 * 2 * math.asin(math.sqrt(a))
+
+
+def _norm_address(a: Optional[str]) -> str:
+    return " ".join(sorted(_tokens(a) - _STOPWORDS))
+
+
+def _category(c: Optional[str]) -> str:
+    return (c or "").strip().lower()
+
+
+def is_same_problem(similarity: float, *, method: str, metres: Optional[float], same_address: bool, same_category: bool) -> Optional[str]:
+    """The reason two reports are one problem, or None. `metres` is None when either has no map pin."""
+    need = _NEEDS[method]
+    if metres is not None:
+        if metres > SAME_AREA_M:
+            return None
+        if metres <= SAME_SPOT_M:
+            ok = similarity >= need["spot_same_issue" if same_category else "spot_other"]
+            return "same place and same issue" if ok else None
+        ok = similarity >= need["area_same_issue" if same_category else "area_other"]
+        return "nearby and the same issue" if ok else None
+    # No pin on one of them: the typed address is all we have.
+    if same_address and similarity >= need["spot_same_issue" if same_category else "area_same_issue"]:
+        return "same address and same issue"
+    return "same issue described" if similarity >= need["unplaced"] else None
+
+
+def _pgvector_candidates(db: Session, embedding: list[float], problem: Problem, threshold: float) -> list[dict]:
+    """Use pgvector <=> (cosine distance) to find similar problems, then keep the ones that are in the same place."""
     if not _PGVECTOR_AVAILABLE:
         return []
     try:
-        # Parameterized query: avoids building a ~3KB SQL string per request,
-        # lets Postgres reuse the plan + IVFFlat index, and closes SQL-injection.
-        distance_cutoff = 1.0 - threshold
+        floor = 1.0 - 0.9  # cheap pre-cut; the place rules decide
         rows = (
             db.query(
-                Problem.id,
-                Problem.title,
-                Problem.address,
+                Problem.id, Problem.title, Problem.address, Problem.latitude, Problem.longitude, Problem.ai_category,
                 text("embedding <=> :emb ::vector AS distance").bindparams(emb=json.dumps(embedding)),
             )
-            .filter(Problem.id != exclude_id)
+            .filter(Problem.id != problem.id)
             .filter(Problem.embedding.isnot(None))
             .filter(Problem.deleted_at.is_(None))
-            .filter(Problem.status.in_([ProblemStatusEnum.OPEN, ProblemStatusEnum.VALIDATED]))
-            .filter(text("embedding <=> :emb2 ::vector < :cutoff").bindparams(
-                emb2=json.dumps(embedding), cutoff=distance_cutoff))
+            .filter(Problem.status.in_(ACTIVE))
+            .filter(text("embedding <=> :emb2 ::vector < :cutoff").bindparams(emb2=json.dumps(embedding), cutoff=1.0 - min(threshold, 0.55)))
             .order_by(text("embedding <=> :emb3 ::vector").bindparams(emb3=json.dumps(embedding)))
-            .limit(20)
+            .limit(50)
             .all()
         )
-        results = []
-        for row in rows:
-            distance = float(row[3]) if row[3] is not None else 1.0
-            similarity = 1.0 - distance
-            if similarity >= threshold:
-                results.append({
-                    "problem_id": row[0],
-                    "title": row[1],
-                    "address": row[2],
-                    "similarity": round(similarity, 4),
-                    "method": "pgvector_cosine",
-                })
-        return results
     except Exception:
-        # pgvector column may not exist yet; fall back silently
-        return []
+        return []  # the pgvector column may not exist yet
+    out = []
+    for pid, title, address, lat, lon, cat, dist in rows:
+        sim = 1.0 - (float(dist) if dist is not None else 1.0)
+        reason = _judge(problem, sim, "cosine", address, lat, lon, cat)
+        if reason:
+            out.append({"problem_id": pid, "title": title, "address": address, "similarity": round(sim, 4),
+                        "method": "pgvector_cosine", "reason": reason, **_dist(problem, lat, lon)})
+    return out
+
+
+def _dist(problem: Problem, lat, lon) -> dict:
+    if None in (problem.latitude, problem.longitude, lat, lon):
+        return {}
+    return {"distance_m": round(distance_m(problem.latitude, problem.longitude, lat, lon))}
+
+
+def _judge(problem: Problem, sim: float, method: str, address, lat, lon, category) -> Optional[str]:
+    pinned = None not in (problem.latitude, problem.longitude, lat, lon)
+    metres = distance_m(problem.latitude, problem.longitude, lat, lon) if pinned else None
+    same_addr = bool(_norm_address(problem.address)) and _norm_address(problem.address) == _norm_address(address)
+    same_cat = bool(_category(problem.ai_category)) and _category(problem.ai_category) == _category(category)
+    return is_same_problem(sim, method=method, metres=metres, same_address=same_addr, same_category=same_cat)
 
 
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
 def find_duplicates(db: Session, problem: Problem, threshold: float = THRESHOLD) -> list[dict]:
-    """Return list of {problem_id, title, similarity, method} for likely duplicates.
+    """Likely duplicates of `problem`, best first: {problem_id, title, similarity, method, reason, distance_m}.
 
-    Strategy:
-      1. Try pgvector cosine similarity (fast, accurate) if available.
-      2. Fall back to Jaccard token overlap.
-    District proximity boosts the threshold by 0.15 (same-district problems are
-    more likely to be true duplicates).
+    Only problems still being handled count, and only ones in the same place (see `is_same_problem`).
+    Pinned reports are compared by distance; reports without a pin by their typed address.
     """
     text_content = f"{problem.title} {problem.description} {problem.evidence_text or ''}"
 
     # --- Path 1: pgvector embedding search ---
-    embedding = generate_embedding(text_content)
-    pgvector_results = _pgvector_candidates(db, embedding, threshold, problem.id)
+    pgvector_results = _pgvector_candidates(db, generate_embedding(text_content), problem, threshold)
     if pgvector_results:
         return pgvector_results
 
-    # --- Path 2: Token-overlap fallback ---
-    # Bounded scan: full-table .all() loads every row + embedding into memory
-    # and turns O(1) submit into O(N). Cap to 500 recent open/validated rows
-    # and select only text columns needed for Jaccard.
-    candidates = (
-        db.query(Problem.id, Problem.title, Problem.description, Problem.address)
-        .filter(Problem.status.in_([ProblemStatusEnum.OPEN, ProblemStatusEnum.VALIDATED]))
-        .filter(Problem.id != problem.id)
-        .filter(Problem.deleted_at.is_(None))
-        .order_by(Problem.created_at.desc())
-        .limit(500)
-        .all()
+    # --- Path 2: token overlap, on a bounded set of candidates ---
+    q = (
+        db.query(Problem.id, Problem.title, Problem.description, Problem.address, Problem.latitude, Problem.longitude, Problem.ai_category)
+        .filter(Problem.status.in_(ACTIVE), Problem.id != problem.id, Problem.deleted_at.is_(None))
     )
+    if problem.latitude is not None and problem.longitude is not None:
+        # About SAME_AREA_M each way. Unpinned candidates stay in: they are judged by address.
+        dlat = SAME_AREA_M / 111_000.0
+        dlon = dlat / max(math.cos(math.radians(problem.latitude)), 0.2)
+        q = q.filter(or_(
+            Problem.latitude.is_(None), Problem.longitude.is_(None),
+            and_(Problem.latitude.between(problem.latitude - dlat, problem.latitude + dlat),
+                 Problem.longitude.between(problem.longitude - dlon, problem.longitude + dlon)),
+        ))
     results = []
-    for cand_id, cand_title, cand_desc, cand_addr in candidates:
-        cand_text = f"{cand_title} {cand_desc}"
-        sim = _token_overlap(text_content, cand_text)
-        same_district = bool(
-            problem.address
-            and cand_addr
-            and problem.address.strip().lower() == cand_addr.strip().lower()
-        )
-        effective_threshold = threshold - (0.15 if same_district else 0.0)
-        if sim >= effective_threshold:
-            results.append({
-                "problem_id": cand_id,
-                "title": cand_title,
-                "similarity": round(sim, 4),
-                "method": "jaccard_token",
-            })
-    results.sort(key=lambda x: x["similarity"], reverse=True)
+    for cid, title, desc, addr, lat, lon, cat in q.order_by(Problem.created_at.desc()).limit(500).all():
+        sim = _token_overlap(text_content, f"{title} {desc}")
+        reason = _judge(problem, sim, "jaccard", addr, lat, lon, cat)
+        if reason:
+            results.append({"problem_id": cid, "title": title, "address": addr, "similarity": round(sim, 4),
+                            "method": "jaccard_token", "reason": reason, **_dist(problem, lat, lon)})
+    results.sort(key=lambda x: (x.get("distance_m", 10**9) > SAME_SPOT_M, -x["similarity"]))
     return results

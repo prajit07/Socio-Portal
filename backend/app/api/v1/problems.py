@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from typing import Optional, List
 
+from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException, status, Query, BackgroundTasks
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
@@ -252,6 +253,38 @@ def update_problem(
     db.commit()
     db.refresh(problem)
     return _problem_out(db, problem, current_user)
+
+
+class FeedbackIn(BaseModel):
+    fixed: bool
+
+
+@router.get("/{problem_id}/feedback", response_model=dict)
+def feedback_state(problem_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Can the reporter still say whether the office's fix worked?"""
+    from datetime import timedelta
+    from app.models.gov_org import ComplaintAssignment
+    from app.services import grievance_routing as gr
+
+    problem = db.get(Problem, problem_id)
+    if problem is None or problem.deleted_at or problem.submitter_id != current_user.id:
+        return {"can": False}
+    a = db.query(ComplaintAssignment).filter(ComplaintAssignment.problem_id == problem_id).first()
+    ok = bool(a and a.status in gr.FINISHED_STATUSES and a.resolved_at and gr._now() - (a.resolved_at if a.resolved_at.tzinfo else a.resolved_at.replace(tzinfo=gr._now().tzinfo)) <= timedelta(days=7))
+    return {"can": ok}
+
+
+@router.post("/{problem_id}/feedback", response_model=dict)
+def citizen_feedback(problem_id: str, payload: FeedbackIn, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """The reporter confirms a resolved complaint is fixed, or reopens it for the office."""
+    from app.services import grievance_routing as gr
+
+    problem = db.get(Problem, problem_id)
+    if problem is None or problem.deleted_at or problem.submitter_id != current_user.id:
+        raise HTTPException(status_code=404, detail="Problem not found")
+    a = gr.citizen_feedback(db, problem, payload.fixed)
+    db.commit()
+    return {"status": a.status}
 
 
 @router.patch("/{problem_id}/route", response_model=ProblemOut)

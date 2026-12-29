@@ -69,6 +69,26 @@ def client():
 # ---------------------------------------------------------------------------
 
 def _register(client, email, role="citizen"):
+    if role in ("government", "university_admin"):
+        # These accounts cannot sign themselves up any more: create them the way an administrator would.
+        from app.core.security import hash_password
+        from app.models.enums import RoleEnum
+        from app.models.org import University, UniversityMember
+        from app.models.user import User
+
+        db = TestSessionLocal()
+        user = User(name=email.split("@")[0], email=email, password_hash=hash_password("TestPass123"),
+                    role=RoleEnum(role), is_email_verified=True)
+        db.add(user)
+        db.flush()
+        if role == "university_admin":
+            uni = University(name="Hygiene Institute", verified=True, verification_status="legacy")
+            db.add(uni)
+            db.flush()
+            db.add(UniversityMember(university_id=uni.id, user_id=user.id, member_role="admin"))
+        db.commit()
+        db.close()
+        return {"email": email}
     r = client.post(
         "/api/v1/auth/register",
         json={"name": email.split("@")[0], "email": email, "password": "TestPass123", "role": role},
@@ -203,10 +223,6 @@ class TestIndustryLifecycle:
 
         _register(client, "uni1@demo.com", role="university_admin")
         utoken = _login(client, "uni1@demo.com")
-        institute = client.post(
-            "/api/v1/universities", json={"name": "Hygiene Institute"}, headers=_auth_header(utoken)
-        )
-        assert institute.status_code == 201, institute.text
         team = client.post(
             "/api/v1/teams",
             json={"problem_id": problem["id"], "name": "Hygiene Team"},

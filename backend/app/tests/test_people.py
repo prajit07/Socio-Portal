@@ -23,10 +23,9 @@ def log_in(world, email, expect):
 
 # --- Sign-up -----------------------------------------------------------------
 
-@pytest.mark.parametrize("role", ["citizen", "student", "faculty", "university_admin", "industry", "government"])
+@pytest.mark.parametrize("role", ["citizen", "industry"])
 def test_every_sign_up_can_log_in_straight_away(world, role):
-    extra = {"university_id": world.institute()} if role == "faculty" else {}
-    assert "is_approved" not in sign_up(world, role, "new@example.com", **extra)
+    assert "is_approved" not in sign_up(world, role, "new@example.com")
     token = log_in(world, "new@example.com", 200).json()["access_token"]
     me = world.client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
     assert me.json()["role"] == role
@@ -42,22 +41,18 @@ def test_admin_accounts_are_gone(world):
     world.user("government")("GET", "/admin/users", 404)
 
 
-def test_faculty_have_to_name_a_real_institute(world):
-    sign_up(world, "faculty", "prof@example.com", expect=422)
-    sign_up(world, "faculty", "prof@example.com", expect=404, university_id="uni_missing")
+@pytest.mark.parametrize("role", ["student", "faculty", "government"])
+def test_these_accounts_cannot_be_signed_up_for(world, role):
+    sign_up(world, role, "prof@example.com", expect=403, university_id=world.institute())
     assert world.db.query(User).count() == 0
 
 
-def test_faculty_cannot_link_themselves_into_another_institute(world):
+def test_nobody_can_link_themselves_to_a_college(world):
     home, away = world.institute("Home"), world.institute("Away")
-    settled, new = world.user("faculty", "settled", home), world.user("faculty", "new")
-    settled("POST", f"/universities/{away}/self-link", 403, json={})
-    # Older accounts without an institute may choose one.
-    new("POST", f"/universities/{away}/self-link", 200, json={})
-    new("GET", "/auth/me", 200)
-    student = world.user("student", "student", home)
-    student("POST", f"/universities/{away}/self-link", 200, json={})
-    student("GET", "/auth/me", 200)
+    for role in ("faculty", "student"):
+        world.user(role, role, home)(  # even a member of one college
+            "POST", f"/universities/{away}/self-link", 403, json={})
+        world.user(role, role + "2")("POST", f"/universities/{home}/self-link", 403, json={})
 
 
 # --- Emails ------------------------------------------------------------------

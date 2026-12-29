@@ -1,0 +1,242 @@
+[
+ {
+  "text": "Handpump near the school is broken and families have no drinking water",
+  "label": "water_sanitation"
+ },
+ {
+  "text": "Drinking water pipe is leaking and the street is flooded with dirty water",
+  "label": "water_sanitation"
+ },
+ {
+  "text": "Public toilet near the bus stand has no water supply and is unusable",
+  "label": "water_sanitation"
+ },
+ {
+  "text": "Sewage is overflowing from the drain into our houses",
+  "label": "water_sanitation"
+ },
+ {
+  "text": "Borewell water has turned yellow and smells bad",
+  "label": "water_sanitation"
+ },
+ {
+  "text": "Garbage has not been collected for two weeks and the bins are overflowing",
+  "label": "waste_management"
+ },
+ {
+  "text": "People are burning plastic waste behind the market",
+  "label": "waste_management"
+ },
+ {
+  "text": "Dumped waste on the roadside is attracting stray dogs",
+  "label": "waste_management"
+ },
+ {
+  "text": "No dustbins in the park and litter everywhere",
+  "label": "waste_management"
+ },
+ {
+  "text": "Waste from the shops is dumped into the canal",
+  "label": "waste_management"
+ },
+ {
+  "text": "The primary health centre has no doctor and no medicines",
+  "label": "health"
+ },
+ {
+  "text": "Ambulance did not come for a patient in our village",
+  "label": "health"
+ },
+ {
+  "text": "Many children have fever and the clinic is closed",
+  "label": "health"
+ },
+ {
+  "text": "Government hospital has no beds for pregnant women",
+  "label": "health"
+ },
+ {
+  "text": "Mosquito breeding in stagnant water is causing dengue cases",
+  "label": "health"
+ },
+ {
+  "text": "The school has no teachers for mathematics and science",
+  "label": "education"
+ },
+ {
+  "text": "Classrooms in the government school have leaking roofs and no benches",
+  "label": "education"
+ },
+ {
+  "text": "Children have no textbooks even after three months of the term",
+  "label": "education"
+ },
+ {
+  "text": "School has no toilets for girls so they drop out",
+  "label": "education"
+ },
+ {
+  "text": "No library or computers in the village school",
+  "label": "education"
+ },
+ {
+  "text": "Bus service to our village was stopped and students cannot reach college",
+  "label": "transportation"
+ },
+ {
+  "text": "The main road is full of potholes and causes accidents",
+  "label": "transportation"
+ },
+ {
+  "text": "No streetlights on the highway junction and vehicles crash at night",
+  "label": "transportation"
+ },
+ {
+  "text": "Bridge on the road is damaged and unsafe for vehicles",
+  "label": "transportation"
+ },
+ {
+  "text": "Traffic signal at the junction has not worked for weeks",
+  "label": "transportation"
+ },
+ {
+  "text": "Frequent power cuts for many hours every day in our street",
+  "label": "energy_environment"
+ },
+ {
+  "text": "Electric transformer is making sparks and may explode",
+  "label": "energy_environment"
+ },
+ {
+  "text": "Factory smoke is polluting the air and people are coughing",
+  "label": "energy_environment"
+ },
+ {
+  "text": "Trees cut along the road without permission",
+  "label": "energy_environment"
+ },
+ {
+  "text": "Street lamps in our colony have not been lit for a month",
+  "label": "energy_environment"
+ },
+ {
+  "text": "Farmers have not received fertilizer and seeds this season",
+  "label": "agriculture"
+ },
+ {
+  "text": "Irrigation canal is dry and the paddy crop is drying up",
+  "label": "agriculture"
+ },
+ {
+  "text": "Crop insurance money was not paid to farmers after the drought",
+  "label": "agriculture"
+ },
+ {
+  "text": "Market price for our harvest is too low and there is no procurement centre",
+  "label": "agriculture"
+ },
+ {
+  "text": "Cattle are dying of disease and the veterinary clinic has no vaccine",
+  "label": "agriculture"
+ },
+ {
+  "text": "Families live in broken houses and the housing scheme money did not come",
+  "label": "housing_urban"
+ },
+ {
+  "text": "Encroachment on the footpath blocks the pedestrians",
+  "label": "housing_urban"
+ },
+ {
+  "text": "Illegal construction is going on beside the lake",
+  "label": "housing_urban"
+ },
+ {
+  "text": "Slum area has no proper roads or drainage",
+  "label": "housing_urban"
+ },
+ {
+  "text": "Building permission is delayed and the town planning office does not respond",
+  "label": "housing_urban"
+ },
+ {
+  "text": "The government website for certificates is not working",
+  "label": "digital_governance"
+ },
+ {
+  "text": "Online ration card application is stuck for months",
+  "label": "digital_governance"
+ },
+ {
+  "text": "No internet or mobile network in our village so e-services fail",
+  "label": "digital_governance"
+ },
+ {
+  "text": "Aadhaar update centre is closed and people cannot apply for benefits online",
+  "label": "digital_governance"
+ },
+ {
+  "text": "Portal asks for the same documents again and again",
+  "label": "digital_governance"
+ },
+ {
+  "text": "Women self help group needs loan and training to start a small business",
+  "label": "livelihood"
+ },
+ {
+  "text": "Youth in our village have no jobs and need skill training",
+  "label": "livelihood"
+ },
+ {
+  "text": "Pension for elderly people has not been paid for three months",
+  "label": "livelihood"
+ },
+ {
+  "text": "Daily wage workers did not get their rural employment payment",
+  "label": "livelihood"
+ },
+ {
+  "text": "Local weavers need a market to sell their products",
+  "label": "livelihood"
+ },
+ {
+  "text": "Heavy rain flooded the whole street and families need relief",
+  "label": "disaster"
+ },
+ {
+  "text": "Cyclone damaged many houses and there is no relief material",
+  "label": "disaster"
+ },
+ {
+  "text": "Lake bund is weak and may breach in the next rain",
+  "label": "disaster"
+ },
+ {
+  "text": "Landslide blocked the hill road and people are stranded",
+  "label": "disaster"
+ },
+ {
+  "text": "Drought has dried all wells and there is no relief",
+  "label": "disaster"
+ },
+ {
+  "text": "Drunk people create trouble at night near the shops and there is no police patrol",
+  "label": "public_safety"
+ },
+ {
+  "text": "Chain snatching incidents are increasing in our area",
+  "label": "public_safety"
+ },
+ {
+  "text": "CCTV cameras in the market are not working and thefts are rising",
+  "label": "public_safety"
+ },
+ {
+  "text": "Women feel unsafe walking on the dark road at night",
+  "label": "public_safety"
+ },
+ {
+  "text": "Illegal liquor sale is going on near the school",
+  "label": "public_safety"
+ }
+]

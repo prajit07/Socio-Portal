@@ -9,9 +9,10 @@ class RegisterIn(BaseModel):
     password: str = Field(min_length=8, max_length=128)
     role: RoleEnum
     phone: str | None = Field(default=None, max_length=32)
-    university_id: str | None = None  # students self-registering under an HEI
-    department: str | None = None  # student department
-    roll_number: str | None = None  # student roll number
+    institution_id: str | None = None  # a college head picks their college from the registry
+    university_id: str | None = None  # kept for older clients; same meaning as institution_id
+    department: str | None = None
+    roll_number: str | None = None
 
 
 class LoginIn(BaseModel):
@@ -33,6 +34,8 @@ class UserOut(BaseModel):
     role: RoleEnum
     phone: str | None = None
     is_email_verified: bool = False
+    must_change_password: bool = False
+    is_reviewer: bool = False
 
 
 class UserUpdate(BaseModel):
@@ -43,4 +46,8 @@ class UserUpdate(BaseModel):
 class PasswordReset(BaseModel):
     email: EmailStr
     code: str
+    new_password: str = Field(min_length=8, max_length=128)
+
+class PasswordChange(BaseModel):
+    current_password: str
     new_password: str = Field(min_length=8, max_length=128)

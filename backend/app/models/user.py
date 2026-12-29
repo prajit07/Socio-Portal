@@ -50,6 +50,10 @@ class User(Base):
     phone: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
     domain_tags: Mapped[Optional[List[str]]] = mapped_column(JSON, nullable=True)  # For solvers
     is_email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # A switched-off account cannot sign in or use a token it already holds.
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1", nullable=False)
+    # Accounts created for someone else (faculty, students) start with a one-time password that must be changed.
+    must_change_password: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0", nullable=False)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -78,3 +82,10 @@ class User(Base):
         if 'id' not in kwargs:
             kwargs['id'] = generate_user_id(role)
         super().__init__(**kwargs)
+
+    @property
+    def is_reviewer(self) -> bool:
+        """May approve colleges the registry could not confirm (PLATFORM_REVIEWER_EMAILS)."""
+        from app.core.config import settings
+
+        return (self.email or "").lower() in settings.reviewer_emails

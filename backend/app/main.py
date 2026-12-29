@@ -1,3 +1,5 @@
+import asyncio
+import logging
 import sys
 from pathlib import Path
 from contextlib import asynccontextmanager
@@ -18,11 +20,31 @@ from app.core.database import ensure_pgvector
 # At import, not in the lifespan: serverless hosts may never run the lifespan.
 settings.require_safe_for_production()
 
+async def _escalation_loop():
+    """Every so often, move complaints past their deadline up to the parent office."""
+    from app.core.database import SessionLocal
+    from app.services import grievance_routing as gr
+
+    def once():
+        with SessionLocal() as db:
+            return gr.auto_escalate_overdue(db)
+
+    while True:
+        await asyncio.sleep(settings.AUTO_ESCALATE_MINUTES * 60)
+        try:
+            await asyncio.to_thread(once)
+        except Exception:  # noqa: BLE001 - never let the timer die
+            logging.getLogger("escalation").exception("auto-escalation failed")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup: enable pgvector if available
     ensure_pgvector()
+    task = asyncio.create_task(_escalation_loop()) if settings.AUTO_ESCALATE_MINUTES > 0 else None
     yield
+    if task:
+        task.cancel()
 
 app = FastAPI(title="Socio Connect", version="0.1.0", lifespan=lifespan)
 

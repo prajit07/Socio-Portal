@@ -22,6 +22,10 @@ class UniversityOut(BaseModel):
     district: Optional[str] = None
     state: Optional[str] = None
     verified: bool
+    institution_type: Optional[str] = None
+    website: Optional[str] = None
+    verification_status: str = "unclaimed"
+    domains: Optional[List[str]] = None
     created_at: datetime
 
 
@@ -76,3 +80,18 @@ class IndustryOut(BaseModel):
     domain_tags: Optional[List[str]] = None
     verified: bool
     created_at: datetime
+
+
+class FacultyCreate(BaseModel):
+    name: str
+    email: str
+    department: str
+    phone: Optional[str] = None
+
+
+class StudentCreate(BaseModel):
+    name: str
+    email: str
+    department: str
+    roll_number: str
+    phone: Optional[str] = None

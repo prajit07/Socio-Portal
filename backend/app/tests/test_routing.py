@@ -515,3 +515,47 @@ def test_existing_problems_script_stops_when_the_ai_is_down(world, decider):
     route_existing(world.db, apply=True)
     assert len(decider.requests) == 3
     assert all(world.problem(pid).route is None for pid in pids)
+
+
+# --- Same problem, same place ---------------------------------------------------
+
+def _drain(lat, lon, words="Sewage drain overflowing onto the road beside the market"):
+    return {"title": "Open drain overflowing", "description": words, "latitude": lat, "longitude": lon, "address": "Market Road"}
+
+
+def test_same_issue_at_the_same_spot_is_a_duplicate(world, decider):
+    first = world.user("citizen", "a")("POST", "/problems", 201, json=_drain(13.1400, 80.1000)).json()["id"]
+    other = world.user("citizen", "b")
+    # a few metres away, different wording
+    second = other("POST", "/problems", 201, json=_drain(13.14004, 80.10003, "Drain water and sewage flooding the road near the market")).json()["id"]
+    assert world.problem(first).status == ProblemStatusEnum.OPEN
+    assert world.problem(second).status == ProblemStatusEnum.DUPLICATE
+
+
+def test_same_words_in_another_village_are_not_a_duplicate(world, decider):
+    world.user("citizen", "a")("POST", "/problems", 201, json=_drain(13.1400, 80.1000))
+    far = world.user("citizen", "b")("POST", "/problems", 201, json=_drain(13.2000, 80.1800)).json()["id"]  # ~10 km away
+    assert world.problem(far).status == ProblemStatusEnum.OPEN
+
+
+def test_find_duplicates_uses_distance_and_category():
+    from app.services.duplicate_detection import distance_m, is_same_problem
+
+    assert 100 < distance_m(13.14, 80.10, 13.141, 80.10) < 120
+    ok = dict(method="jaccard", same_address=False, same_category=True)
+    assert is_same_problem(0.2, metres=40, **ok)
+    assert is_same_problem(0.2, metres=300, **ok) is None      # nearby needs stronger wording
+    assert is_same_problem(0.9, metres=900, **ok) is None      # a different place, whatever the words
+    assert is_same_problem(0.2, metres=40, method="jaccard", same_address=False, same_category=False) is None
+    assert is_same_problem(0.7, metres=None, method="jaccard", same_address=False, same_category=False)  # no pins: words only
+
+
+def test_a_duplicate_is_attached_to_the_original_not_given_its_own_complaint(world, decider):
+    from app.models.gov_org import ComplaintAssignment, ComplaintAssignmentHistory
+
+    first = world.user("citizen", "a")("POST", "/problems", 201, json=_drain(13.1400, 80.1000)).json()["id"]
+    second = world.user("citizen", "b")("POST", "/problems", 201, json=_drain(13.14003, 80.10002)).json()["id"]
+    assert world.problem(second).ai_duplicate_of == first
+    from app.services.pipeline import _assign_to_office
+    _assign_to_office(world.db, second)
+    assert world.db.query(ComplaintAssignment).filter_by(problem_id=second).count() == 0

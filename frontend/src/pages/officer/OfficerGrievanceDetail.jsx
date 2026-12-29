@@ -106,7 +106,7 @@ export default function OfficerGrievanceDetail() {
         <div className="space-y-5 xl:col-span-2">
           {tab === 'overview' && (
             <Panel>
-              <div className="mb-4 flex flex-wrap items-center gap-2"><GrievanceStatus status={g.status} /><PriorityTag priority={g.priority} />{g.overdue && <span className="text-xs font-extrabold text-rose-500">OVERDUE</span>}</div>
+              <div className="mb-4 flex flex-wrap items-center gap-2"><GrievanceStatus status={g.status} /><PriorityTag priority={g.priority} />{g.also_reported > 0 && <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-700">Also reported by {g.also_reported} other {g.also_reported === 1 ? 'citizen' : 'citizens'}</span>}{g.overdue && <span className="text-xs font-extrabold text-rose-500">OVERDUE</span>}</div>
               {g.description
                 ? <p className="max-h-64 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{g.description}</p>
                 : <p className="text-sm text-slate-500">You do not have permission to read the full details.</p>}

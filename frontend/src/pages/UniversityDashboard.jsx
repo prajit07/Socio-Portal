@@ -799,21 +799,9 @@ export default function UniversityDashboard() {
           {tab === 'problems' ? (
             <>
               {user?.role === 'university_admin' && !universityId && (
-                <Card className="mb-6">
-                  <h2 className="font-bold text-primary-navy mb-1">{t('Create your institute')}</h2>
-                  <p className="text-sm text-ink-soft mb-4">
-                    {t('As SPOC, register your institution once to start adding students, forming teams and submitting proposals.')}
-                  </p>
-                  <form onSubmit={createInstitute} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <Input label={t('Institute Name *')} value={uniName} onChange={(e) => setUniName(e.target.value)} placeholder={t('e.g. Jharkhand Technical University')} required />
-                    <Input label={t('Registration No. (optional)')} value={uniRegNo} onChange={(e) => setUniRegNo(e.target.value)} />
-                    <Input label={t('District (optional)')} value={uniDistrict} onChange={(e) => setUniDistrict(e.target.value)} placeholder={t('Used to surface nearby problems')} />
-                    <Input label={t('State (optional)')} value={uniState} onChange={(e) => setUniState(e.target.value)} />
-                    <div className="flex items-end sm:col-span-2">
-                      <Button type="submit" size="sm" loading={creatingUni}>{t('Create Institute')}</Button>
-                    </div>
-                  </form>
-                </Card>
+                <Alert variant="warning" className="mb-6">
+                  {t('Your account is not linked to a registered college. Colleges are chosen from the national registry when a head signs up; contact the platform administrators if yours was missed.')}
+                </Alert>
               )}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {problems.map((p) => (

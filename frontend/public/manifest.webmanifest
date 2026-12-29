@@ -1,0 +1,15 @@
+{
+  "name": "Socio Connect",
+  "short_name": "Socio Connect",
+  "description": "Report problems in your area and connect them with colleges, industry and government.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F3F3F8",
+  "theme_color": "#1D2333",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -53,6 +53,14 @@ import pytest  # noqa: E402  (after the environment is set)
 
 
 @pytest.fixture(autouse=True)
+def _fresh_rate_limits():
+    from app.core import rate_limit
+
+    rate_limit.reset()
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _temporary_uploads(tmp_path, monkeypatch):
     from app.services import storage_service
     monkeypatch.setattr(storage_service, "UPLOAD_DIR", str(tmp_path))

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, ClipboardList, Building2, ListChecks, BarChart3, FileSpreadsheet, MapPinned, PlusCircle,
-  Bell, Settings, LogOut, Menu, X, Landmark, Users, HardHat,
+  Bell, Settings, LogOut, Menu, X, Landmark, Users, HardHat, GraduationCap, ShieldCheck,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
@@ -38,11 +38,13 @@ const ROLE_NAV = {
   ],
   faculty: [
     { to: '/university/dashboard', label: 'Workspace', Icon: LayoutDashboard },
+    { to: '/university/students', label: 'Students', Icon: GraduationCap },
     { to: '/problems', label: 'Problems', Icon: ListChecks },
     { to: '/problems/map', label: 'Problem Map', Icon: MapPinned },
   ],
   university_admin: [
     { to: '/university/dashboard', label: 'Workspace', Icon: LayoutDashboard },
+    { to: '/university/faculty', label: 'Faculty', Icon: GraduationCap },
     { to: '/university/teams/new', label: 'Form a team', Icon: PlusCircle },
     { to: '/problems', label: 'Problems', Icon: ListChecks },
     { to: '/problems/map', label: 'Problem Map', Icon: MapPinned },
@@ -106,6 +108,7 @@ function Sidebar({ onNavigate }) {
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
         {items.map((i) => <NavItem key={i.to} {...i} onClick={onNavigate} />)}
+        {user?.is_reviewer && <NavItem to="/review/colleges" label="College reviews" Icon={ShieldCheck} onClick={onNavigate} />}
         <div className="my-3 border-t border-white/10" />
         {ACCOUNT_NAV.map((i) => <NavItem key={i.to} {...i} onClick={onNavigate} />)}
       </nav>

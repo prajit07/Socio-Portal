@@ -10,6 +10,7 @@ import TeamProgress from '../components/TeamProgress';
 import { acceptsTeams } from '../lib/problemStatus';
 import { Button, Card, StatusBadge, PriorityBadge, Badge, Alert, PageLoader } from '../components/ui';
 import PhotoPopup from '../components/PhotoPopup';
+import ResolvedFeedback from '../components/ResolvedFeedback';
 
 const ORDER = ['pending_validation', 'validated', 'open', 'in_review', 'proposal_submitted', 'in_collaboration', 'prototype', 'pilot', 'implemented', 'closed'];
 
@@ -199,6 +200,8 @@ export default function ProblemTrack() {
                   </div>
                 </div>
               )}
+
+              {problem.submitter_id === user?.id && <ResolvedFeedback problemId={id} onChanged={load} />}
 
               {problem.status === 'duplicate' && !problem.ai_duplicate_of && (
                 <Alert variant="warning" className="mt-4">{t('This problem looks like one that was already reported.')}</Alert>

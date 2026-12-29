@@ -6,7 +6,8 @@ import { authApi, industriesApi } from '../api/client';
 import { Button, Input, Select, Alert, Card } from '../components/ui';
 import { Logo } from '../components/Navbar';
 import DomainMultiSelect from '../components/DomainMultiSelect';
-import InstitutionSelect from '../components/InstitutionSelect';
+import CollegePicker from '../components/CollegePicker';
+import { universitiesApi } from '../api/client';
 import { useTranslation } from 'react-i18next';
 
 const INDUSTRY_TYPES = [
@@ -19,13 +20,11 @@ const INDUSTRY_TYPES = [
   { value: 'ngo', label: 'NGO' },
 ];
 
+// Only these can sign themselves up. Faculty are added by their college head, students by their faculty.
 const ROLE_OPTIONS = [
   { value: 'citizen', title: 'Citizen', desc: 'Report problems in your community.' },
-  { value: 'student', title: 'Student', desc: 'Join via your institution (dept & roll no).' },
-  { value: 'faculty', title: 'Faculty', desc: 'Mentor teams and review proposals at your institution.' },
-  { value: 'university_admin', title: 'University', desc: 'Register your institution & mentor teams.' },
+  { value: 'university_admin', title: 'College / University head', desc: 'Register your institution. You then add your faculty, and they add students.' },
   { value: 'industry', title: 'Industry / Startup', desc: 'Discover & fund solutions.' },
-  { value: 'government', title: 'Government', desc: 'Oversee impact & analytics.' },
 ];
 
 export default function Register() {
@@ -33,7 +32,9 @@ export default function Register() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [role, setRole] = useState('citizen');
-  const [form, setForm] = useState({ name: '', email: '', password: '', phone: '', company_name: '', industry_type: 'startup', domain_tags: [], university_id: '', university_label: '', department: '', roll_number: '' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', phone: '', company_name: '', industry_type: 'startup', domain_tags: [], college: null });
+  const [mailCheck, setMailCheck] = useState(null);
+  const [pending, setPending] = useState(null);
   const [step, setStep] = useState('form'); // 'form' | 'otp'
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -51,7 +52,18 @@ export default function Register() {
     return () => clearTimeout(t);
   }, [resendIn]);
 
-  const hasInstitute = role === 'student' || role === 'faculty';
+  const isHead = role === 'university_admin';
+
+  // Tell a college head, while typing, whether this e-mail can belong to their college.
+  useEffect(() => {
+    setMailCheck(null);
+    if (!isHead || !form.college || !/^\S+@\S+\.\S+$/.test(form.email)) return undefined;
+    const t = setTimeout(() => {
+      universitiesApi.checkEmail({ institution_id: form.college.id, email: form.email })
+        .then((r) => setMailCheck(r.data)).catch(() => setMailCheck(null));
+    }, 400);
+    return () => clearTimeout(t);
+  }, [isHead, form.college, form.email]);
 
   const update = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
@@ -70,8 +82,12 @@ export default function Register() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (role === 'faculty' && !form.university_id) {
-      setError(t('Choose your institution from the list.'));
+    if (isHead && !form.college) {
+      setError(t('Choose your college from the list.'));
+      return;
+    }
+    if (isHead && mailCheck?.level === 'rejected') {
+      setError(mailCheck.reasons.join(' '));
       return;
     }
     if (submittingRef.current) return; // guard against double-submit (second POST would 409)
@@ -86,9 +102,7 @@ export default function Register() {
         password: form.password,
         role,
         phone: form.phone || undefined,
-        university_id: hasInstitute && form.university_id ? form.university_id : undefined,
-        department: hasInstitute ? form.department || undefined : undefined,
-        roll_number: role === 'student' ? form.roll_number || undefined : undefined,
+        institution_id: isHead ? form.college.id : undefined,
       };
       await authApi.register(payload);
       await requestCode(form.email, 'register');
@@ -124,8 +138,17 @@ export default function Register() {
     setOtpError('');
     setOtpLoading(true);
     try {
-      await authApi.verifyOtp(form.email, otp, 'register');
+      const res = await authApi.verifyOtp(form.email, otp, 'register');
+      if (res.data?.college?.status === 'rejected') {
+        setOtpError(res.data.college.detail);
+        return;
+      }
       await login(form.email, form.password);
+      if (res.data?.college?.status === 'pending_review') {
+        setPending(res.data.college);
+        setStep('pending');
+        return;
+      }
       if (role === 'industry' && form.company_name.trim() && form.domain_tags.length > 0) {
         try {
           await industriesApi.create({
@@ -176,7 +199,7 @@ export default function Register() {
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-2">{t('I am a')}</label>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     {ROLE_OPTIONS.map((r) => (
                       <button
                         type="button"
@@ -260,20 +283,15 @@ export default function Register() {
                   </div>
                 )}
 
-                {hasInstitute && (
-                  <div className="space-y-4">
-                    <InstitutionSelect
-                      value={form.university_id}
-                      label={form.university_label}
-                      onChange={(id, name) => setForm({ ...form, university_id: id || '', university_label: name || '' })}
-                      error={undefined}
-                    />
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <Input label={t("Department")} name="department" value={form.department} onChange={update('department')} placeholder={t("e.g. Computer Science")} required />
-                      {role === 'student' && (
-                        <Input label={t("Roll Number")} name="roll_number" value={form.roll_number} onChange={update('roll_number')} required />
-                      )}
-                    </div>
+                {isHead && (
+                  <div className="space-y-3">
+                    <CollegePicker value={form.college} onChange={(c) => setForm({ ...form, college: c })} />
+                    {form.college && mailCheck && (
+                      <Alert variant={mailCheck.level === 'rejected' ? 'danger' : mailCheck.level === 'verified' ? 'success' : 'warning'}>
+                        {mailCheck.reasons.join(' ')}
+                      </Alert>
+                    )}
+                    <p className="text-xs text-ink-muted">{t('Use your official college e-mail. A code is sent there, and a personal address (Gmail, Yahoo...) is not accepted.')}</p>
                   </div>
                 )}
 
@@ -288,6 +306,14 @@ export default function Register() {
                   {t('Sign In')}
                 </Link>
               </p>
+            </>
+          ) : step === 'pending' ? (
+            <>
+              <h1 className="text-2xl font-extrabold text-primary-navy">{t('E-mail confirmed')}</h1>
+              <p className="mt-2 text-sm text-ink-soft">
+                {pending?.college} {t('is now waiting for approval by the platform reviewers. You can sign in, and you will be able to add faculty as soon as it is approved.')}
+              </p>
+              <Button size="lg" className="mt-6 w-full" onClick={() => navigate(homeForRole(role))}>{t('Continue')}</Button>
             </>
           ) : (
             <>

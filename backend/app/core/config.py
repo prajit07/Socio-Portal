@@ -55,6 +55,8 @@ class Settings(BaseSettings):
     SLA_HOURS_HIGH: int = 24
     SLA_HOURS_MEDIUM: int = 72
     SLA_HOURS_LOW: int = 168
+    # How often overdue complaints are moved up an office. 0 = off.
+    AUTO_ESCALATE_MINUTES: int = 30
 
     # Phase 2: LoRA fine-tune inference (Cloudflare BYO LoRA or Modal fallback).
     # Disabled unless fully set. Shadow mode runs LoRA alongside the baseline and
@@ -80,6 +82,13 @@ class Settings(BaseSettings):
     EMAIL_USER: str = ""  # sender Gmail address, e.g. you@gmail.com
     EMAIL_PASS: str = ""  # Gmail app password (NOT your normal password)
     EMAIL_FROM_NAME: str = "Socio Connect"
+    # Comma-separated e-mail addresses of the people who approve colleges the registry could not confirm by domain.
+    PLATFORM_REVIEWER_EMAILS: str = ""
+    # The state the college search and the sign-up form start with. Other states are just data.
+    DEFAULT_STATE: str = "Tamil Nadu"
+    # The shared password the seed scripts gave district/office logins. In production, anyone still using it
+    # must choose their own at sign-in.
+    SEED_SHARED_PASSWORD: str = "Test@1234"
     OTP_TTL_SECONDS: int = 300
     OTP_LENGTH: int = 6
     EMAIL_VERIFICATION_REQUIRED: bool = False
@@ -132,6 +141,10 @@ class Settings(BaseSettings):
         if self.LORA_PROVIDER.strip().lower() == "modal":
             return bool(self.MODAL_ENDPOINT)
         return bool(self.ai_enabled and self.CLOUDFLARE_LORA_FINETUNE)
+
+    @property
+    def reviewer_emails(self) -> set:
+        return {e.strip().lower() for e in self.PLATFORM_REVIEWER_EMAILS.split(",") if e.strip()}
 
     @property
     def email_configured(self) -> bool:

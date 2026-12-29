@@ -60,6 +60,7 @@ export const authApi = {
   deleteAccount: () => api.delete('/auth/me'),
   updateProfile: (data) => api.patch('/auth/me', data),
   resetPassword: (data) => api.post('/auth/reset-password', data),
+  changePassword: (data) => api.post('/auth/change-password', data),
   requestOtp: (email, purpose = 'verify') => api.post('/auth/request-otp', { email, purpose }),
   verifyOtp: (email, code, purpose = 'verify') => api.post('/auth/verify-otp', { email, code, purpose }),
   loginRequestCode: (email, password) => api.post('/auth/login/request-code', { email, password }),
@@ -83,6 +84,8 @@ export const problemsApi = {
   // Public totals only; the one problem endpoint that works without login.
   stats: () => api.get('/problems/stats'),
   progress: (id) => api.get(`/problems/${id}/progress`),
+  feedbackState: (id) => api.get(`/problems/${id}/feedback`),
+  feedback: (id, fixed) => api.post(`/problems/${id}/feedback`, { fixed }),
   setRoute: (id, data) => api.patch(`/problems/${id}/route`, data),
   // Evidence (multipart upload). `transcript` is optional client-side STT text
   // (e.g. from Puter.js); when supplied the backend uses it instead of server STT.
@@ -136,6 +139,24 @@ export const universitiesApi = {
   listStudents: (id) => api.get(`/universities/${id}/students`),
   addStudentsBulk: (id, data) => api.post(`/universities/${id}/students/bulk`, data),
   options: () => api.get('/universities/options'),
+  registry: (params = {}) => api.get('/universities/registry', { params }),
+  checkEmail: (data) => api.post('/universities/registry/check-email', data),
+  listFaculty: (id) => api.get(`/universities/${id}/faculty`),
+  addFaculty: (id, data) => api.post(`/universities/${id}/faculty`, data),
+  removeFaculty: (id, userId) => api.delete(`/universities/${id}/faculty/${userId}`),
+  addStudent: (id, data) => api.post(`/universities/${id}/students`, data),
+  registryMeta: () => api.get('/universities/registry/meta'),
+  registryDistricts: (state) => api.get('/universities/registry/districts', { params: { state } }),
+  switchFaculty: (id, userId, active) => api.patch(`/universities/${id}/faculty/${userId}`, { active }),
+  resetFacultyPassword: (id, userId) => api.post(`/universities/${id}/faculty/${userId}/reset-password`),
+  transferStudents: (id, userId, toUserId) => api.post(`/universities/${id}/faculty/${userId}/transfer-students`, { to_user_id: toUserId }),
+  switchStudent: (id, userId, active) => api.patch(`/universities/${id}/students/${userId}`, { active }),
+  resetStudentPassword: (id, userId) => api.post(`/universities/${id}/students/${userId}/reset-password`),
+  profile: (id) => api.get(`/universities/${id}/profile`),
+  saveProfile: (id, data) => api.put(`/universities/${id}/profile`, data),
+  saveExpertise: (id, expertise) => api.put(`/universities/${id}/my-expertise`, { expertise }),
+  pendingReviews: () => api.get('/universities/review/pending'),
+  review: (id, data) => api.post(`/universities/${id}/review`, data),
   suggest: (data) => api.post('/universities/suggest', data),
 };
 

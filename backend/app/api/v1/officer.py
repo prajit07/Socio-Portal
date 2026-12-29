@@ -22,6 +22,7 @@ from app.models.gov_org import (
     ComplaintAssignment, ComplaintAssignmentHistory, DepartmentOffice, Officer,
 )
 from app.models.jurisdiction import District
+from app.models.enums import ProblemStatusEnum
 from app.models.problem import Problem
 from app.models.user import User
 from app.services import access_policy, grievance_routing as gr
@@ -204,6 +205,8 @@ def get_grievance(problem_id: str, db: Session = Depends(get_db), user: User = D
     now = datetime.now(timezone.utc)
     perms = access_policy.permissions_at(db, user, a.office_id)
     out = _row(p, a, o, user, now)
+    also = db.execute(select(func.count()).select_from(Problem).where(
+        Problem.ai_duplicate_of == a.problem_id, Problem.status == ProblemStatusEnum.DUPLICATE, Problem.deleted_at.is_(None))).scalar_one()
     staff = None
     if a.assigned_employee_id:
         from app.models.gov_org import OfficeEmployee
@@ -214,7 +217,7 @@ def get_grievance(problem_id: str, db: Session = Depends(get_db), user: User = D
     out["can_forward"] = bool(dept and dept.code == gr.DISTRICT_DEPT and "REASSIGN_COMPLAINT" in perms
                               and a.status not in gr.FINISHED_STATUSES)
     out["fallback_reason"] = (a.evidence or {}).get("reason") if a.method == "district_fallback" else None
-    out.update({"assigned_staff": staff, "permissions": sorted(perms), "routing": {"method": a.method, "confidence": a.confidence, "evidence": a.evidence}})
+    out.update({"also_reported": also, "assigned_staff": staff, "permissions": sorted(perms), "routing": {"method": a.method, "confidence": a.confidence, "evidence": a.evidence}})
     if "VIEW_COMPLAINT_DETAILS" in perms:
         out["description"] = text_for(user, p.description)
         out["ai"] = {"category": p.ai_category, "priority": out["priority"], "tags": p.ai_tags}

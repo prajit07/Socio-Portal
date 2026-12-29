@@ -78,7 +78,7 @@ def test_register_duplicate_email_returns_409(client):
         "name": "Bob",
         "email": "bob@example.com",
         "password": "supersecret123",
-        "role": "student",
+        "role": "citizen",
     }
     assert client.post("/api/v1/auth/register", json=payload).status_code == 201
     assert client.post("/api/v1/auth/register", json=payload).status_code == 409

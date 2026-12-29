@@ -72,7 +72,7 @@ def get_optional_user(
     except ValueError:
         return None
     user = db.get(User, user_id)
-    return user if user and user.role != RoleEnum.ADMIN else None
+    return user if user and user.role != RoleEnum.ADMIN and user.is_active else None
 
 
 def get_current_user(
@@ -100,6 +100,8 @@ def get_current_user(
     user = db.get(User, user_id)
     if not user or user.role == RoleEnum.ADMIN:
         raise creds_exc
+    if not user.is_active:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account has been switched off. Contact your college head.")
     return user
 
 

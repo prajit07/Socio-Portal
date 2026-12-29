@@ -587,3 +587,52 @@ def escalate(db: Session, user: User, problem_id: str, note: Optional[str]) -> C
         raise HTTPException(status_code=409, detail="This office is at the top of its department; nowhere to escalate")
     _move(db, a, parent, "ESCALATED", "escalated", user, note)
     return a
+
+
+def auto_escalate_overdue(db: Session, limit: int = 100) -> int:
+    """Send complaints whose deadline has passed to the parent office. Each gets a fresh deadline,
+    so it moves up one level at a time, not all the way at once."""
+    now = _now()
+    rows = db.query(ComplaintAssignment).filter(
+        ComplaintAssignment.status.in_(OPEN_STATUSES), ComplaintAssignment.sla_due_at.isnot(None),
+        ComplaintAssignment.sla_due_at < now).limit(limit).all()
+    moved = 0
+    for a in rows:
+        office = db.get(DepartmentOffice, a.office_id)
+        parent = db.get(DepartmentOffice, office.parent_id) if office and office.parent_id else None
+        problem = db.get(Problem, a.problem_id)
+        if parent is None or problem is None:
+            a.sla_due_at = None  # top of the tree: nothing above to escalate to
+            continue
+        _move(db, a, parent, "ESCALATED", "escalated", None, f"Not resolved within the deadline at {office.name}")
+        a.sla_due_at = sla_deadline(problem, now)
+        moved += 1
+    db.commit()
+    return moved
+
+
+def citizen_feedback(db: Session, problem: Problem, fixed: bool) -> ComplaintAssignment:
+    """The person who reported a resolved complaint says whether it is really fixed. "Not fixed" reopens it."""
+    from app.services import notification_service
+
+    a = db.query(ComplaintAssignment).filter(ComplaintAssignment.problem_id == problem.id).first()
+    if a is None or a.status not in FINISHED_STATUSES or a.resolved_at is None:
+        raise HTTPException(status_code=409, detail="This complaint is not resolved")
+    resolved = a.resolved_at if a.resolved_at.tzinfo else a.resolved_at.replace(tzinfo=timezone.utc)
+    if _now() - resolved > timedelta(days=7):
+        raise HTTPException(status_code=409, detail="Too late to reopen")
+    old = a.status
+    if fixed:
+        log_event(db, a, "citizen_confirmed", note="The reporter confirmed it is fixed")
+        msg = f"Reporter confirmed it is fixed: {problem.title}"
+    else:
+        a.status, a.resolved_at, a.closed_at = "IN_PROGRESS", None, None
+        a.sla_due_at = sla_deadline(problem, _now())
+        log_event(db, a, "reopened", from_status=old, to_status=a.status, note="The reporter says it is NOT fixed")
+        msg = f"Reopened, the reporter says it is not fixed: {problem.title}"
+    officer = db.get(Officer, a.officer_id) if a.officer_id else None
+    if officer is not None:
+        from app.models.enums import NotificationTypeEnum
+
+        notification_service.create_notification(db, officer.user_id, msg, NotificationTypeEnum.STATUS_UPDATED, a.problem_id)
+    return a

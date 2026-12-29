@@ -58,7 +58,13 @@ def change_status(db: Session, problem: Problem, user: User, new_status: S) -> N
             status_code=409,
             detail=f"This problem cannot move from {problem.status.value} to {new_status.value}",
         )
+    was_duplicate = problem.status == S.DUPLICATE
     problem.status = new_status
+    if was_duplicate and new_status == S.OPEN and problem.source == ProblemSourceEnum.CITIZEN.value:
+        from app.services.grievance_routing import route_problem as assign_to_office
+
+        problem.ai_duplicate_check, problem.ai_duplicate_of = False, None
+        assign_to_office(db, problem)  # it never got its own complaint
     db.add(AuditLog(user_id=user.id, action="set_status", entity_type="problem", entity_id=problem.id))
     if problem.submitter_id and problem.submitter_id != user.id:
         create_notification(

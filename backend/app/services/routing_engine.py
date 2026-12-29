@@ -67,7 +67,15 @@ def route_problem(db: Session, problem) -> int:
     ai_tags = set(problem.ai_tags or [])
     notified = 0
     for role in _audience_roles(problem):
+        matched = {}
+        if role == RoleEnum.UNIVERSITY_ADMIN:
+            # Tell the colleges whose departments fit the problem; everyone only if no college has described itself.
+            from app.services import university_matching
+
+            matched = university_matching.recipients(db, problem)
         for user_id, domain_tags in _recipients(db, role):
+            if matched and user_id not in matched:
+                continue
             # Industry is only notified about its own domains, if it set any.
             if role == RoleEnum.INDUSTRY and domain_tags and not set(domain_tags) & ai_tags:
                 continue
@@ -76,7 +84,7 @@ def route_problem(db: Session, problem) -> int:
                     problem_id=problem.id,
                     routed_to_type=log_types[role],
                     routed_to_id=user_id,
-                    reason=f"{problem.source}: {problem.audience or problem.route}",
+                    reason=matched.get(user_id) or f"{problem.source}: {problem.audience or problem.route}",
                 ))
             db.add(Notification(
                 user_id=user_id,

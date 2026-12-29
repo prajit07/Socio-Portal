@@ -128,13 +128,29 @@ def _retry_route(problem_id: str, tries_done: int) -> None:
         db.close()
 
 
+def _attach_to_original(db: Session, problem: Problem) -> None:
+    from sqlalchemy import select
+
+    from app.models.gov_org import ComplaintAssignment
+    from app.services.grievance_routing import log_event
+
+    a = db.execute(select(ComplaintAssignment).where(ComplaintAssignment.problem_id == problem.ai_duplicate_of)).scalar_one_or_none()
+    if a is not None:
+        log_event(db, a, "duplicate_reported", note="Reported again by another citizen (same place, same issue)")
+
+
 def _assign_to_office(db: Session, problem_id: str) -> None:
     """Send a citizen problem to the responsible government office. Failure here never undoes the analysis."""
     from app.services.grievance_routing import route_problem
 
     try:
         problem = db.get(Problem, problem_id)
-        if problem is not None:
+        if problem is not None and problem.status == ProblemStatusEnum.DUPLICATE and problem.ai_duplicate_of:
+            # The same problem is already with an office: tell that office it was reported again
+            # instead of opening a second complaint.
+            _attach_to_original(db, problem)
+            db.commit()
+        elif problem is not None:
             route_problem(db, problem)
             db.commit()
     except Exception:

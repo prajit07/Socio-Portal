@@ -461,6 +461,14 @@ def photo_cleanup(_: bytes = Depends(verified_body), db: Session = Depends(get_d
     return {"removed": remove_resolved_photos(db)}
 
 
+@router.post("/maintenance/escalate-overdue")
+def escalate_overdue(_: bytes = Depends(verified_body), db: Session = Depends(get_db)):
+    """Called by the bot's hourly timer: move complaints past their deadline up one office."""
+    from app.services import grievance_routing as gr
+
+    return {"escalated": gr.auto_escalate_overdue(db)}
+
+
 @router.post("/maintenance/map-points")
 def map_points(_: bytes = Depends(verified_body), db: Session = Depends(get_db)):
     """Called by the bot's hourly timer: put a few reports without a location pin on the map."""
