@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional, List
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 
 
 class UniversityCreate(BaseModel):
@@ -63,6 +63,24 @@ class IndustryCreate(BaseModel):
     latitude: Optional[float] = None
     longitude: Optional[float] = None
     domain_tags: Optional[List[str]] = None
+
+    @field_validator("domain_tags")
+    @classmethod
+    def _tidy_tags(cls, v):
+        return clean_domain_tags(v)
+
+
+def clean_domain_tags(tags):
+    """Trim, drop blanks and repeats (ignoring case), keep at most 20 of at most 60 characters each."""
+    if tags is None:
+        return None
+    seen, out = set(), []
+    for t in tags:
+        t = " ".join(str(t).split())[:60]
+        if t and t.lower() not in seen:
+            seen.add(t.lower())
+            out.append(t)
+    return out[:20]
 
 
 class IndustryOut(BaseModel):

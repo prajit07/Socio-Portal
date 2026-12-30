@@ -3,8 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { homeForRole } from '../lib/routes';
 import { authApi, industriesApi } from '../api/client';
-import { Button, Input, Select, Alert, Card } from '../components/ui';
-import { Logo } from '../components/Navbar';
+import { Button, Input, Select, Alert } from '../components/ui';
+import AuthShell, { PasswordInput } from '../components/AuthShell';
 import DomainMultiSelect from '../components/DomainMultiSelect';
 import CollegePicker from '../components/CollegePicker';
 import { universitiesApi } from '../api/client';
@@ -22,9 +22,9 @@ const INDUSTRY_TYPES = [
 
 // Only these can sign themselves up. Faculty are added by their college head, students by their faculty.
 const ROLE_OPTIONS = [
-  { value: 'citizen', title: 'Citizen', desc: 'Report problems in your community.' },
-  { value: 'university_admin', title: 'College / University head', desc: 'Register your institution. You then add your faculty, and they add students.' },
-  { value: 'industry', title: 'Industry / Startup', desc: 'Discover & fund solutions.' },
+  { value: 'citizen', short: 'Citizen', title: 'Citizen', desc: 'Report problems in your community.' },
+  { value: 'university_admin', short: 'College head', title: 'College / University head', desc: 'Register your institution. You then add your faculty, and they add students.' },
+  { value: 'industry', short: 'Industry', title: 'Industry / Startup', desc: 'Discover & fund solutions.' },
 ];
 
 export default function Register() {
@@ -169,23 +169,14 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen bg-bg-soft flex flex-col">
-      <div className="flex items-center justify-between px-6 h-[72px] border-b border-line bg-white">
-        <Logo />
-        <Link to="/login" className="text-sm font-semibold text-primary hover:text-primary-dark">
-          {t('Sign In')}
-        </Link>
-      </div>
-
-      <div className="flex flex-1 items-start justify-center px-4 py-12">
-        <Card className="w-full max-w-xl">
+    <AuthShell
+      title={step === 'form' ? t('Get Started') : step === 'pending' ? t('E-mail confirmed') : t('Verify your email')}
+      switchText={step === 'form' ? t('Already have an account?') : undefined}
+      switchLabel={t('Sign In')} switchTo={step === 'form' ? '/login' : undefined}
+    >
           {step === 'form' ? (
             <>
-              <div className="mb-6">
-                <h1 className="text-2xl font-extrabold text-primary-navy">{t('Create Account')}</h1>
-                <p className="mt-1 text-sm text-ink-soft">{t('Join as the actor you represent.')}</p>
-              </div>
-
+              <p className="mb-4 -mt-2 text-center text-xs text-slate-500">{t('Join as the actor you represent.')}</p>
               {error && <Alert variant="danger" className="mb-4">{error}</Alert>}
               {emailExists && (
                 <Alert variant="warning" className="mb-4">
@@ -196,31 +187,24 @@ export default function Register() {
                 </Alert>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-5">
+              <form onSubmit={handleSubmit} className="space-y-6">
                 <div>
-                  <label className="block text-sm font-semibold text-ink mb-2">{t('I am a')}</label>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <label className="block mb-2">{t('I am a')}</label>
+                  <div className="flex gap-1 rounded-full bg-bg-soft p-1" role="tablist">
                     {ROLE_OPTIONS.map((r) => (
                       <button
-                        type="button"
-                        key={r.value}
+                        type="button" role="tab" aria-selected={role === r.value} key={r.value}
                         onClick={() => setRole(r.value)}
-                        className={`text-left rounded-card border p-4 transition-colors ${
-                          role === r.value
-                            ? 'border-primary bg-bg-soft ring-1 ring-primary'
-                            : 'border-line hover:border-primary'
-                        }`}
+                        className={`flex-1 cursor-pointer rounded-full px-2 py-2 text-xs font-bold transition sm:text-sm ${role === r.value ? 'bg-primary text-white shadow' : 'text-ink-soft hover:text-ink'}`}
                       >
-                        <div className={`font-bold text-sm ${role === r.value ? 'text-primary' : 'text-primary-navy'}`}>
-                          {t(r.title)}
-                        </div>
-                        <div className="mt-1 text-xs text-ink-soft">{t(r.desc)}</div>
+                        {t(r.short)}
                       </button>
                     ))}
                   </div>
+                  <p className="mt-2 min-h-[2.5rem] text-xs leading-5 text-ink-soft">{t(ROLE_OPTIONS.find((r) => r.value === role).desc)}</p>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
                   <Input
                     label={t("Full Name")}
                     required
@@ -236,9 +220,8 @@ export default function Register() {
                     onChange={update('email')}
                     placeholder={t("Enter your email")}
                   />
-                  <Input 
+                  <PasswordInput 
                     label={t("Password")} 
-                    type="password" 
                     name="password" 
                     value={form.password} 
                     onChange={update('password')}
@@ -300,29 +283,19 @@ export default function Register() {
                 </Button>
               </form>
 
-              <p className="mt-6 text-center text-sm text-ink-soft">
-                {t('Already have an account?')} {' '}
-                <Link to="/login" className="font-semibold text-primary hover:underline">
-                  {t('Sign In')}
-                </Link>
-              </p>
             </>
           ) : step === 'pending' ? (
             <>
-              <h1 className="text-2xl font-extrabold text-primary-navy">{t('E-mail confirmed')}</h1>
-              <p className="mt-2 text-sm text-ink-soft">
+              <p className="text-center text-sm text-ink-soft">
                 {pending?.college} {t('is now waiting for approval by the platform reviewers. You can sign in, and you will be able to add faculty as soon as it is approved.')}
               </p>
               <Button size="lg" className="mt-6 w-full" onClick={() => navigate(homeForRole(role))}>{t('Continue')}</Button>
             </>
           ) : (
             <>
-              <div className="mb-6">
-                <h1 className="text-2xl font-extrabold text-primary-navy">{t('Verify your email')}</h1>
-                <p className="mt-1 text-sm text-ink-soft">
-                  {t('We sent a 6-digit code to')} <span className="font-semibold text-ink">{form.email}</span>.
-                </p>
-              </div>
+              <p className="mb-5 text-center text-sm text-ink-soft">
+                {t('We sent a 6-digit code to')} <span className="font-semibold text-ink">{form.email}</span>.
+              </p>
 
               {otpError && <Alert variant="danger" className="mb-4">{otpError}</Alert>}
               {devCode && (
@@ -367,8 +340,6 @@ export default function Register() {
               </div>
             </>
           )}
-        </Card>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

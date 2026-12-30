@@ -187,6 +187,7 @@ export const proposalsApi = {
 // Phase 5 — Industries
 export const industriesApi = {
   list: () => api.get('/industries'),
+  domains: () => api.get('/industries/domains'),
   mine: () => api.get('/industries/mine'),
   create: (data) => api.post('/industries', data),
   get: (id) => api.get(`/industries/${id}`),

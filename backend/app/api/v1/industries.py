@@ -1,7 +1,7 @@
 from typing import Optional, List
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
+from pydantic import field_validator, BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -28,6 +28,13 @@ class IndustryUpdate(BaseModel):
     domain_tags: Optional[List[str]] = None
     verified: Optional[bool] = None
 
+    @field_validator("domain_tags")
+    @classmethod
+    def _tidy_tags(cls, v):
+        from app.schemas.org import clean_domain_tags
+
+        return clean_domain_tags(v)
+
 
 @router.post("", response_model=IndustryOut, status_code=status.HTTP_201_CREATED)
 def create_industry(
@@ -43,6 +50,19 @@ def create_industry(
     db.commit()
     db.refresh(ind)
     return ind
+
+
+@router.get("/domains", response_model=list[str])
+def domain_options(db: Session = Depends(get_db)):
+    """Expertise domains people typed in themselves, most used first, so others can pick them from the list.
+    Open to everyone, because the sign-up form shows it before anyone has an account; it holds only the words."""
+    from collections import Counter
+
+    seen = Counter()
+    for (tags,) in db.query(Industry.domain_tags).filter(Industry.domain_tags.isnot(None)).limit(2000).all():
+        for t in tags or []:
+            seen[t.strip()] += 1
+    return [t for t, _ in seen.most_common(60) if t]
 
 
 @router.get("", response_model=list[IndustryOut])

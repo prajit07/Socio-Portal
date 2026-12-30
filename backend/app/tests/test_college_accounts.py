@@ -294,3 +294,18 @@ def test_feedback_state_is_only_true_for_the_reporter_of_a_resolved_complaint(gr
     grid.db.commit()
     assert reporter("GET", f"/problems/{pid}/feedback", 200).json() == {"can": True}
     assert grid.w.user("citizen", "other")("GET", f"/problems/{pid}/feedback", 200).json() == {"can": False}
+
+
+# --- industry expertise domains: typed-in entries are kept and offered to others -----
+
+def test_typed_in_expertise_domains_are_tidied_stored_and_offered(world):
+    ind = world.user("industry", "maker")
+    made = ind("POST", "/industries", 201, json={"name": "Acme", "type": "startup",
+                                                  "domain_tags": ["Water & Sanitation", "  Solar  Microgrids ", "solar microgrids", "", "Water & Sanitation"]}).json()
+    assert made["domain_tags"] == ["Water & Sanitation", "Solar Microgrids"]
+    ind("PATCH", f"/industries/{made['id']}", 200, json={"domain_tags": ["Solar Microgrids", "Biogas"]})
+    other = world.user("industry", "other")
+    other("POST", "/industries", 201, json={"name": "Beta", "type": "ngo", "domain_tags": ["Biogas"]})
+    options = world.guest()("GET", "/industries/domains", 200).json()  # open: the sign-up form needs it
+    assert options[0] == "Biogas" and "Solar Microgrids" in options
+    assert len(ind("POST", "/industries", 201, json={"name": "Many", "type": "ngo", "domain_tags": [f"d{i}" for i in range(40)]}).json()["domain_tags"]) == 20

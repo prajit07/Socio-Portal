@@ -59,23 +59,25 @@ export default function CollegePicker({ value, onChange }) {
   return (
     <div ref={box} className="relative">
       <label className="mb-1.5 block text-sm font-semibold text-ink">Your college or university</label>
-      <div className="flex gap-2">
-        <div className="relative flex-1">
+      <div className="space-y-2">
+        <div className="relative">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => items.length && setOpen(true)}
             placeholder="Start typing the full name, e.g. RMK College of Engineering"
-            className="w-full rounded-2xl border border-slate-200 bg-[#F8F8FC] py-2.5 pl-9 pr-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            className="keep-pl w-full rounded-2xl border border-slate-200 bg-[#F8F8FC] py-2.5 pl-9 pr-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
-        <select value={state} onChange={(e) => setState(e.target.value)} className="rounded-2xl border border-slate-200 bg-[#F8F8FC] px-3 text-sm">
+        <div className="grid grid-cols-2 gap-3">
+        <select value={state} onChange={(e) => setState(e.target.value)} className="w-full rounded-2xl border border-slate-200 bg-[#F8F8FC] px-3 py-2 text-sm">
           {meta.states.map((x) => <option key={x.state} value={x.state}>{x.state}</option>)}
           <option value="all">All India</option>
         </select>
-        <select value={district} onChange={(e) => setDistrict(e.target.value)} className="max-w-[9rem] rounded-2xl border border-slate-200 bg-[#F8F8FC] px-3 text-sm" aria-label="District">
+        <select value={district} onChange={(e) => setDistrict(e.target.value)} className="w-full rounded-2xl border border-slate-200 bg-[#F8F8FC] px-3 py-2 text-sm" aria-label="District">
           <option value="">All districts</option>
           {districts.map((d) => <option key={d} value={d}>{d}</option>)}
         </select>
+        </div>
       </div>
       <p className="mt-1 text-xs text-ink-muted">Only colleges in the national registry can be chosen. Not listed? Contact the platform administrators.</p>
       {open && (

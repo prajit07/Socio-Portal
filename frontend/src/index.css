@@ -84,3 +84,24 @@ a { color: inherit; text-decoration: none; }
 .gov-embedded > div { min-height: 0 !important; background: transparent !important; }
 .gov-embedded main { max-width: none !important; padding-left: 0 !important; padding-right: 0 !important; padding-top: 0 !important; margin: 0 !important; }
 .gov-embedded .gov-dup-title { display: none; }
+
+/* Sign-in and sign-up: flat, underlined fields like the rest of the green auth design. */
+.auth-flat label { font-size: 0.75rem; font-weight: 500; color: #8f9a95; }
+.auth-flat input:not([type='checkbox']):not([type='radio']),
+.auth-flat select {
+  border: 0 !important; border-bottom: 1.5px solid #cdeadf !important; border-radius: 0 !important;
+  background: transparent !important; box-shadow: none !important; padding-left: 0 !important; padding-right: 0 !important;
+  font-weight: 600; color: #2B2E2E;
+}
+.auth-flat input:focus, .auth-flat select:focus { border-bottom-color: var(--color-primary) !important; outline: none !important; box-shadow: none !important; }
+.auth-flat input::placeholder { font-weight: 400; color: #b6c0bb; }
+.auth-flat button[type='submit'] { border-radius: 0.5rem !important; box-shadow: none !important; background-color: #1FAE8A !important; }
+.auth-flat button[type='submit']:hover:not(:disabled) { background-color: #168F71 !important; }
+.auth-flat h1, .auth-flat h2 { color: #2B2E2E; }
+.auth-flat .text-primary { color: #1FAE8A; }
+.auth-flat input.keep-pl { padding-left: 2.25rem !important; }
+.auth-flat input.keep-pl, .auth-flat .keep-box { border-bottom-width: 1.5px !important; }
+
+.landing-green nav a[href='/register'] button, .landing-green nav a[href='/login'] button { }
+.landing-green nav a[href='/register'] button { background-color: #1FAE8A !important; box-shadow: none !important; }
+.landing-green nav a[href='/register'] button:hover { background-color: #168F71 !important; }

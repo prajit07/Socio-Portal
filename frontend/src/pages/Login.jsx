@@ -3,8 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { authApi } from '../api/client';
 import { homeForRole } from '../lib/routes';
-import { Button, Input, Alert, Card } from '../components/ui';
-import { Logo } from '../components/Navbar';
+import { Button, Input, Alert } from '../components/ui';
+import AuthShell, { PasswordInput } from '../components/AuthShell';
 import { useTranslation } from 'react-i18next';
 
 export default function Login() {
@@ -76,74 +76,50 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-bg-soft flex flex-col">
-      <div className="flex items-center justify-between px-6 h-[72px] border-b border-line bg-white">
-        <Logo />
-        <Link to="/register" className="text-sm font-semibold text-primary hover:text-primary-dark">
-          {t('Create account')}
-        </Link>
-      </div>
+    <AuthShell title={t('Welcome back')} switchText={t('New here?')} switchLabel={t('Create an account')} switchTo="/register">
+      {error && <Alert variant="danger" className="mb-4">{error}</Alert>}
+      {notRegistered && (
+        <Alert variant="warning" className="mb-4">
+          {t('No account found with this email. Please register first.')}{' '}
+          <Link to="/register" className="font-semibold text-primary hover:underline">
+            {t('Create an account')}
+          </Link>
+        </Alert>
+      )}
 
-      <div className="flex flex-1 items-center justify-center px-4 py-12">
-        <Card className="w-full max-w-md">
-          <div className="mb-6">
-            <h1 className="text-2xl font-extrabold text-primary-navy">{t('Welcome back')}</h1>
-            <p className="mt-1 text-sm text-ink-soft">{t('Sign in to continue to your portal.')}</p>
-          </div>
-
-          {error && <Alert variant="danger" className="mb-4">{error}</Alert>}
-          {notRegistered && (
-            <Alert variant="warning" className="mb-4">
-              {t('No account found with this email. Please register first.')}{' '}
-              <Link to="/register" className="font-semibold text-primary hover:underline">
-                {t('Create an account')}
-              </Link>
-            </Alert>
-          )}
-
-          {needCode ? (
-            <form onSubmit={handleCode} className="space-y-4">
-              <Alert variant="info">{t('We sent a 6-digit code to')} <b>{email}</b>. {t('Enter it to confirm this is your official college e-mail.')}</Alert>
-              {devCode && <Alert variant="info" className="text-xs font-mono">{t('DEV MODE: Use this code:')} <b>{devCode}</b></Alert>}
-              <Input label={t('Verification Code')} value={code} inputMode="numeric" required
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder={t('6-digit code')} />
-              <Button type="submit" className="w-full" size="lg" loading={loading}>{t('Verify & Sign In')}</Button>
-              <button type="button" className="w-full text-center text-sm text-ink-muted hover:underline" onClick={() => { setNeedCode(false); setCode(''); }}>{t('Back')}</button>
-            </form>
-          ) : (
-          <form onSubmit={handleCredentials} className="space-y-4">
-            <Input
-              label={t("Email")}
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={t("Enter your email")}
-            />
-            <Input
-              label={t("Password")}
-              type="password"
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={t("Enter your password")}
-            />
-            <Button type="submit" className="w-full" size="lg" loading={loading} disabled={loading}>
-              {t('Sign In')}
-            </Button>
-          </form>
-          )}
-
-          <p className="mt-6 text-center text-sm text-ink-muted">
-            {t('New here?')} {' '}
-            <Link to="/register" className="font-semibold text-primary hover:underline">
-              {t('Create an account')}
-            </Link>
-          </p>
-        </Card>
-      </div>
-    </div>
+      {needCode ? (
+        <form onSubmit={handleCode} className="space-y-4">
+          <Alert variant="info">{t('We sent a 6-digit code to')} <b>{email}</b>. {t('Enter it to confirm this is your official college e-mail.')}</Alert>
+          {devCode && <Alert variant="info" className="text-xs font-mono">{t('DEV MODE: Use this code:')} <b>{devCode}</b></Alert>}
+          <Input label={t('Verification Code')} value={code} inputMode="numeric" required
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder={t('6-digit code')} />
+          <Button type="submit" className="w-full" size="lg" loading={loading}>{t('Verify & Sign In')}</Button>
+          <button type="button" className="w-full text-center text-sm text-ink-muted hover:underline" onClick={() => { setNeedCode(false); setCode(''); }}>{t('Back')}</button>
+        </form>
+      ) : (
+      <form onSubmit={handleCredentials} className="space-y-6">
+        <Input
+          label={t("Email")}
+          type="email"
+          required
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder={t("Enter your email")}
+        />
+        <PasswordInput
+          label={t("Password")}
+          required
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder={t("Enter your password")}
+        />
+        <Button type="submit" className="w-full" size="lg" loading={loading} disabled={loading}>
+          {t('Sign In')}
+        </Button>
+      </form>
+      )}
+    </AuthShell>
   );
 }
